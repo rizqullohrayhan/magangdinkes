@@ -1,0 +1,51 @@
+<?php
+
+// Menu sidebar per peran. Item: [label, route] atau grup: [label, [[label, route], ...]]
+return ['hr_admin' => [
+    ['Beranda', 'hr.dashboard'],
+    ['Pengajuan', [
+        ['Verifikasi Pengajuan', 'hr.applications'],
+        ['Penempatan', 'hr.placements']
+    ]],
+    ['Master Data', [
+        ['Bidang & Kuota', 'hr.fields'],
+        ['Lokasi Presensi', 'hr.locations'],
+        ['Komponen Nilai', 'hr.grading-components']
+    ]],
+    ['Rekap & Laporan', [
+        ['Rekap Kehadiran', 'hr.attendance-report'],
+        ['Pengajuan Sertifikat', 'hr.certificate-requests']
+    ]],
+    ['Pengaturan', [
+        ['Pengaturan Umum', 'hr.settings'],
+        ['Audit Log', 'hr.audit-logs']
+    ]]
+], 'supervisor' => [
+    ['Beranda', 'sv.dashboard'],
+    ['Peserta Bimbingan', [['Daftar Peserta', 'sv.interns']]],
+    ['Persetujuan', [
+        ['Presensi di Luar Radius', 'sv.approvals.outside-radius'],
+        ['Koreksi Presensi', 'sv.approvals.corrections'],
+        ['Izin / Sakit', 'sv.approvals.leaves']
+    ]],
+    ['Log Aktivitas', [['Validasi Log', 'sv.activity-logs']]],
+    ['Project & Tugas', [
+        ['Project', 'sv.projects'],
+        ['Papan Tugas', 'sv.board']
+    ]],
+    ['Penilaian', [['Form Penilaian', 'sv.evaluations']]]
+], 'intern' => [
+    ['Beranda', 'in.dashboard'],
+    ['Presensi', [
+        ['Presensi Hari Ini', 'in.attendance'],
+        ['Izin / Sakit', 'in.leaves'],
+        ['Koreksi Presensi', 'in.corrections']
+    ]],
+    ['Log Aktivitas', [['Log Harian', 'in.activity-logs']]],
+    ['Tugas Saya', [['Papan Tugas', 'in.tasks']]],
+    ['Laporan Akhir', [['Unggah Laporan', 'in.final-report']]],
+    ['Sertifikat', [['Sertifikat Saya', 'in.certificate']]]
+], 'executive' => [
+    ['Beranda', 'ex.dashboard'],
+    ['Sertifikat', [['Antrean Persetujuan', 'ex.certificates']]]
+]];
