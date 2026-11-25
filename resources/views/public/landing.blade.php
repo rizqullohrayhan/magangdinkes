@@ -37,9 +37,14 @@
         <div class="card dark" style="padding:30px">
             <div class="eyebrow" style="color:var(--lime)">Alur</div>
             <h2 style="color:#fff;margin:4px 0 16px">Langkah Magang</h2>
-            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">@foreach ($steps as $i => $s)
-                <div class="step" style="background:rgba(255,255,255,.12);border-radius:12px;padding:12px"><span class="num"
-                        style="background:var(--lime);color:var(--lime-ink)">{{ $i + 1 }}</span><b>{{ $s }}</b></div>
+            <div class="row g-2">
+                @foreach ($steps as $i => $s)
+                <div class="col-1 col-sm-2 col-lg-4">
+                    <div class="step" style="background:rgba(255,255,255,.12); border-radius:12px; padding:12px;">
+                        <span class="num" style="background:var(--lime);color:var(--lime-ink)">{{ $i + 1 }}</span>
+                        <b>{{ $s }}</b>
+                    </div>
+                </div>
             @endforeach
             </div>
         </div>
