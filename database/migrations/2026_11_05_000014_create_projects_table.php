@@ -20,7 +20,7 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
 
-            $table->index(['division_id', 'status']);
+            $table->index(['subdivision_id', 'status']);
         });
     }
 

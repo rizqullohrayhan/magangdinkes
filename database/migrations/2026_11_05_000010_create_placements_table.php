@@ -23,7 +23,7 @@ return new class extends Migration
 
             $table->index(['intern_id', 'status']);
             $table->index(['supervisor_id', 'status']);
-            $table->index(['division_id', 'start_date', 'end_date']);
+            $table->index(['subdivision_id', 'start_date', 'end_date']);
         });
     }
 
