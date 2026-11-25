@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('application_id')->unique()->constrained('applications')->restrictOnDelete();
             $table->foreignId('intern_id')->constrained('interns')->restrictOnDelete();
-            $table->foreignId('division_id')->constrained('divisions')->restrictOnDelete();
+            $table->foreignId('subdivision_id')->constrained('subdivisions')->restrictOnDelete();
             $table->foreignId('supervisor_id')->constrained('supervisors')->restrictOnDelete();
             $table->foreignId('attendance_location_id')->constrained('attendance_locations')->restrictOnDelete();
             $table->date('start_date');

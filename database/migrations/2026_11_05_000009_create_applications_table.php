@@ -14,9 +14,9 @@ return new class extends Migration
             $table->string('full_name');
             $table->string('email');
             $table->string('phone');
-            $table->string('student_number');
+            $table->string('student_number')->nullable();
             $table->string('major');
-            $table->string('education_level');
+            $table->enum('education_level', ['high_school', 'diploma', 'bachelor', 'master', 'doctorate']);
             $table->string('address');
             $table->string('institution_name');
             $table->foreignId('institution_id')->nullable()->constrained('institutions')->nullOnDelete();
@@ -25,7 +25,7 @@ return new class extends Migration
             $table->date('requested_end_date');
             $table->string('cover_letter_path');
             $table->string('tracking_code')->unique();
-            $table->string('status', 20)->default('submitted'); // submitted | accepted | rejected
+            $table->enum('status', ['submitted', 'accepted', 'rejected'])->default('submitted');
             $table->text('rejection_reason')->nullable();
             $table->foreignId('verified_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('verified_at')->nullable();

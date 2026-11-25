@@ -8,14 +8,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('attendance_locations', function (Blueprint $table) {
+        Schema::create('subdivisions', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('division_id')->nullable()->constrained('divisions')->nullOnDelete();
+            $table->string('code', 20)->nullable()->unique();
+            $table->foreignId('division_id')->constrained()->cascadeOnDelete();
             $table->string('name');
-            $table->text('address')->nullable();
-            $table->decimal('latitude', 10, 7);
-            $table->decimal('longitude', 10, 7);
-            $table->unsignedSmallInteger('radius_m')->default(100);
+            $table->string('alias')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
             $table->softDeletes();
@@ -24,6 +22,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('attendance_locations');
+        Schema::dropIfExists('divisions');
     }
 };

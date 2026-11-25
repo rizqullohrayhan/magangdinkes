@@ -11,10 +11,11 @@ return new class extends Migration
         Schema::create('interns', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->unique()->constrained('users')->cascadeOnDelete();
-            $table->foreignId('institution_id')->constrained('institutions')->restrictOnDelete();
+            $table->foreignId('institution_id')->nullable()->constrained('institutions')->nullOnDelete();
+            $table->string('institution_name')->nullable();
             $table->string('student_number', 30); // NIM / NIS
             $table->string('major', 100)->nullable();
-            $table->string('education_level', 20)->nullable(); // vocational | diploma | bachelor | ...
+            $table->enum('education_level', ['high_school', 'diploma', 'bachelor', 'master', 'doctorate']);
             $table->string('phone', 20)->nullable();
             $table->text('address')->nullable();
             $table->timestamp('consented_at')->nullable(); // personal data consent (UU PDP)

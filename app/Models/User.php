@@ -29,4 +29,16 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function supervisor() {
+        return $this->hasOne(Supervisor::class);
+    }
+
+    public function intern() {
+        return $this->hasOne(Intern::class);
+    }
+
+    public function taskComments() {
+        return $this->hasMany(TaskComment::class);
+    }
 }
