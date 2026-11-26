@@ -1,16 +1,8 @@
 @extends('layouts.app')
-@section('title', 'Laporan Akhir')
+@section('title','Laporan Akhir')
 @section('content')
-<x-page-title title="Laporan Akhir" />
-@php
-$headers = ['Versi','File','Tanggal','Status'];
-$rows = [['v2','Laporan_Akhir_v2.pdf','3 Nov',['badge'=>'Menunggu review']],['v1','Laporan_Akhir_v1.pdf','28 Okt',['badge'=>'Perlu revisi']]];
-@endphp
-<div class="row row-cols-1 row-cols-md-2 g-3"><div class="card"><h3>Unggah Versi Baru</h3>
-<form method="POST" action="{{ route('demo.save') }}" enctype="multipart/form-data">@csrf
-<label class="form-label" for="file_laporan_pdf">File laporan (PDF)</label><input class="form-control" id="file_laporan_pdf" type="file" name="file_laporan_pdf" value="" accept=".pdf">
-<label class="form-label" for="catatan_perubahan">Catatan perubahan</label><textarea class="form-control" id="catatan_perubahan" name="catatan_perubahan" rows="3"></textarea>
-<div class="mt-3"><button class="btn btn-primary">Unggah</button></div></form></div>
-<div class="card"><h3>Riwayat Versi</h3><x-data-table :headers="$headers" :rows="$rows" /></div></div>
-<div class="card mt-3" style="background:var(--yellow-t)"><b>Catatan revisi pembina (v1)</b><p style="margin:4px 0 0">Tambahkan bab evaluasi dan lampiran tangkapan layar sistem.</p></div>
+<x-page-title title="Laporan Akhir" sub="Setiap revisi membentuk versi baru." />
+@if($canUpload)<div class="card mb-3"><h3>Unggah Laporan PDF</h3><form method="POST" action="{{ route('in.final-report.store') }}" enctype="multipart/form-data">@csrf<label class="form-label">Berkas PDF (maks. 10 MB)</label><input class="form-control" type="file" name="file" accept="application/pdf,.pdf" required><button class="btn btn-primary mt-3">Unggah versi berikutnya</button>@error('file')<div class="text-danger">{{ $message }}</div>@enderror</form></div>@else<div class="alert alert-info">Unggahan berikutnya tersedia setelah pembina meminta revisi.</div>@endif
+<div class="card"><h3>Riwayat Versi</h3><div class="table-responsive"><table class="table"><thead><tr><th>Versi</th><th>Dikirim</th><th>Status</th><th>Catatan revisi</th><th>Berkas</th></tr></thead><tbody>
+@forelse($reports as $report)<tr><td>v{{ $report->version }}</td><td>{{ $report->submitted_at?->translatedFormat('j M Y H:i') ?? '—' }}</td><td><x-badge :label="$report->status->label()" :color="$report->status->color()" /></td><td>{{ $report->revision_note ?? '—' }}</td><td><a href="{{ route('in.final-report.download',$report) }}">Unduh PDF</a></td></tr>@empty<tr><td colspan="5">Belum ada laporan akhir.</td></tr>@endforelse</tbody></table></div>{{ $reports->links() }}</div>
 @endsection

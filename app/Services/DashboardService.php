@@ -18,6 +18,7 @@ use App\Models\Placement;
 use App\Models\SubdivisionQuota;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 class DashboardService
 {
@@ -32,6 +33,7 @@ class DashboardService
     public function forUser(User $user): array
     {
         $role = $user->role;
+        $internSummary = $role === UserRole::INTERN ? $this->internSummary($user) : null;
 
         return [
             'role' => $role->value,
@@ -45,6 +47,7 @@ class DashboardService
             'divisionQuotas' => in_array($role, [UserRole::HR_ADMIN, UserRole::EXECUTIVE], true)
                 ? $this->divisionQuotas()
                 : [],
+            'internSummary' => $internSummary,
         ];
     }
 
@@ -140,7 +143,7 @@ class DashboardService
      */
     private function internStats(User $user): array
     {
-        $placement = $user->intern?->placements()->latest('start_date')->first();
+        $placement = $user->intern?->placements()->active()->latest('start_date')->first();
 
         if ($placement === null) {
             return [
@@ -192,6 +195,34 @@ class DashboardService
             ['📝', 'Log Bulan Ini', $monthlyLogs, "{$pendingLogs} menunggu validasi", 'purple'],
             ['📌', 'Tugas Aktif', $activeTasks, "{$dueSoonTasks} jatuh tempo minggu ini", 'orange'],
         ];
+    }
+
+    /** @return array{placement: ?Placement, attendance: array<string, int>, percentage: int, upcomingTasks: Collection} */
+    private function internSummary(User $user): array
+    {
+        $placement = $user->intern?->placements()->active()->with('subdivision.division')->latest('start_date')->first();
+        if ($placement === null) {
+            return ['placement' => null, 'attendance' => ['present' => 0, 'late' => 0, 'permission' => 0, 'sick' => 0, 'absent' => 0], 'percentage' => 0, 'upcomingTasks' => collect()];
+        }
+
+        $counts = $placement->attendances()
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+        $attendance = [
+            'present' => (int) $counts->get(AttendanceStatus::PRESENT->value, 0),
+            'late' => (int) $counts->get(AttendanceStatus::LATE->value, 0),
+            'permission' => (int) $placement->leaveRequests()->where('type', 'permission')->where('status', ApprovalStatus::APPROVED)->count(),
+            'sick' => (int) $placement->leaveRequests()->where('type', 'sick')->where('status', ApprovalStatus::APPROVED)->count(),
+            'absent' => (int) $counts->get(AttendanceStatus::ABSENT->value, 0),
+        ];
+        $all = $attendance['present'] + $attendance['late'] + $attendance['absent'];
+        $percentage = $all > 0 ? (int) round((($attendance['present'] + $attendance['late']) / $all) * 100) : 0;
+        $upcomingTasks = $placement->tasks()->with('project')->whereNotNull('due_date')
+            ->whereDate('due_date', '>=', now()->toDateString())->where('status', '!=', TaskStatus::DONE)
+            ->orderBy('due_date')->limit(5)->get();
+
+        return compact('placement', 'attendance', 'percentage', 'upcomingTasks');
     }
 
     /**

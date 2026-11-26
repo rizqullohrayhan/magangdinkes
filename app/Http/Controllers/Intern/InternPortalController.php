@@ -1,0 +1,229 @@
+<?php
+
+namespace App\Http\Controllers\Intern;
+
+use App\Enums\ActivityLogStatus;
+use App\Enums\FinalReportStatus;
+use App\Enums\LeaveType;
+use App\Enums\TaskStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Intern\AttendanceRequest;
+use App\Http\Requests\Intern\StoreActivityLogRequest;
+use App\Http\Requests\Intern\StoreCorrectionRequest;
+use App\Http\Requests\Intern\StoreFinalReportRequest;
+use App\Http\Requests\Intern\StoreLeaveRequest;
+use App\Http\Requests\Intern\UpdateTaskRequest;
+use App\Models\ActivityLog;
+use App\Models\Attendance;
+use App\Models\FinalReport;
+use App\Models\LeaveRequest;
+use App\Models\Placement;
+use App\Models\Task;
+use App\Services\InternPortalService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class InternPortalController extends Controller
+{
+    public function __construct(private readonly InternPortalService $portal) {}
+
+    private function placement(): ?Placement
+    {
+        return $this->portal->activePlacement(request()->user());
+    }
+
+    private function emptyPlacement(): View
+    {
+        return view('in.no-placement');
+    }
+
+    private function assertCurrentPlacement(int $placementId): void
+    {
+        abort_unless($this->placement()?->id === $placementId, 403);
+    }
+
+    public function attendance(): View
+    {
+        $placement = $this->placement();
+        if ($placement === null) {
+            return $this->emptyPlacement();
+        }
+        Gate::authorize('viewAny', Attendance::class);
+
+        return view('in.attendance', ['placement' => $placement, 'today' => $placement->attendances()->forDate(now())->first(), 'attendances' => $placement->attendances()->latest('date')->paginate(15)]);
+    }
+
+    public function checkIn(AttendanceRequest $request): RedirectResponse
+    {
+        $placement = $this->placement();
+        abort_if($placement === null, 403);
+        Gate::authorize('create', Attendance::class);
+        $this->portal->checkIn($placement, $request->validated());
+
+        return back()->with('status', 'Presensi masuk berhasil dicatat.');
+    }
+
+    public function checkOut(AttendanceRequest $request): RedirectResponse
+    {
+        $placement = $this->placement();
+        abort_if($placement === null, 403);
+        Gate::authorize('create', Attendance::class);
+        $this->portal->checkOut($placement, $request->validated());
+
+        return back()->with('status', 'Presensi pulang berhasil dicatat.');
+    }
+
+    public function attendancePhoto(Attendance $attendance, string $type): StreamedResponse
+    {
+        $this->assertCurrentPlacement((int) $attendance->placement_id);
+        Gate::authorize('view', $attendance);
+        abort_unless(in_array($type, ['in', 'out'], true), 404);
+        $path = $type === 'in' ? $attendance->check_in_photo : $attendance->check_out_photo;
+        abort_if(! $path || ! Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->download($path);
+    }
+
+    public function leaves(): View
+    {
+        $placement = $this->placement();
+        if ($placement === null) {
+            return $this->emptyPlacement();
+        }
+        Gate::authorize('viewAny', LeaveRequest::class);
+
+        return view('in.leaves', ['placement' => $placement, 'types' => LeaveType::cases(), 'leaves' => $placement->leaveRequests()->latest('start_date')->paginate(15)]);
+    }
+
+    public function storeLeave(StoreLeaveRequest $request): RedirectResponse
+    {
+        $placement = $this->placement();
+        abort_if($placement === null, 403);
+        Gate::authorize('create', LeaveRequest::class);
+        $this->portal->submitLeave($placement, $request->validated());
+
+        return back()->with('status', 'Pengajuan izin/sakit berhasil dikirim.');
+    }
+
+    public function leaveAttachment(LeaveRequest $leave): StreamedResponse
+    {
+        $this->assertCurrentPlacement((int) $leave->placement_id);
+        Gate::authorize('view', $leave);
+        abort_if(! $leave->attachment_path || ! Storage::disk('local')->exists($leave->attachment_path), 404);
+
+        return Storage::disk('local')->download($leave->attachment_path);
+    }
+
+    public function corrections(): View
+    {
+        $placement = $this->placement();
+        if ($placement === null) {
+            return $this->emptyPlacement();
+        }
+
+        return view('in.corrections', ['placement' => $placement, 'attendances' => $placement->attendances()->whereNotNull('check_in_at')->with('corrections')->latest('date')->paginate(15)]);
+    }
+
+    public function storeCorrection(StoreCorrectionRequest $request, Attendance $attendance): RedirectResponse
+    {
+        $placement = $this->placement();
+        abort_if($placement === null, 403);
+        Gate::authorize('view', $attendance);
+        $this->portal->submitCorrection($placement, $attendance, $request->validated());
+
+        return back()->with('status', 'Pengajuan koreksi presensi berhasil dikirim.');
+    }
+
+    public function activityLogs(): View
+    {
+        $placement = $this->placement();
+        if ($placement === null) {
+            return $this->emptyPlacement();
+        }
+
+        return view('in.activity-logs', ['placement' => $placement, 'logs' => $placement->activityLogs()->with(['task', 'validator'])->latest('date')->paginate(15), 'tasks' => $placement->tasks()->orderBy('title')->get(['id', 'title'])]);
+    }
+
+    public function storeActivityLog(StoreActivityLogRequest $request): RedirectResponse
+    {
+        $placement = $this->placement();
+        abort_if($placement === null, 403);
+        Gate::authorize('create', ActivityLog::class);
+        $this->portal->saveActivityLog($placement, $request->validated());
+
+        return back()->with('status', 'Log aktivitas berhasil disimpan.');
+    }
+
+    public function updateActivityLog(StoreActivityLogRequest $request, ActivityLog $log): RedirectResponse
+    {
+        $placement = $this->placement();
+        abort_if($placement === null, 403);
+        Gate::authorize('update', $log);
+        $this->portal->saveActivityLog($placement, $request->validated(), $log);
+
+        return back()->with('status', 'Log aktivitas berhasil diperbarui.');
+    }
+
+    public function deleteActivityLog(ActivityLog $log): RedirectResponse
+    {
+        $this->assertCurrentPlacement((int) $log->placement_id);
+        Gate::authorize('delete', $log);
+        abort_unless(in_array($log->status, [ActivityLogStatus::DRAFT, ActivityLogStatus::REJECTED], true), 403);
+        $log->delete();
+
+        return back()->with('status', 'Log aktivitas berhasil dihapus.');
+    }
+
+    public function tasks(): View
+    {
+        $placement = $this->placement();
+        if ($placement === null) {
+            return $this->emptyPlacement();
+        }
+
+        return view('in.tasks', ['placement' => $placement, 'tasks' => $placement->tasks()->with(['project', 'comments.user'])->orderBy('due_date')->get(), 'statuses' => TaskStatus::cases()]);
+    }
+
+    public function updateTask(UpdateTaskRequest $request, Task $task): RedirectResponse
+    {
+        $placement = $this->placement();
+        abort_if($placement === null, 403);
+        Gate::authorize('update', $task);
+        $this->portal->updateTask($placement, $task, $request->validated(), $request->user());
+
+        return back()->with('status', 'Tugas berhasil diperbarui.');
+    }
+
+    public function finalReport(): View
+    {
+        $placement = $this->placement();
+        if ($placement === null) {
+            return $this->emptyPlacement();
+        }
+        $reports = $placement->finalReports()->with('reviewer')->orderByDesc('version')->paginate(15);
+
+        return view('in.final-report', ['placement' => $placement, 'reports' => $reports, 'canUpload' => $reports->isEmpty() || $reports->first()->status === FinalReportStatus::REVISION]);
+    }
+
+    public function uploadFinalReport(StoreFinalReportRequest $request): RedirectResponse
+    {
+        $placement = $this->placement();
+        abort_if($placement === null, 403);
+        Gate::authorize('create', FinalReport::class);
+        $this->portal->uploadFinalReport($placement, $request->validated());
+
+        return back()->with('status', 'Laporan akhir berhasil diunggah.');
+    }
+
+    public function downloadFinalReport(FinalReport $report): StreamedResponse
+    {
+        $this->assertCurrentPlacement((int) $report->placement_id);
+        Gate::authorize('view', $report);
+        abort_unless(Storage::disk('local')->exists($report->file_path), 404);
+
+        return Storage::disk('local')->download($report->file_path, "laporan-akhir-v{$report->version}.pdf");
+    }
+}

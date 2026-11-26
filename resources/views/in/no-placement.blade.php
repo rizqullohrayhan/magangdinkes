@@ -1,0 +1,6 @@
+@extends('layouts.app')
+@section('title', 'Penempatan Aktif')
+@section('content')
+<x-page-title title="Belum Ada Penempatan Aktif" />
+<div class="alert alert-info">Akun Anda belum memiliki penempatan magang yang aktif. Menu peserta akan tersedia setelah SDMK menetapkan penempatan.</div>
+@endsection

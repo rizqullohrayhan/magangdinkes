@@ -11,6 +11,7 @@ use App\Http\Controllers\Hr\MasterDataController;
 use App\Http\Controllers\Hr\PlacementController;
 use App\Http\Controllers\Hr\PlacementOptionsController;
 use App\Http\Controllers\Hr\SettingController;
+use App\Http\Controllers\Intern\InternPortalController;
 use App\Http\Controllers\PublicController;
 use App\Support\Captcha;
 use Illuminate\Support\Facades\Route;
@@ -75,12 +76,24 @@ Route::prefix('pembina')->name('sv.')->middleware(['auth', 'role:supervisor'])->
 
 Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
-    Route::view('/presensi', 'in.attendance')->name('attendance');
-    Route::view('/izin-sakit', 'in.leaves')->name('leaves');
-    Route::view('/koreksi-presensi', 'in.corrections')->name('corrections');
-    Route::view('/log-aktivitas', 'in.activity-logs')->name('activity-logs');
-    Route::view('/tugas', 'in.tasks')->name('tasks');
-    Route::view('/laporan-akhir', 'in.final-report')->name('final-report');
+    Route::get('/presensi', [InternPortalController::class, 'attendance'])->name('attendance');
+    Route::post('/presensi/masuk', [InternPortalController::class, 'checkIn'])->name('attendance.check-in');
+    Route::post('/presensi/pulang', [InternPortalController::class, 'checkOut'])->name('attendance.check-out');
+    Route::get('/presensi/{attendance}/foto/{type}', [InternPortalController::class, 'attendancePhoto'])->name('attendance.photo');
+    Route::get('/izin-sakit', [InternPortalController::class, 'leaves'])->name('leaves');
+    Route::post('/izin-sakit', [InternPortalController::class, 'storeLeave'])->name('leaves.store');
+    Route::get('/izin-sakit/{leave}/lampiran', [InternPortalController::class, 'leaveAttachment'])->name('leaves.attachment');
+    Route::get('/koreksi-presensi', [InternPortalController::class, 'corrections'])->name('corrections');
+    Route::post('/koreksi-presensi/{attendance}', [InternPortalController::class, 'storeCorrection'])->name('corrections.store');
+    Route::get('/log-aktivitas', [InternPortalController::class, 'activityLogs'])->name('activity-logs');
+    Route::post('/log-aktivitas', [InternPortalController::class, 'storeActivityLog'])->name('activity-logs.store');
+    Route::put('/log-aktivitas/{log}', [InternPortalController::class, 'updateActivityLog'])->name('activity-logs.update');
+    Route::delete('/log-aktivitas/{log}', [InternPortalController::class, 'deleteActivityLog'])->name('activity-logs.destroy');
+    Route::get('/tugas', [InternPortalController::class, 'tasks'])->name('tasks');
+    Route::put('/tugas/{task}', [InternPortalController::class, 'updateTask'])->name('tasks.update');
+    Route::get('/laporan-akhir', [InternPortalController::class, 'finalReport'])->name('final-report');
+    Route::post('/laporan-akhir', [InternPortalController::class, 'uploadFinalReport'])->name('final-report.store');
+    Route::get('/laporan-akhir/{report}/unduh', [InternPortalController::class, 'downloadFinalReport'])->name('final-report.download');
     Route::view('/sertifikat', 'in.certificate')->name('certificate');
 });
 

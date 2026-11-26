@@ -18,6 +18,17 @@ class Task extends Model
     /** @use HasFactory<TaskFactory> */
     use Auditable, HasFactory, SoftDeletes;
 
+    protected static function booted(): void
+    {
+        static::saving(function (Task $task): void {
+            if ($task->status === TaskStatus::DONE && ($task->isDirty('status') || $task->completed_at === null)) {
+                $task->completed_at = now();
+            } elseif ($task->isDirty('status') && $task->status !== TaskStatus::DONE) {
+                $task->completed_at = null;
+            }
+        });
+    }
+
     protected $fillable = [
         'project_id',
         'assigned_to',

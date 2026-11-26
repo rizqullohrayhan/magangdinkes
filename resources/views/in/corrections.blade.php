@@ -1,17 +1,12 @@
 @extends('layouts.app')
-@section('title', 'Koreksi Presensi')
+@section('title','Koreksi Presensi')
 @section('content')
-<x-page-title title="Koreksi Presensi" />
-@php
-$headers = ['Tanggal','Jenis','Status'];
-$rows = [['30 Okt','Salah lokasi',['badge'=>'Menunggu']],['20 Okt','Lupa presensi pulang',['badge'=>'Disetujui']]];
-@endphp
-<div class="row row-cols-1 row-cols-md-2 g-3"><div class="card"><h3>Ajukan Koreksi</h3>
-<form method="POST" action="{{ route('demo.save') }}" enctype="multipart/form-data">@csrf
-<label class="form-label" for="tanggal">Tanggal</label><input class="form-control" id="tanggal" type="date" name="tanggal" value="">
-<label class="form-label" for="jenis_koreksi">Jenis koreksi</label><select class="form-select" id="jenis_koreksi" name="jenis_koreksi"><option>Lupa presensi masuk</option><option>Lupa presensi pulang</option><option>Salah lokasi</option></select>
-<label class="form-label" for="jam_seharusnya">Jam seharusnya</label><input class="form-control" id="jam_seharusnya" type="time" name="jam_seharusnya" value="">
-<label class="form-label" for="alasan">Alasan</label><textarea class="form-control" id="alasan" name="alasan" rows="3"></textarea>
-<div class="mt-3"><button class="btn btn-primary">Kirim</button></div></form></div>
-<div class="card"><h3>Riwayat</h3><x-data-table :headers="$headers" :rows="$rows" /></div></div>
+<x-page-title title="Koreksi Presensi" sub="Pilih presensi Anda dan masukkan waktu yang benar." />
+@error('attendance_id')<div class="alert alert-danger">{{ $message }}</div>@enderror
+<div class="card"><div class="table-responsive"><table class="table"><thead><tr><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Koreksi</th></tr></thead><tbody>
+@forelse($attendances as $attendance)<tr><td>{{ $attendance->date->format('d M Y') }}</td><td>{{ $attendance->check_in_at?->format('H:i') ?? '—' }}</td><td>{{ $attendance->check_out_at?->format('H:i') ?? '—' }}</td><td>
+<form method="POST" action="{{ route('in.corrections.store',$attendance) }}" class="row g-2">@csrf
+<div class="col-md-3"><input class="form-control" type="datetime-local" name="proposed_check_in_at" aria-label="Waktu masuk yang diusulkan"></div><div class="col-md-3"><input class="form-control" type="datetime-local" name="proposed_check_out_at" aria-label="Waktu pulang yang diusulkan"></div><div class="col-md-4"><input class="form-control" name="reason" placeholder="Alasan koreksi" required></div><div class="col-md-2"><button class="btn btn-primary">Ajukan</button></div></form>
+@foreach($attendance->corrections as $correction)<div class="small mt-2">{{ $correction->reason }} · {{ $correction->status->label() }} @if($correction->note) — {{ $correction->note }}@endif</div>@endforeach
+</td></tr>@empty<tr><td colspan="4">Belum ada presensi yang dapat dikoreksi.</td></tr>@endforelse</tbody></table></div>{{ $attendances->links() }}</div>
 @endsection
