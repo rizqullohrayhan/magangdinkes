@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Requests\Hr;
+
+use App\Enums\InstitutionType;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class MasterDataRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()?->role?->value === 'hr_admin';
+    }
+
+    public function rules(): array
+    {
+        $resource = (string) $this->route('resource');
+        $record = $this->route('record');
+        $supervisorUserId = $record === null ? null : DB::table('supervisors')->where('id', $record)->value('user_id');
+
+        return match ($resource) {
+            'divisions' => [
+                'code' => ['nullable', 'string', 'max:20', Rule::unique('divisions', 'code')->ignore($record)->whereNull('deleted_at')],
+                'name' => ['required', 'string', 'max:255'], 'alias' => ['nullable', 'string', 'max:255'], 'is_active' => ['required', 'boolean'],
+            ],
+            'subdivisions' => [
+                'division_id' => ['required', 'integer', Rule::exists('divisions', 'id')->where('is_active', true)->whereNull('deleted_at')],
+                'code' => ['nullable', 'string', 'max:20', Rule::unique('subdivisions', 'code')->ignore($record)->whereNull('deleted_at')],
+                'name' => ['required', 'string', 'max:255'], 'alias' => ['nullable', 'string', 'max:255'], 'is_active' => ['required', 'boolean'],
+            ],
+            'quotas' => [
+                'subdivision_id' => ['required', 'integer', Rule::exists('subdivisions', 'id')->whereNull('deleted_at')],
+                'period_start' => ['required', 'date'], 'period_end' => ['required', 'date', 'after_or_equal:period_start'],
+                'quota' => ['required', 'integer', 'min:0', 'max:65535'],
+            ],
+            'institutions' => [
+                'name' => ['required', 'string', 'max:255'], 'type' => ['required', Rule::enum(InstitutionType::class)],
+                'address' => ['nullable', 'string', 'max:5000'], 'contact' => ['nullable', 'string', 'max:50'],
+            ],
+            'supervisors' => [
+                'name' => ['required', 'string', 'max:255'], 'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($supervisorUserId)],
+                'subdivision_id' => ['nullable', 'integer', Rule::exists('subdivisions', 'id')->where('is_active', true)->whereNull('deleted_at')],
+                'employee_number' => ['nullable', 'string', 'max:30'], 'position' => ['nullable', 'string', 'max:100'], 'phone' => ['nullable', 'string', 'max:20'],
+            ],
+            'locations' => [
+                'subdivision_id' => ['nullable', 'integer', Rule::exists('subdivisions', 'id')->whereNull('deleted_at')],
+                'name' => ['required', 'string', 'max:255'], 'address' => ['nullable', 'string', 'max:5000'],
+                'latitude' => ['required', 'numeric', 'between:-90,90'], 'longitude' => ['required', 'numeric', 'between:-180,180'],
+                'radius_m' => ['required', 'integer', 'min:1', 'max:65535'], 'is_active' => ['required', 'boolean'],
+            ],
+            'grade-components' => [
+                'name' => ['required', 'string', 'max:255'], 'weight' => ['required', 'numeric', 'min:0', 'max:100'],
+                'sort_order' => ['required', 'integer', 'min:0', 'max:65535'], 'is_active' => ['required', 'boolean'],
+            ],
+            default => [],
+        };
+    }
+
+    public function messages(): array
+    {
+        return [
+            'period_end.after_or_equal' => 'Tanggal akhir kuota harus sama atau setelah tanggal mulai.',
+            'latitude.between' => 'Latitude harus berada di antara -90 dan 90.',
+            'longitude.between' => 'Longitude harus berada di antara -180 dan 180.',
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'division_id' => 'bidang', 'subdivision_id' => 'sub-bidang', 'period_start' => 'tanggal mulai kuota',
+            'period_end' => 'tanggal akhir kuota', 'quota' => 'jumlah kuota', 'type' => 'jenis institusi',
+            'employee_number' => 'NIP', 'position' => 'jabatan', 'radius_m' => 'radius presensi',
+            'sort_order' => 'urutan komponen', 'weight' => 'bobot komponen', 'is_active' => 'status aktif',
+        ];
+    }
+}

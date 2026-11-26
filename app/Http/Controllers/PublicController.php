@@ -2,64 +2,143 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\CaptchaService;
+use App\Enums\ApplicationStatus;
+use App\Enums\CertificateStatus;
+use App\Http\Requests\Public\LookupApplicationRequest;
+use App\Http\Requests\Public\StoreApplicationRequest;
+use App\Models\Application;
+use App\Models\Certificate;
+use App\Models\Division;
+use App\Models\Institution;
+use App\Models\Placement;
+use App\Services\ApplicationWorkflowService;
+use App\Services\SubdivisionQuotaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class PublicController extends Controller
 {
-    public function apply(Request $request, CaptchaService $captcha): RedirectResponse
+    public function landing(SubdivisionQuotaService $quotas): View
     {
-        $request->validate([
-            'full_name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255'],
-            'phone' => ['required', 'string', 'max:30'],
-            'address' => ['required', 'string'],
-            'institution_name' => ['required', 'string', 'max:255'],
-            'major' => ['required', 'string', 'max:255'],
-            'preferred_division_id' => ['required'],
-            'requested_start_date' => ['required', 'date'],
-            'requested_end_date' => ['required', 'date', 'after:requested_start_date'],
-            'letter' => ['required', 'file', 'mimes:pdf', 'max:2048'],
-            $captcha->fieldName() => $captcha->rules(),
-        ]);
+        $today = now()->toDateString();
 
-        // Integrasi penyimpanan pengajuan ke DB & private storage dikerjakan pada tahap berikutnya.
-        return redirect()->route('status')->with('status', 'Pengajuan terkirim. Kode: PKL-2026-0148');
+        return view('public.landing', [
+            'activeInterns' => Placement::query()->active()->count(),
+            'issuedCertificates' => Certificate::query()->where('status', CertificateStatus::ISSUED)->count(),
+            'fields' => $this->groupQuotaOptions($quotas->options($today, $today)),
+        ]);
     }
 
-    public function status(Request $request, CaptchaService $captcha): RedirectResponse
+    public function applicationForm(SubdivisionQuotaService $quotas): View
     {
-        $request->validate([
-            'code' => ['required', 'string', 'max:60'],
-            $captcha->fieldName() => $captcha->rules(),
-        ]);
+        $start = now()->toDateString();
+        $end = now()->addMonths(3)->toDateString();
 
-        return back()->withInput()->with('result', [
-            'code' => $request->code,
-            'status' => 'Menunggu verifikasi',
-            'steps' => [
-                'Diajukan' => true,
-                'Berkas diterima' => true,
-                'Verifikasi SDMK' => false,
-                'Penempatan' => false,
+        return view('public.apply', [
+            'institutions' => Institution::query()->orderBy('name')->get(),
+            'subdivisions' => $this->groupQuotaOptions($quotas->options($start, $end)),
+            'startDate' => $start,
+            'endDate' => $end,
+        ]);
+    }
+
+    public function statusForm(): View
+    {
+        return view('public.status', ['result' => null]);
+    }
+
+    public function apply(StoreApplicationRequest $request, ApplicationWorkflowService $workflow): RedirectResponse
+    {
+        $application = $workflow->submit($request->validated(), $request->file('cover_letter'));
+
+        return redirect()->route('status')
+            ->with('tracking_code', $application->tracking_code)
+            ->with('status', 'Pengajuan berhasil dikirim. Simpan kode pelacakan Anda.');
+    }
+
+    public function status(LookupApplicationRequest $request): View
+    {
+        $application = Application::query()
+            ->where('tracking_code', $request->validated('tracking_code'))
+            ->with('histories')
+            ->first();
+
+        if ($application === null) {
+            return view('public.status', ['result' => null, 'notFound' => true]);
+        }
+
+        return view('public.status', [
+            'result' => [
+                'tracking_code' => $application->tracking_code,
+                'status' => $application->status->label(),
+                'color' => $application->status->color(),
+                'rejection_reason' => $application->status === ApplicationStatus::REJECTED
+                    ? $application->rejection_reason
+                    : null,
+                'histories' => $application->histories->sortBy('created_at')->map(fn ($history): array => [
+                    'status' => $history->status->label(),
+                    'created_at' => $history->created_at,
+                    'note' => $history->note,
+                ])->values(),
             ],
         ]);
     }
 
-    public function verify(Request $request, CaptchaService $captcha): RedirectResponse
+    public function quotaOptions(Request $request, SubdivisionQuotaService $quotas): JsonResponse
+    {
+        $validated = $request->validate([
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after:start_date'],
+        ]);
+
+        return response()->json([
+            'groups' => $this->groupQuotaOptions($quotas->options($validated['start_date'], $validated['end_date'])),
+        ]);
+    }
+
+    public function verifyCertificate(Request $request): RedirectResponse
     {
         $request->validate([
             'number' => ['required', 'string', 'max:60'],
-            $captcha->fieldName() => $captcha->rules(),
+            app(\App\Services\CaptchaService::class)->fieldName() => app(\App\Services\CaptchaService::class)->rules(),
         ]);
 
-        return back()->withInput()->with('cert', [
-            'number' => $request->number,
-            'name' => 'Rayhan Pratama',
-            'field' => 'Data & Informasi',
-            'period' => '1 Sep – 30 Nov 2026',
+        $certificate = Certificate::query()
+            ->with(['placement.subdivision.division', 'placement.intern'])
+            ->where('number', $request->string('number')->toString())
+            ->where('status', CertificateStatus::ISSUED)
+            ->first();
+
+        return back()->withInput($request->only('number'))->with('cert', $certificate ? [
+            'number' => $certificate->number,
+            'name' => $certificate->printed_name,
+            'field' => $certificate->placement?->subdivision?->division?->name,
+            'period' => $certificate->placement?->start_date?->translatedFormat('j M Y')
+                .' – '.$certificate->placement?->end_date?->translatedFormat('j M Y'),
             'valid' => true,
-        ]);
+        ] : ['valid' => false]);
+    }
+
+    /** @param iterable<\App\Models\Subdivision> $subdivisions
+     * @return array<string, array<int, array{id:int, name:string, quota:int, filled:int, remaining:int, has_quota:bool}>>
+     */
+    private function groupQuotaOptions(iterable $subdivisions): array
+    {
+        $groups = [];
+
+        foreach ($subdivisions as $subdivision) {
+            $groups[$subdivision->division->name][] = [
+                'id' => $subdivision->id,
+                'name' => $subdivision->name,
+                'quota' => (int) $subdivision->period_quota,
+                'filled' => (int) $subdivision->period_filled,
+                'remaining' => (int) $subdivision->period_remaining,
+                'has_quota' => (bool) $subdivision->has_period_quota,
+            ];
+        }
+
+        return $groups;
     }
 }

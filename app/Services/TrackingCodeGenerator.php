@@ -10,12 +10,12 @@ class TrackingCodeGenerator
     private const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
     /**
-     * Format: INT-YYYYMMDD-XXXXXX  (contoh: INT-20261125-K7M2QA)
+     * Format: PKL-YYYY-XXXXXX.
      */
     public function generate(int $length = 6): string
     {
         do {
-            $code = 'INT-' . now()->format('Ymd') . '-' . $this->randomPart($length);
+            $code = 'PKL-'.now()->format('Y').'-'.$this->randomPart($length);
         } while (Application::where('tracking_code', $code)->exists());
 
         return $code;

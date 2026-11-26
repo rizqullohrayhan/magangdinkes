@@ -1,7 +1,6 @@
 @extends('layouts.base')
 @php
-    $prefix = \Illuminate\Support\Str::before(Route::currentRouteName(), '.');
-    $role = ['hr' => 'hr_admin', 'sv' => 'supervisor', 'in' => 'intern', 'ex' => 'executive'][$prefix] ?? 'intern';
+    $role = auth()->user()->role->value;
 @endphp
 @section('body')
 <div class="app">

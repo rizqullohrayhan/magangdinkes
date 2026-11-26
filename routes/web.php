@@ -1,41 +1,68 @@
 <?php
 
+use App\Http\Controllers\Auth\DemoImpersonationController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DecisionController;
+use App\Http\Controllers\Hr\AuditLogController;
+use App\Http\Controllers\Hr\ApplicationController;
+use App\Http\Controllers\Hr\MasterDataController;
+use App\Http\Controllers\Hr\PlacementController;
+use App\Http\Controllers\Hr\PlacementOptionsController;
+use App\Http\Controllers\Hr\SettingController;
 use App\Http\Controllers\PublicController;
 use App\Support\Captcha;
 use Illuminate\Support\Facades\Route;
 
-// ===== Publik =====
-Route::get('/', fn () => view('public.landing'))->name('landing');
-Route::get('/login', fn () => view('public.login'))->name('login');
-Route::post('/login', [PublicController::class, 'login'])->name('login.submit');
-Route::get('/ajukan-magang', fn () => view('public.apply'))->name('apply');
-Route::post('/ajukan-magang', [PublicController::class, 'apply'])->name('apply.submit');
-Route::get('/cek-status', fn () => view('public.status'))->name('status');
-Route::post('/cek-status', [PublicController::class, 'status'])->name('status.submit');
-Route::get('/verifikasi-sertifikat', fn () => view('public.verify'))->name('verify');
-Route::post('/verifikasi-sertifikat', [PublicController::class, 'verify'])->name('verify.submit');
+Route::get('/', [PublicController::class, 'landing'])->name('landing');
+Route::get('/login', [LoginController::class, 'create'])->name('login');
+Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login')->name('login.submit');
+Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
+Route::get('/lupa-password', [PasswordResetController::class, 'requestForm'])->name('password.request');
+Route::post('/lupa-password', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:6,1')->name('password.email');
+Route::get('/atur-ulang-password/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+Route::post('/atur-ulang-password', [PasswordResetController::class, 'resetPassword'])->name('password.update');
+
+Route::get('/ajukan-magang', [PublicController::class, 'applicationForm'])->name('apply');
+Route::post('/ajukan-magang', [PublicController::class, 'apply'])->middleware('throttle:public-forms')->name('apply.submit');
+Route::get('/cek-status', [PublicController::class, 'statusForm'])->name('status');
+Route::post('/cek-status', [PublicController::class, 'status'])->middleware('throttle:public-forms')->name('status.submit');
+Route::view('/verifikasi-sertifikat', 'public.verify')->name('verify');
+Route::post('/verifikasi-sertifikat', [PublicController::class, 'verifyCertificate'])->middleware('throttle:public-forms')->name('verify.submit');
+Route::get('/kuota-sub-bidang', [PublicController::class, 'quotaOptions'])->middleware('throttle:public-forms')->name('public.quota-options');
 Route::get('/captcha/refresh', fn () => response()->json(['q' => Captcha::make()]))->name('captcha.refresh');
 
-// ===== Aksi demo (ganti dengan controller/FormRequest sebenarnya) =====
-Route::post('/decisions', DecisionController::class)->name('decisions.store');
-Route::post('/demo/save', fn () => back()->with('status', 'Data tersimpan (contoh).'))->name('demo.save');
+Route::middleware('auth')->post('/demo/impersonate', DemoImpersonationController::class)
+    ->name('demo.impersonate');
+Route::post('/decisions', DecisionController::class)
+    ->middleware(['auth', 'role:hr_admin,supervisor,executive'])->name('decisions.store');
 
-// ===== Area aplikasi per peran (tambahkan middleware auth + role:<nama> saat integrasi) =====
-Route::prefix('sdmk')->name('hr.')->group(function () {
-    Route::get('/', fn () => view('dashboard', ['role' => 'hr_admin']))->name('dashboard');
-    Route::view('/pengajuan', 'hr.applications')->name('applications');
-    Route::view('/penempatan', 'hr.placements')->name('placements');
-    Route::view('/bidang', 'hr.fields')->name('fields');
-    Route::view('/lokasi-presensi', 'hr.locations')->name('locations');
-    Route::view('/komponen-nilai', 'hr.grading-components')->name('grading-components');
+Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group(function (): void {
+    Route::get('/', DashboardController::class)->name('dashboard');
+    Route::get('/pengajuan', [ApplicationController::class, 'index'])->name('applications');
+    Route::get('/pengajuan/{application}/surat', [ApplicationController::class, 'downloadCoverLetter'])->name('applications.cover-letter');
+    Route::post('/pengajuan/{application}/terima', [ApplicationController::class, 'accept'])->name('applications.accept');
+    Route::post('/pengajuan/{application}/tolak', [ApplicationController::class, 'reject'])->name('applications.reject');
+    Route::get('/penempatan', [PlacementController::class, 'index'])->name('placements');
+    Route::get('/penempatan/options', PlacementOptionsController::class)->name('placement-options');
+    Route::put('/penempatan/{placement}', [PlacementController::class, 'update'])->name('placements.update');
+    Route::post('/penempatan/{placement}/batalkan', [PlacementController::class, 'cancel'])->name('placements.cancel');
+    foreach (['divisions', 'subdivisions', 'quotas', 'institutions', 'supervisors', 'locations', 'grade-components'] as $resource) {
+        Route::get("/master/{$resource}", [MasterDataController::class, 'index'])->defaults('resource', $resource)->name("master.{$resource}.index");
+        Route::post("/master/{$resource}", [MasterDataController::class, 'store'])->defaults('resource', $resource)->name("master.{$resource}.store");
+        Route::put("/master/{$resource}/{record}", [MasterDataController::class, 'update'])->defaults('resource', $resource)->name("master.{$resource}.update");
+        Route::delete("/master/{$resource}/{record}", [MasterDataController::class, 'destroy'])->defaults('resource', $resource)->name("master.{$resource}.destroy");
+    }
     Route::view('/rekap-kehadiran', 'hr.attendance-report')->name('attendance-report');
     Route::view('/pengajuan-sertifikat', 'hr.certificate-requests')->name('certificate-requests');
-    Route::view('/pengaturan', 'hr.settings')->name('settings');
-    Route::view('/audit-log', 'hr.audit-logs')->name('audit-logs');
+    Route::get('/pengaturan', [SettingController::class, 'index'])->name('settings');
+    Route::put('/pengaturan', [SettingController::class, 'update'])->name('settings.update');
+    Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-logs');
 });
-Route::prefix('pembina')->name('sv.')->group(function () {
-    Route::get('/', fn () => view('dashboard', ['role' => 'supervisor']))->name('dashboard');
+
+Route::prefix('pembina')->name('sv.')->middleware(['auth', 'role:supervisor'])->group(function (): void {
+    Route::get('/', DashboardController::class)->name('dashboard');
     Route::view('/peserta', 'sv.interns')->name('interns');
     Route::view('/persetujuan/presensi-luar-radius', 'sv.outside-radius')->name('approvals.outside-radius');
     Route::view('/persetujuan/koreksi', 'sv.corrections')->name('approvals.corrections');
@@ -45,8 +72,9 @@ Route::prefix('pembina')->name('sv.')->group(function () {
     Route::view('/papan-tugas', 'sv.board')->name('board');
     Route::view('/penilaian', 'sv.evaluations')->name('evaluations');
 });
-Route::prefix('peserta')->name('in.')->group(function () {
-    Route::get('/', fn () => view('dashboard', ['role' => 'intern']))->name('dashboard');
+
+Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->group(function (): void {
+    Route::get('/', DashboardController::class)->name('dashboard');
     Route::view('/presensi', 'in.attendance')->name('attendance');
     Route::view('/izin-sakit', 'in.leaves')->name('leaves');
     Route::view('/koreksi-presensi', 'in.corrections')->name('corrections');
@@ -55,7 +83,8 @@ Route::prefix('peserta')->name('in.')->group(function () {
     Route::view('/laporan-akhir', 'in.final-report')->name('final-report');
     Route::view('/sertifikat', 'in.certificate')->name('certificate');
 });
-Route::prefix('pimpinan')->name('ex.')->group(function () {
-    Route::get('/', fn () => view('dashboard', ['role' => 'executive']))->name('dashboard');
+
+Route::prefix('pimpinan')->name('ex.')->middleware(['auth', 'role:executive'])->group(function (): void {
+    Route::get('/', DashboardController::class)->name('dashboard');
     Route::view('/sertifikat', 'ex.certificates')->name('certificates');
 });

@@ -2,7 +2,6 @@
 @section('title', 'Beranda')
 @section('content')
     @php
-        $fields = config('demo.fields');
         $features = [['📍', 'Presensi Berbasis Lokasi', 'Foto, lokasi, dan waktu server dengan radius per lokasi.', 'primary'], ['📝', 'Log Aktivitas Harian', 'Catat kegiatan dan pembina memvalidasinya.', 'success'], ['📌', 'Project & Tugas', 'Papan kanban bersama pembina.', 'info'], ['📄', 'Laporan Akhir', 'Unggah, riwayat versi, catatan revisi.', 'warning'], ['⭐', 'Penilaian Berbobot', 'Komponen nilai transparan, bisa dikunci.', 'primary'], ['🎓', 'Sertifikat dengan QR', 'PDF resmi dengan QR verifikasi publik.', 'success']];
         $steps = ['Pengajuan', 'Verifikasi SDMK', 'Penempatan', 'Magang Berjalan', 'Laporan Akhir', 'Penilaian', 'Sertifikat'];
     @endphp
@@ -17,8 +16,8 @@
                     href="{{ route('status') }}">Cek Status</a>
             </div>
             <div class="illus">
-                <div class="float" style="top:14px;left:14px"><b>38</b>Peserta aktif</div>
-                <div class="float" style="bottom:14px;right:14px"><b>124</b>Sertifikat terbit</div>
+                <div class="float" style="top:14px;left:14px"><b>{{ $activeInterns }}</b>Peserta aktif</div>
+                <div class="float" style="bottom:14px;right:14px"><b>{{ $issuedCertificates }}</b>Sertifikat terbit</div>
             </div>
         </section>
     </div>
@@ -52,14 +51,25 @@
     <div class="container py-5">
         <div class="row row-cols-1 row-cols-md-2 g-3">
             <div class="card">
-                <h3>Bidang &amp; Kuota Tersedia</h3>@foreach ($fields as $f)
-                    <div style="margin:10px 0">
-                        <div style="display:flex;justify-content:space-between">
-                            <span>{{ $f[0] }}</span><b>{{ $f[2] }}/{{ $f[1] }}</b></div>
-                        <div class="progress" role="progressbar" aria-label="Kuota {{ $f[0] }}" aria-valuenow="{{ $f[2] }}" aria-valuemin="0" aria-valuemax="{{ $f[1] }}">
-                            <div class="progress-bar bg-success" style="width:{{ $f[2] / $f[1] * 100 }}%"></div>
+                <h3>Bidang &amp; Kuota Tersedia</h3>
+                @forelse ($fields as $division => $options)
+                    <h4 class="h6 mt-3">{{ $division }}</h4>
+                    @foreach ($options as $option)
+                        <div style="margin:10px 0">
+                            <div style="display:flex;justify-content:space-between">
+                                <span>{{ $option['name'] }}</span>
+                                <b>{{ $option['remaining'] > 0 ? 'Sisa '.$option['remaining'] : ($option['has_quota'] ? 'Kuota penuh' : 'Belum tersedia') }}</b>
+                            </div>
+                            @if ($option['has_quota'])
+                                <div class="progress" role="progressbar" aria-label="Kuota {{ $option['name'] }}" aria-valuenow="{{ $option['filled'] }}" aria-valuemin="0" aria-valuemax="{{ $option['quota'] }}">
+                                    <div class="progress-bar bg-success" style="width:{{ $option['quota'] > 0 ? min(100, $option['filled'] / $option['quota'] * 100) : 100 }}%"></div>
+                                </div>
+                            @endif
                         </div>
-                </div>@endforeach
+                    @endforeach
+                @empty
+                    <p>Belum ada kuota yang berlaku pada periode saat ini.</p>
+                @endforelse
             </div>
             <div class="card">
                 <h3>Syarat Pendaftaran</h3>

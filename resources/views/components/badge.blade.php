@@ -1,12 +1,17 @@
-@props(['label', 'type' => null])
+@props(['label' => null, 'type' => null, 'status' => null])
 @php
-    // Warna konsisten: ok=hijau, wait=kuning, no=merah, sub=biru, gray=abu
+    if ($status instanceof \BackedEnum) {
+        $label ??= method_exists($status, 'label') ? $status->label() : $status->value;
+        $type ??= method_exists($status, 'color') ? $status->color() : 'secondary';
+    }
+    $label ??= '';
+    // Warna badge status mengikuti color() enum.
     $map = ['ok' => ['disetujui', 'hadir', 'aktif', 'terbit', 'sah', 'diterima', 'berjalan', 'lengkap', 'dalam radius'],
             'wait' => ['menunggu', 'terlambat', 'perlu', 'di luar radius'],
             'no' => ['ditolak', 'alpa', 'dicabut', 'penuh', 'kuota penuh'],
             'sub' => ['diajukan', 'review', 'izin', 'sakit'],
             'gray' => ['draft', 'terkunci', 'selesai', 'todo', 'segera hadir']];
-    $colors = ['ok' => 'success', 'wait' => 'warning', 'no' => 'danger', 'sub' => 'primary', 'gray' => 'secondary'];
+    $colors = ['ok' => 'success', 'wait' => 'warning', 'no' => 'danger', 'sub' => 'primary', 'gray' => 'secondary', 'primary' => 'primary', 'success' => 'success', 'warning' => 'warning', 'danger' => 'danger', 'secondary' => 'secondary'];
     $t = $type;
     if (! $t) { 
         $l = mb_strtolower($label); 

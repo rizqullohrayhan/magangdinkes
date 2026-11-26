@@ -8,9 +8,13 @@ return ['hr_admin' => [
         ['Penempatan', 'hr.placements']
     ]],
     ['Master Data', [
-        ['Bidang & Kuota', 'hr.fields'],
-        ['Lokasi Presensi', 'hr.locations'],
-        ['Komponen Nilai', 'hr.grading-components']
+        ['Bidang', 'hr.master.divisions.index'],
+        ['Sub-bidang', 'hr.master.subdivisions.index'],
+        ['Kuota Sub-bidang', 'hr.master.quotas.index'],
+        ['Institusi', 'hr.master.institutions.index'],
+        ['Pembina', 'hr.master.supervisors.index'],
+        ['Lokasi Presensi', 'hr.master.locations.index'],
+        ['Komponen Nilai', 'hr.master.grade-components.index']
     ]],
     ['Rekap & Laporan', [
         ['Rekap Kehadiran', 'hr.attendance-report'],

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\FinalReportStatus;
+use App\Traits\Auditable;
 use Database\Factories\FinalReportFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class FinalReport extends Model
 {
     /** @use HasFactory<FinalReportFactory> */
-    use HasFactory;
+    use Auditable, HasFactory;
 
     protected $fillable = [
         'placement_id',

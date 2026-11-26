@@ -31,9 +31,7 @@ class SettingController extends Controller
             'working_days' => ['required', 'string', 'max:20'],
         ]);
 
-        foreach ($validated as $key => $value) {
-            $settings->set($key, $value);
-        }
+        $settings->setMany($validated);
 
         return back()->with('status', 'Pengaturan berhasil disimpan.');
     }

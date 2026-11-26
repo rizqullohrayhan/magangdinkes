@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ActivityLogStatus;
+use App\Traits\Auditable;
 use Carbon\CarbonInterface;
 use Database\Factories\ActivityLogFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ActivityLog extends Model
 {
     /** @use HasFactory<ActivityLogFactory> */
-    use HasFactory;
+    use Auditable, HasFactory;
 
     protected $fillable = [
         'placement_id',

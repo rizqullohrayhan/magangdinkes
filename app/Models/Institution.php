@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\InstitutionType;
+use App\Traits\Auditable;
 use Database\Factories\InstitutionFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Institution extends Model
 {
     /** @use HasFactory<InstitutionFactory> */
-    use HasFactory, SoftDeletes;
+    use Auditable, HasFactory, SoftDeletes;
 
     protected $fillable = [
         'name',

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class SettingService
 {
@@ -106,6 +107,16 @@ class SettingService
         $this->flushCache();
 
         return $setting;
+    }
+
+    /** @param array<string, mixed> $values */
+    public function setMany(array $values): void
+    {
+        DB::transaction(function () use ($values): void {
+            foreach ($values as $key => $value) {
+                $this->set((string) $key, $value);
+            }
+        });
     }
 
     public function flushCache(): void

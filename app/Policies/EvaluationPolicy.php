@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\UserRole;
 use App\Models\Evaluation;
+use App\Models\GradeComponent;
 use App\Models\User;
 
 class EvaluationPolicy
@@ -24,7 +25,9 @@ class EvaluationPolicy
 
     public function create(User $user): bool
     {
-        return $user->role === UserRole::SUPERVISOR && $user->supervisor !== null;
+        return $user->role === UserRole::SUPERVISOR
+            && $user->supervisor !== null
+            && abs((float) GradeComponent::query()->active()->sum('weight') - 100) < 0.01;
     }
 
     public function update(User $user, Evaluation $evaluation): bool
