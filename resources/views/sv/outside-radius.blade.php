@@ -1,10 +1,8 @@
 @extends('layouts.app')
-@section('title', 'Presensi di Luar Radius')
+@section('title','Persetujuan Presensi Luar Radius')
 @section('content')
 <x-page-title title="Presensi di Luar Radius" />
-@php
-$headers = ['Peserta','Waktu','Jarak','Foto','Aksi'];
-$rows = [['Nadia Putri','5 Nov 07:58','214 m','📷',['decide'=>'Nadia Putri']],['Bagus Setiawan','4 Nov 08:07','156 m','📷',['decide'=>'Bagus Setiawan']]];
-@endphp
-<div class="card"><x-data-table :headers="$headers" :rows="$rows" /></div>
+<div class="card"><div class="table-responsive"><table class="table"><thead><tr><th>Peserta</th><th>Tanggal & jam</th><th>Jarak / radius</th><th>Lokasi</th><th>Foto</th><th>Keputusan</th></tr></thead><tbody>
+@forelse($attendances as $attendance)<tr><td>{{ $attendance->placement->intern->user->name }}</td><td>{{ $attendance->date->format('d M Y') }} · {{ $attendance->check_in_at?->format('H:i') }}</td><td>{{ $attendance->check_in_distance_m }} m / {{ $attendance->radius_snapshot_m }} m</td><td>{{ $attendance->placement->attendanceLocation->name }}</td><td>@if($attendance->check_in_photo)<a href="{{ route('sv.approvals.attendance-photo',[$attendance,'in']) }}">Foto masuk</a>@endif @if($attendance->check_out_photo)<br><a href="{{ route('sv.approvals.attendance-photo',[$attendance,'out']) }}">Foto pulang</a>@endif @if(!$attendance->check_in_photo && !$attendance->check_out_photo)—@endif</td><td><form method="POST" action="{{ route('sv.approvals.attendance',$attendance) }}" class="d-flex gap-2 align-items-start">@csrf<select name="decision" class="form-select form-select-sm"><option value="approve">Setujui</option><option value="reject">Tolak</option></select><input name="note" class="form-control form-control-sm" placeholder="Alasan wajib jika ditolak"><button class="btn btn-primary btn-sm">Simpan</button></form></td></tr>
+@empty<tr><td colspan="6">Tidak ada presensi menunggu persetujuan.</td></tr>@endforelse</tbody></table></div>{{ $attendances->links() }}</div>
 @endsection

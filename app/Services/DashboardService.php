@@ -103,31 +103,32 @@ class DashboardService
         }
 
         $activeInterns = Placement::query()->active()->forSupervisor($supervisorId)->count();
+        $activePlacementIds = Placement::query()->active()->forSupervisor($supervisorId)->select('id');
 
         $pendingOutsideRadius = Attendance::query()
             ->outsideRadius()
             ->pendingApproval()
-            ->whereHas('placement', fn ($q) => $q->where('supervisor_id', $supervisorId))
+            ->whereIn('placement_id', $activePlacementIds)
             ->count();
 
         $pendingCorrections = AttendanceCorrection::query()
             ->pending()
-            ->whereHas('attendance.placement', fn ($q) => $q->where('supervisor_id', $supervisorId))
+            ->whereHas('attendance', fn ($q) => $q->whereIn('placement_id', $activePlacementIds))
             ->count();
 
         $pendingLeaves = LeaveRequest::query()
             ->pending()
-            ->whereHas('placement', fn ($q) => $q->where('supervisor_id', $supervisorId))
+            ->whereIn('placement_id', $activePlacementIds)
             ->count();
 
         $pendingLogs = ActivityLog::query()
             ->pendingValidation()
-            ->whereHas('placement', fn ($q) => $q->where('supervisor_id', $supervisorId))
+            ->whereIn('placement_id', $activePlacementIds)
             ->count();
 
         $reviewTasks = Task::query()
             ->status(TaskStatus::REVIEW)
-            ->whereHas('assignee', fn ($q) => $q->where('supervisor_id', $supervisorId))
+            ->whereIn('assigned_to', $activePlacementIds)
             ->count();
 
         return [

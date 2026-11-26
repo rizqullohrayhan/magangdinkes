@@ -34,11 +34,17 @@ class EvaluationPolicy
     {
         return $user->role === UserRole::SUPERVISOR
             && $user->supervisor !== null
+            && $evaluation->locked_at === null
             && $evaluation->placement?->supervisor_id === $user->supervisor->id;
     }
 
     public function lock(User $user, Evaluation $evaluation): bool
     {
         return $this->update($user, $evaluation);
+    }
+
+    public function unlock(User $user, Evaluation $evaluation): bool
+    {
+        return $user->role === UserRole::HR_ADMIN && $evaluation->locked_at !== null;
     }
 }

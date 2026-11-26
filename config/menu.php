@@ -22,7 +22,8 @@ return ['hr_admin' => [
     ]],
     ['Pengaturan', [
         ['Pengaturan Umum', 'hr.settings'],
-        ['Audit Log', 'hr.audit-logs']
+        ['Audit Log', 'hr.audit-logs'],
+        ['Penilaian Terkunci', 'hr.evaluations']
     ]]
 ], 'supervisor' => [
     ['Beranda', 'sv.dashboard'],
@@ -33,6 +34,7 @@ return ['hr_admin' => [
         ['Izin / Sakit', 'sv.approvals.leaves']
     ]],
     ['Log Aktivitas', [['Validasi Log', 'sv.activity-logs']]],
+    ['Laporan Akhir', [['Tinjau Laporan Peserta', 'sv.final-reports']]],
     ['Project & Tugas', [
         ['Project', 'sv.projects'],
         ['Papan Tugas', 'sv.board']
