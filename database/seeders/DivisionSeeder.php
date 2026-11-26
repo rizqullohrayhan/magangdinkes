@@ -2,21 +2,14 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Division;
+use App\Models\Subdivision;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Schema;
 
 class DivisionSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        Schema::disableForeignKeyConstraints();
-        \App\Models\Division::truncate();
-        \App\Models\Subdivision::truncate();
-
         $divisions = [
             ['code' => 'sekretariat', 'name' => 'Sekretariat', 'alias' => 'sekretariat'],
             ['code' => 'kesmas', 'name' => 'Kesehatan Masyarakat', 'alias' => 'kesmas'],
@@ -27,34 +20,49 @@ class DivisionSeeder extends Seeder
             ['code' => 'mmb', 'name' => 'UPT Laboratorium Herbal Materia Medica Batu', 'alias' => 'mmb'],
         ];
 
+        $divisionIds = [];
         foreach ($divisions as $division) {
-            \App\Models\Division::create($division);
+            $model = Division::query()->updateOrCreate(
+                ['code' => $division['code']],
+                [
+                    'name' => $division['name'],
+                    'alias' => $division['alias'],
+                    'is_active' => true,
+                ]
+            );
+            $divisionIds[$division['code']] = $model->id;
         }
 
         $subdivisions = [
-            ['division_id' => '1', 'name' => 'Penyusunan Program dan Anggaran', 'alias' => 'PPA', 'code' => 'PPA'],
-            ['division_id' => '1', 'name' => 'Umum dan Kepegawaian', 'alias' => 'Umpeg', 'code' => 'Umpeg'],
-            ['division_id' => '1', 'name' => 'Keuangan', 'alias' => 'Keu', 'code' => 'Keu'],
-            ['division_id' => '2', 'name' => 'Kesehatan Keluarga dan Gizi Masyarakat', 'alias' => 'KGM', 'code' => 'KGM'],
-            ['division_id' => '2', 'name' => 'Tata Kelola Kesehatan Masyarakat', 'alias' => 'Takel Kesmas', 'code' => 'Takel Kesmas'],
-            ['division_id' => '2', 'name' => 'Promosi Kesehatan dan Pemberdayaan Masyarakat', 'alias' => 'Promkes', 'code' => 'Promkes'],
-            ['division_id' => '3', 'name' => 'Pencegahan dan Pengendalian Penyakit Menular dan Penyakit Tidak Menular', 'alias' => 'P2PMPTM', 'code' => 'P2PMPTM'],
-            ['division_id' => '3', 'name' => 'Penyehatan Lingkungan', 'alias' => 'PenLing', 'code' => 'PenLing'],
-            ['division_id' => '3', 'name' => 'Surveilans dan Imunisasi', 'alias' => 'Survim', 'code' => 'Survim'],
-            ['division_id' => '4', 'name' => 'Pelayanan Kesehatan Primer', 'alias' => 'PKP', 'code' => 'PKP'],
-            ['division_id' => '4', 'name' => 'Pelayanan Kesehatan Rujukan', 'alias' => 'PKR', 'code' => 'PKR'],
-            ['division_id' => '4', 'name' => 'Tata Kelola Pelayanan Kesehatan', 'alias' => 'Takel Yankes', 'code' => 'Takel Yankes'],
-            ['division_id' => '5', 'name' => 'Kefarmasian dan Alat Kesehatan', 'alias' => 'Farmasi', 'code' => 'Farmasi'],
-            ['division_id' => '5', 'name' => 'Sumber Daya Manusia Kesehatan', 'alias' => 'SDMKes', 'code' => 'SDMKes'],
-            ['division_id' => '5', 'name' => 'Pembiayaan Kesehatan', 'alias' => 'PemKes', 'code' => 'PemKes'],
-            ['division_id' => '6', 'name' => 'Labkesda', 'alias' => 'Labkesda', 'code' => 'Labkesda'],
-            ['division_id' => '7', 'name' => 'Materia Medica Batu', 'alias' => 'MMB', 'code' => 'MMB'],
+            ['division_code' => 'sekretariat', 'name' => 'Penyusunan Program dan Anggaran', 'alias' => 'PPA', 'code' => 'PPA'],
+            ['division_code' => 'sekretariat', 'name' => 'Umum dan Kepegawaian', 'alias' => 'Umpeg', 'code' => 'Umpeg'],
+            ['division_code' => 'sekretariat', 'name' => 'Keuangan', 'alias' => 'Keu', 'code' => 'Keu'],
+            ['division_code' => 'kesmas', 'name' => 'Kesehatan Keluarga dan Gizi Masyarakat', 'alias' => 'KGM', 'code' => 'KGM'],
+            ['division_code' => 'kesmas', 'name' => 'Tata Kelola Kesehatan Masyarakat', 'alias' => 'Takel Kesmas', 'code' => 'Takel Kesmas'],
+            ['division_code' => 'kesmas', 'name' => 'Promosi Kesehatan dan Pemberdayaan Masyarakat', 'alias' => 'Promkes', 'code' => 'Promkes'],
+            ['division_code' => 'p2p', 'name' => 'Pencegahan dan Pengendalian Penyakit Menular dan Penyakit Tidak Menular', 'alias' => 'P2PMPTM', 'code' => 'P2PMPTM'],
+            ['division_code' => 'p2p', 'name' => 'Penyehatan Lingkungan', 'alias' => 'PenLing', 'code' => 'PenLing'],
+            ['division_code' => 'p2p', 'name' => 'Surveilans dan Imunisasi', 'alias' => 'Survim', 'code' => 'Survim'],
+            ['division_code' => 'yankes', 'name' => 'Pelayanan Kesehatan Primer', 'alias' => 'PKP', 'code' => 'PKP'],
+            ['division_code' => 'yankes', 'name' => 'Pelayanan Kesehatan Rujukan', 'alias' => 'PKR', 'code' => 'PKR'],
+            ['division_code' => 'yankes', 'name' => 'Tata Kelola Pelayanan Kesehatan', 'alias' => 'Takel Yankes', 'code' => 'Takel Yankes'],
+            ['division_code' => 'sdmk', 'name' => 'Kefarmasian dan Alat Kesehatan', 'alias' => 'Farmasi', 'code' => 'Farmasi'],
+            ['division_code' => 'sdmk', 'name' => 'Sumber Daya Manusia Kesehatan', 'alias' => 'SDMKes', 'code' => 'SDMKes'],
+            ['division_code' => 'sdmk', 'name' => 'Pembiayaan Kesehatan', 'alias' => 'PemKes', 'code' => 'PemKes'],
+            ['division_code' => 'labkesda', 'name' => 'Labkesda', 'alias' => 'Labkesda', 'code' => 'Labkesda'],
+            ['division_code' => 'mmb', 'name' => 'Materia Medica Batu', 'alias' => 'MMB', 'code' => 'MMB'],
         ];
 
         foreach ($subdivisions as $sub) {
-            \App\Models\Subdivision::create($sub);
+            Subdivision::query()->updateOrCreate(
+                ['code' => $sub['code']],
+                [
+                    'division_id' => $divisionIds[$sub['division_code']],
+                    'name' => $sub['name'],
+                    'alias' => $sub['alias'],
+                    'is_active' => true,
+                ]
+            );
         }
-
-        Schema::enableForeignKeyConstraints();
     }
 }

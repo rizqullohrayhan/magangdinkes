@@ -2,20 +2,18 @@
 
 namespace App\Support;
 
-/** Captcha penjumlahan berbasis session. Ganti dengan Cloudflare Turnstile / reCAPTCHA untuk produksi. */
+use App\Services\CaptchaService;
+
+/** Facade kompatibilitas untuk CaptchaService (math session / Cloudflare Turnstile via config). */
 class Captcha
 {
     public static function make(): string
     {
-        $a = random_int(2, 9); $b = random_int(2, 9);
-        session(['captcha_answer' => $a + $b]);
-        return "$a + $b = ?";
+        return app(CaptchaService::class)->generateChallenge();
     }
 
-    public static function check(mixed $value): bool
+    public static function check(mixed $value, ?string $ip = null): bool
     {
-        $ok = (int) $value === (int) session('captcha_answer', -1);
-        session()->forget('captcha_answer');
-        return $ok;
+        return app(CaptchaService::class)->verify($value, $ip);
     }
 }

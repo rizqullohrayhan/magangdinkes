@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum ApplicationStatus:string
+enum ApplicationStatus: string
 {
     case SUBMITTED = 'submitted';
     case ACCEPTED = 'accepted';
@@ -10,16 +10,16 @@ enum ApplicationStatus:string
 
     public function label(): string
     {
-        return match($this) {
-            self::SUBMITTED => 'Submitted',
-            self::ACCEPTED => 'Accepted',
-            self::REJECTED => 'Rejected',
+        return match ($this) {
+            self::SUBMITTED => 'Diajukan',
+            self::ACCEPTED => 'Diterima',
+            self::REJECTED => 'Ditolak',
         };
     }
 
     public function color(): string
     {
-        return match($this) {
+        return match ($this) {
             self::SUBMITTED => 'primary',
             self::ACCEPTED => 'success',
             self::REJECTED => 'danger',

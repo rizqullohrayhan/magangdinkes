@@ -1,0 +1,50 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Setting;
+use Illuminate\Database\Seeder;
+
+class SettingSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $settings = [
+            [
+                'name' => 'min_attendance_percent',
+                'value' => '80',
+                'description' => 'Persentase kehadiran minimal untuk kelayakan sertifikat (%)',
+            ],
+            [
+                'name' => 'check_in_time',
+                'value' => '08:00',
+                'description' => 'Jam masuk standar peserta magang (WIB)',
+            ],
+            [
+                'name' => 'late_tolerance_minutes',
+                'value' => '15',
+                'description' => 'Toleransi keterlambatan presensi masuk (menit)',
+            ],
+            [
+                'name' => 'photo_retention_days',
+                'value' => '365',
+                'description' => 'Masa retensi file foto presensi (hari)',
+            ],
+            [
+                'name' => 'working_days',
+                'value' => '1,2,3,4,5',
+                'description' => 'Hari kerja aktif (1=Senin hingga 7=Minggu)',
+            ],
+        ];
+
+        foreach ($settings as $setting) {
+            Setting::query()->updateOrCreate(
+                ['name' => $setting['name']],
+                [
+                    'value' => $setting['value'],
+                    'description' => $setting['description'],
+                ]
+            );
+        }
+    }
+}

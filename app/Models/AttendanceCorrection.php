@@ -3,21 +3,55 @@
 namespace App\Models;
 
 use App\Enums\ApprovalStatus;
+use Database\Factories\AttendanceCorrectionFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AttendanceCorrection extends Model
 {
-    protected $guarded = ['id'];
+    /** @use HasFactory<AttendanceCorrectionFactory> */
+    use HasFactory;
 
-    protected $casts = [
-        'status' => ApprovalStatus::class,
+    protected $fillable = [
+        'attendance_id',
+        'reason',
+        'proposed_check_in_at',
+        'proposed_check_out_at',
+        'status',
+        'processed_by',
+        'processed_at',
+        'note',
     ];
 
-    public function attendance() {
+    protected function casts(): array
+    {
+        return [
+            'proposed_check_in_at' => 'datetime',
+            'proposed_check_out_at' => 'datetime',
+            'status' => ApprovalStatus::class,
+            'processed_at' => 'datetime',
+        ];
+    }
+
+    public function attendance(): BelongsTo
+    {
         return $this->belongsTo(Attendance::class);
     }
 
-    public function processer() {
+    public function processor(): BelongsTo
+    {
         return $this->belongsTo(User::class, 'processed_by');
+    }
+
+    public function scopeStatus(Builder $query, ApprovalStatus $status): Builder
+    {
+        return $query->where('status', $status);
+    }
+
+    public function scopePending(Builder $query): Builder
+    {
+        return $query->status(ApprovalStatus::PENDING);
     }
 }

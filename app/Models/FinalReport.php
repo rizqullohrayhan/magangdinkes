@@ -2,31 +2,56 @@
 
 namespace App\Models;
 
+use App\Enums\FinalReportStatus;
+use Database\Factories\FinalReportFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class FinalReport extends Model
 {
-    protected $guarded = ['id'];
+    /** @use HasFactory<FinalReportFactory> */
+    use HasFactory;
 
-    public const STATUS_SUBMITTED = 'submitted';
-    public const STATUS_REVISION = 'revision';
-    public const STATUS_APPROVED = 'approved';
-
-    public const STATUS_LABEL = [
-        self::STATUS_SUBMITTED => 'Diajukan',
-        self::STATUS_REVISION => 'Perlu revisi',
-        self::STATUS_APPROVED => 'Diterima',
+    protected $fillable = [
+        'placement_id',
+        'version',
+        'file_path',
+        'status',
+        'revision_note',
+        'submitted_at',
+        'reviewed_by',
+        'reviewed_at',
     ];
 
-    public function getStatusLabelAttribute():string {
-        return self::STATUS_LABEL[$this->status] ?? $this->status;
+    protected function casts(): array
+    {
+        return [
+            'version' => 'integer',
+            'status' => FinalReportStatus::class,
+            'submitted_at' => 'datetime',
+            'reviewed_at' => 'datetime',
+        ];
     }
 
-    public function placement() {
+    public function placement(): BelongsTo
+    {
         return $this->belongsTo(Placement::class);
     }
 
-    public function reviewer() {
+    public function reviewer(): BelongsTo
+    {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function scopeStatus(Builder $query, FinalReportStatus $status): Builder
+    {
+        return $query->where('status', $status);
+    }
+
+    public function scopeApproved(Builder $query): Builder
+    {
+        return $query->status(FinalReportStatus::APPROVED);
     }
 }

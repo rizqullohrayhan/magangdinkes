@@ -9,7 +9,12 @@ class DecisionController extends Controller
 {
     public function __invoke(Request $r)
     {
-        $r->validate(['decision' => 'required|in:approve,reject', 'subject' => 'required', 'reason' => 'required_if:decision,reject', 'placement' => 'nullable|string']);
+        $r->validate([
+            'decision' => 'required|in:approve,reject', 
+            'subject' => 'required', 
+            'reason' => 'required_if:decision,reject', 
+            'placement' => 'nullable|string'
+        ]);
         $msg = $r->decision === 'approve' ? 'Disetujui' : 'Ditolak';
         $extra = $r->placement ? " — penempatan: {$r->placement}" : '';
         return back()->with('status', "{$msg}: {$r->subject}{$extra}");

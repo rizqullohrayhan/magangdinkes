@@ -8,6 +8,12 @@ return [
         'intern' => ['Peserta (intern)', 'in.dashboard', 'Rayhan Pratama'],
         'executive' => ['Pimpinan (executive)', 'ex.dashboard', 'Dr. Arief Santoso, M.Kes']
     ],
+    'accounts' => [
+        'hr_admin' => 'sdmk@dinkes.test',
+        'supervisor' => 'pembina@dinkes.test',
+        'intern' => 'peserta@dinkes.test',
+        'executive' => 'pimpinan@dinkes.test',
+    ],
     'fields' => [
         ['Sekretariat', 10, 8],
         ['Pelayanan Kesehatan', 12, 9],

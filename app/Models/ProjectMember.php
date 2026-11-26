@@ -3,16 +3,22 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProjectMember extends Model
 {
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'project_id',
+        'placement_id',
+    ];
 
-    public function project() {
+    public function project(): BelongsTo
+    {
         return $this->belongsTo(Project::class);
     }
 
-    public function placement() {
+    public function placement(): BelongsTo
+    {
         return $this->belongsTo(Placement::class);
     }
 }

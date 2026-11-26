@@ -2,40 +2,74 @@
 
 namespace App\Models;
 
+use App\Enums\CertificateStatus;
+use App\Traits\Auditable;
+use Database\Factories\CertificateFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Certificate extends Model
 {
-    protected $guarded = ['id'];
+    /** @use HasFactory<CertificateFactory> */
+    use Auditable, HasFactory;
 
-    public const STATUS_REQUESTED = 'requested';
-    public const STATUS_APPROVED = 'approved';
-    public const STATUS_REJECTED = 'rejected';
-    public const STATUS_ISSUED = 'issued';
-    public const STATUS_REVOKED = 'revoked';
-
-    public const STATUS_LABEL = [
-        self::STATUS_REQUESTED => 'Diajukan',
-        self::STATUS_APPROVED => 'Disetujui',
-        self::STATUS_REJECTED => 'Ditolak',
-        self::STATUS_ISSUED => 'Diterbitkan',
-        self::STATUS_REVOKED => 'Dicabut',
+    protected $fillable = [
+        'placement_id',
+        'number',
+        'verification_code',
+        'printed_name',
+        'status',
+        'requested_by',
+        'requested_at',
+        'approved_by',
+        'approved_at',
+        'rejection_reason',
+        'issued_at',
+        'revoked_at',
+        'revocation_reason',
+        'file_path',
     ];
 
-    public function getStatusLabelAttribute():string {
-        return self::STATUS_LABEL[$this->status] ?? $this->status;
+    protected function casts(): array
+    {
+        return [
+            'status' => CertificateStatus::class,
+            'requested_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'issued_at' => 'datetime',
+            'revoked_at' => 'datetime',
+        ];
     }
 
-
-    public function placement() {
+    public function placement(): BelongsTo
+    {
         return $this->belongsTo(Placement::class);
     }
 
-    public function requester() {
+    public function requester(): BelongsTo
+    {
         return $this->belongsTo(User::class, 'requested_by');
     }
 
-    public function approver() {
+    public function approver(): BelongsTo
+    {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function scopeStatus(Builder $query, CertificateStatus $status): Builder
+    {
+        return $query->where('status', $status);
+    }
+
+    public function scopeIssued(Builder $query): Builder
+    {
+        return $query->status(CertificateStatus::ISSUED);
+    }
+
+    public function scopePendingApproval(Builder $query): Builder
+    {
+        return $query->status(CertificateStatus::REQUESTED);
     }
 }

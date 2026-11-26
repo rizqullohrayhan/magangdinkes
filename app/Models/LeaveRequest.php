@@ -3,21 +3,59 @@
 namespace App\Models;
 
 use App\Enums\ApprovalStatus;
+use App\Enums\LeaveType;
+use Database\Factories\LeaveRequestFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LeaveRequest extends Model
 {
-    protected $guarded = ['id'];
+    /** @use HasFactory<LeaveRequestFactory> */
+    use HasFactory;
 
-    protected $casts = [
-        'status' => ApprovalStatus::class,
+    protected $fillable = [
+        'placement_id',
+        'type',
+        'start_date',
+        'end_date',
+        'reason',
+        'attachment_path',
+        'status',
+        'processed_by',
+        'processed_at',
+        'note',
     ];
 
-    public function placement() {
+    protected function casts(): array
+    {
+        return [
+            'type' => LeaveType::class,
+            'start_date' => 'date',
+            'end_date' => 'date',
+            'status' => ApprovalStatus::class,
+            'processed_at' => 'datetime',
+        ];
+    }
+
+    public function placement(): BelongsTo
+    {
         return $this->belongsTo(Placement::class);
     }
 
-    public function processer() {
+    public function processor(): BelongsTo
+    {
         return $this->belongsTo(User::class, 'processed_by');
+    }
+
+    public function scopeStatus(Builder $query, ApprovalStatus $status): Builder
+    {
+        return $query->where('status', $status);
+    }
+
+    public function scopePending(Builder $query): Builder
+    {
+        return $query->status(ApprovalStatus::PENDING);
     }
 }

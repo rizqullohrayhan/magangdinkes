@@ -1,0 +1,264 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\ApprovalStatus;
+use App\Enums\AttendanceStatus;
+use App\Enums\CertificateStatus;
+use App\Enums\TaskStatus;
+use App\Enums\UserRole;
+use App\Models\ActivityLog;
+use App\Models\Application;
+use App\Models\Attendance;
+use App\Models\AttendanceCorrection;
+use App\Models\Certificate;
+use App\Models\Division;
+use App\Models\LeaveRequest;
+use App\Models\Placement;
+use App\Models\SubdivisionQuota;
+use App\Models\Task;
+use App\Models\User;
+
+class DashboardService
+{
+    /**
+     * @return array{
+     *     role: string,
+     *     hero: array<int, string>,
+     *     stats: array<int, array{0: string, 1: string, 2: string|int, 3: string, 4: string}>,
+     *     divisionQuotas: array<int, array{name: string, quota: int, filled: int}>
+     * }
+     */
+    public function forUser(User $user): array
+    {
+        $role = $user->role;
+
+        return [
+            'role' => $role->value,
+            'hero' => $this->hero($user, $role),
+            'stats' => match ($role) {
+                UserRole::HR_ADMIN => $this->hrStats(),
+                UserRole::SUPERVISOR => $this->supervisorStats($user),
+                UserRole::INTERN => $this->internStats($user),
+                UserRole::EXECUTIVE => $this->executiveStats(),
+            },
+            'divisionQuotas' => in_array($role, [UserRole::HR_ADMIN, UserRole::EXECUTIVE], true)
+                ? $this->divisionQuotas()
+                : [],
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function hero(User $user, UserRole $role): array
+    {
+        return match ($role) {
+            UserRole::HR_ADMIN => ['Panel SDMK', 'Kelola Magang ', 'Dinkes Jatim', 'Verifikasi pengajuan, atur penempatan, dan pantau kuota bidang.'],
+            UserRole::SUPERVISOR => ['Panel Pembina', 'Bimbing Peserta ', 'Lebih Terarah', 'Validasi presensi dan log, kelola project, lalu beri penilaian.'],
+            UserRole::INTERN => ['Panel Peserta', 'Selamat Datang, ', explode(' ', $user->name)[0], 'Lakukan presensi, catat aktivitas, dan pantau tugas magang Anda.'],
+            UserRole::EXECUTIVE => ['Panel Pimpinan', 'Ringkasan ', 'Magang', 'Pantau ringkasan program dan setujui sertifikat peserta.'],
+        };
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: string, 2: string|int, 3: string, 4: string}>
+     */
+    private function hrStats(): array
+    {
+        $totalQuota = (int) SubdivisionQuota::query()->activePeriod()->sum('quota');
+        $activePlacements = Placement::query()->active()->count();
+        $divisionCount = Division::query()->active()->count();
+        $pendingApplications = Application::query()->submitted()->count();
+        $issuedCertificates = Certificate::query()
+            ->issued()
+            ->whereYear('issued_at', now()->year)
+            ->count();
+
+        return [
+            ['🏢', 'Kuota vs Terisi', "{$activePlacements} / {$totalQuota}", "{$divisionCount} bidang", 'blue'],
+            ['📥', 'Pengajuan Menunggu', $pendingApplications, 'perlu verifikasi', 'orange'],
+            ['👥', 'Peserta Aktif', $activePlacements, 'periode berjalan', 'green'],
+            ['🎓', 'Sertifikat Terbit', $issuedCertificates, 'tahun ini', 'purple'],
+        ];
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: string, 2: string|int, 3: string, 4: string}>
+     */
+    private function supervisorStats(User $user): array
+    {
+        $supervisorId = $user->supervisor?->id;
+
+        if ($supervisorId === null) {
+            return [
+                ['👥', 'Peserta Bimbingan', 0, 'aktif', 'blue'],
+                ['✅', 'Perlu Persetujuan', 0, 'presensi & izin', 'orange'],
+                ['📝', 'Log Menunggu', 0, 'validasi', 'purple'],
+                ['📌', 'Tugas Review', 0, 'menunggu cek', 'green'],
+            ];
+        }
+
+        $activeInterns = Placement::query()->active()->forSupervisor($supervisorId)->count();
+
+        $pendingOutsideRadius = Attendance::query()
+            ->outsideRadius()
+            ->pendingApproval()
+            ->whereHas('placement', fn ($q) => $q->where('supervisor_id', $supervisorId))
+            ->count();
+
+        $pendingCorrections = AttendanceCorrection::query()
+            ->pending()
+            ->whereHas('attendance.placement', fn ($q) => $q->where('supervisor_id', $supervisorId))
+            ->count();
+
+        $pendingLeaves = LeaveRequest::query()
+            ->pending()
+            ->whereHas('placement', fn ($q) => $q->where('supervisor_id', $supervisorId))
+            ->count();
+
+        $pendingLogs = ActivityLog::query()
+            ->pendingValidation()
+            ->whereHas('placement', fn ($q) => $q->where('supervisor_id', $supervisorId))
+            ->count();
+
+        $reviewTasks = Task::query()
+            ->status(TaskStatus::REVIEW)
+            ->whereHas('assignee', fn ($q) => $q->where('supervisor_id', $supervisorId))
+            ->count();
+
+        return [
+            ['👥', 'Peserta Bimbingan', $activeInterns, 'aktif', 'blue'],
+            ['✅', 'Perlu Persetujuan', $pendingOutsideRadius + $pendingCorrections + $pendingLeaves, 'presensi & izin', 'orange'],
+            ['📝', 'Log Menunggu', $pendingLogs, 'validasi', 'purple'],
+            ['📌', 'Tugas Review', $reviewTasks, 'menunggu cek', 'green'],
+        ];
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: string, 2: string|int, 3: string, 4: string}>
+     */
+    private function internStats(User $user): array
+    {
+        $placement = $user->intern?->placements()->latest('start_date')->first();
+
+        if ($placement === null) {
+            return [
+                ['📅', 'Kehadiran', '0%', 'belum ada penempatan', 'green'],
+                ['⏱️', 'Jam Masuk', '—', 'hari ini', 'blue'],
+                ['📝', 'Log Bulan Ini', 0, '0 menunggu validasi', 'purple'],
+                ['📌', 'Tugas Aktif', 0, '0 jatuh tempo minggu ini', 'orange'],
+            ];
+        }
+
+        $totalAttendances = $placement->attendances()->count();
+        $validAttendances = $placement->attendances()
+            ->where(function ($q): void {
+                $q->whereIn('status', [AttendanceStatus::PRESENT, AttendanceStatus::LATE])
+                    ->orWhere(function ($q2): void {
+                        $q2->where('status', AttendanceStatus::OUTSIDERADIUS)
+                            ->where('approval_status', ApprovalStatus::APPROVED);
+                    });
+            })
+            ->count();
+
+        $attendancePct = $totalAttendances > 0
+            ? (int) round(($validAttendances / $totalAttendances) * 100)
+            : 0;
+
+        $todayAttendance = $placement->attendances()->forDate(now())->first();
+        $checkInTime = $todayAttendance?->check_in_at?->format('H:i') ?? '—';
+
+        $monthlyLogs = $placement->activityLogs()
+            ->whereMonth('date', now()->month)
+            ->whereYear('date', now()->year)
+            ->count();
+
+        $pendingLogs = $placement->activityLogs()
+            ->pendingValidation()
+            ->count();
+
+        $activeTasks = $placement->tasks()
+            ->where('status', '!=', TaskStatus::DONE)
+            ->count();
+
+        $dueSoonTasks = $placement->tasks()
+            ->dueSoon(7)
+            ->count();
+
+        return [
+            ['📅', 'Kehadiran', "{$attendancePct}%", "{$validAttendances} dari {$totalAttendances} hari", 'green'],
+            ['⏱️', 'Jam Masuk', $checkInTime, 'hari ini', 'blue'],
+            ['📝', 'Log Bulan Ini', $monthlyLogs, "{$pendingLogs} menunggu validasi", 'purple'],
+            ['📌', 'Tugas Aktif', $activeTasks, "{$dueSoonTasks} jatuh tempo minggu ini", 'orange'],
+        ];
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: string, 2: string|int, 3: string, 4: string}>
+     */
+    private function executiveStats(): array
+    {
+        $pendingCertificates = Certificate::query()->pendingApproval()->count();
+        $approvedThisMonth = Certificate::query()
+            ->whereIn('status', [CertificateStatus::APPROVED, CertificateStatus::ISSUED])
+            ->whereMonth('approved_at', now()->month)
+            ->whereYear('approved_at', now()->year)
+            ->count();
+        $activePlacements = Placement::query()->active()->count();
+        $divisionCount = Division::query()->active()->count();
+
+        $totalAttendances = Attendance::query()->count();
+        $validAttendances = Attendance::query()
+            ->where(function ($q): void {
+                $q->whereIn('status', [AttendanceStatus::PRESENT, AttendanceStatus::LATE])
+                    ->orWhere(function ($q2): void {
+                        $q2->where('status', AttendanceStatus::OUTSIDERADIUS)
+                            ->where('approval_status', ApprovalStatus::APPROVED);
+                    });
+            })
+            ->count();
+
+        $avgAttendance = $totalAttendances > 0
+            ? (int) round(($validAttendances / $totalAttendances) * 100)
+            : 0;
+
+        return [
+            ['🎓', 'Menunggu Persetujuan', $pendingCertificates, 'sertifikat', 'orange'],
+            ['✅', 'Disetujui Bulan Ini', $approvedThisMonth, 'sertifikat', 'green'],
+            ['👥', 'Peserta Aktif', $activePlacements, "{$divisionCount} bidang", 'blue'],
+            ['📈', 'Rata-rata Kehadiran', "{$avgAttendance}%", 'periode berjalan', 'purple'],
+        ];
+    }
+
+    /**
+     * @return array<int, array{name: string, quota: int, filled: int}>
+     */
+    private function divisionQuotas(): array
+    {
+        $divisions = Division::query()
+            ->active()
+            ->with([
+                'subdivisions' => fn ($q) => $q->active()->with([
+                    'quotas' => fn ($qq) => $qq->activePeriod(),
+                ])->withCount([
+                    'placements as active_placements_count' => fn ($pq) => $pq->active(),
+                ]),
+            ])
+            ->orderBy('id')
+            ->get();
+
+        return $divisions->map(function (Division $division): array {
+            $quota = (int) $division->subdivisions->sum(
+                fn ($subdivision) => $subdivision->quotas->sum('quota')
+            );
+            $filled = (int) $division->subdivisions->sum('active_placements_count');
+
+            return [
+                'name' => $division->name,
+                'quota' => $quota,
+                'filled' => $filled,
+            ];
+        })->all();
+    }
+}
