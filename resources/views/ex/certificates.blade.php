@@ -1,10 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Antrean Persetujuan Sertifikat')
+@section('title','Antrean Persetujuan Sertifikat')
 @section('content')
 <x-page-title title="Antrean Persetujuan Sertifikat" />
-@php
-$headers = ['Peserta','Bidang','Periode','Nilai','Aksi'];
-$rows = [['Putri Maharani','Data & Informasi','Agu–Okt 2026','88.4',['decide'=>'Putri Maharani']],['Andika Saputra','P2P','Agu–Okt 2026','85.0',['decide'=>'Andika Saputra']]];
-@endphp
-<div class="card"><x-data-table :headers="$headers" :rows="$rows" /></div>
+<div class="card table-responsive"><table class="table"><thead><tr><th>Peserta</th><th>Bidang / Sub-bidang</th><th>Periode</th><th>Nomor / Status</th><th>Keputusan</th></tr></thead><tbody>@foreach($certificates as $c)@php($p=$c->placement)<tr><td>{{ $c->printed_name }}</td><td>{{ $p?->subdivision?->division?->name }} / {{ $p?->subdivision?->name }}</td><td>{{ $p?->start_date?->format('d/m/Y') }}�{{ $p?->end_date?->format('d/m/Y') }}</td><td>{{ $c->number ?? $c->status->label() }}</td><td>@if($c->status->value==='requested')<form method="post" action="{{ route('ex.certificates.decide',$c) }}" class="d-flex gap-2">@csrf<button name="decision" value="approve" class="btn btn-sm btn-success">Setujui & terbitkan</button><input name="rejection_reason" placeholder="Alasan wajib jika menolak"><button name="decision" value="reject" class="btn btn-sm btn-danger">Tolak</button></form>@endif</td></tr>@endforeach</tbody></table></div>{{ $certificates->links() }}<p><x-badge label="Tanda tangan elektronik tersertifikasi: Segera hadir (fase 2)" /></p>
 @endsection

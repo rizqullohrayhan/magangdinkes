@@ -38,8 +38,11 @@ use App\Models\Supervisor;
 use App\Models\Task;
 use App\Models\TaskComment;
 use App\Models\User;
+use App\Services\CertificatePdfService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class DemoSeeder extends Seeder
 {
@@ -775,7 +778,7 @@ class DemoSeeder extends Seeder
         // 9. Penilaian (Evaluation & EvaluationDetail)
         $components = GradeComponent::query()->active()->ordered()->get();
 
-        $anisaEvaluation = Evaluation::query()->updateOrCreate(
+        $anisaEvaluation = Evaluation::query()->firstOrCreate(
             ['placement_id' => $anisaPlacement->id],
             [
                 'final_score' => 90.25,
@@ -799,7 +802,7 @@ class DemoSeeder extends Seeder
             );
         }
 
-        $kevinEvaluation = Evaluation::query()->updateOrCreate(
+        $kevinEvaluation = Evaluation::query()->firstOrCreate(
             ['placement_id' => $kevinPlacement->id],
             [
                 'final_score' => 86.75,
@@ -830,11 +833,11 @@ class DemoSeeder extends Seeder
             ['last_number' => 1]
         );
 
-        Certificate::query()->updateOrCreate(
+        $anisaCertificate = Certificate::query()->updateOrCreate(
             ['placement_id' => $anisaPlacement->id],
             [
-                'number' => "440/0001/102.5/{$currentYear}",
-                'verification_code' => '01JDEMO0000000000000000001',
+                'number' => "SERT/DINKES/{$currentYear}/0001",
+                'verification_code' => (string) Str::ulid(),
                 'printed_name' => 'Anisa Wulandari',
                 'status' => CertificateStatus::ISSUED,
                 'requested_by' => $hrAdmin->id,
@@ -845,6 +848,8 @@ class DemoSeeder extends Seeder
                 'file_path' => 'certificates/sertifikat-anisa-wulandari.pdf',
             ]
         );
+        $anisaPdf = app(CertificatePdfService::class)->render($anisaCertificate->fresh());
+        Storage::disk('local')->put($anisaCertificate->file_path, $anisaPdf);
 
         Certificate::query()->updateOrCreate(
             ['placement_id' => $kevinPlacement->id],

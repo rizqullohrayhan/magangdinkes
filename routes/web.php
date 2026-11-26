@@ -5,13 +5,17 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DecisionController;
+use App\Http\Controllers\Executive\CertificateController as ExecutiveCertificateController;
 use App\Http\Controllers\Hr\ApplicationController;
+use App\Http\Controllers\Hr\AttendanceReportController;
 use App\Http\Controllers\Hr\AuditLogController;
+use App\Http\Controllers\Hr\CertificateController as HrCertificateController;
 use App\Http\Controllers\Hr\EvaluationController;
 use App\Http\Controllers\Hr\MasterDataController;
 use App\Http\Controllers\Hr\PlacementController;
 use App\Http\Controllers\Hr\PlacementOptionsController;
 use App\Http\Controllers\Hr\SettingController;
+use App\Http\Controllers\Intern\CertificateController as InternCertificateController;
 use App\Http\Controllers\Intern\InternPortalController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\Supervisor\SupervisorPortalController;
@@ -31,8 +35,9 @@ Route::get('/ajukan-magang', [PublicController::class, 'applicationForm'])->name
 Route::post('/ajukan-magang', [PublicController::class, 'apply'])->middleware('throttle:public-forms')->name('apply.submit');
 Route::get('/cek-status', [PublicController::class, 'statusForm'])->name('status');
 Route::post('/cek-status', [PublicController::class, 'status'])->middleware('throttle:public-forms')->name('status.submit');
-Route::view('/verifikasi-sertifikat', 'public.verify')->name('verify');
-Route::post('/verifikasi-sertifikat', [PublicController::class, 'verifyCertificate'])->middleware('throttle:public-forms')->name('verify.submit');
+Route::get('/verifikasi-sertifikat/{verification_code}', [PublicController::class, 'verifyCertificateCode'])->middleware('throttle:certificate-verification')->name('certificate.verify.code');
+Route::get('/verifikasi-sertifikat', [PublicController::class, 'verifyCertificateForm'])->name('verify');
+Route::post('/verifikasi-sertifikat', [PublicController::class, 'verifyCertificate'])->middleware('throttle:certificate-verification')->name('verify.submit');
 Route::get('/kuota-sub-bidang', [PublicController::class, 'quotaOptions'])->middleware('throttle:public-forms')->name('public.quota-options');
 Route::get('/captcha/refresh', fn () => response()->json(['q' => Captcha::make()]))->name('captcha.refresh');
 
@@ -57,8 +62,11 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
         Route::put("/master/{$resource}/{record}", [MasterDataController::class, 'update'])->defaults('resource', $resource)->name("master.{$resource}.update");
         Route::delete("/master/{$resource}/{record}", [MasterDataController::class, 'destroy'])->defaults('resource', $resource)->name("master.{$resource}.destroy");
     }
-    Route::view('/rekap-kehadiran', 'hr.attendance-report')->name('attendance-report');
-    Route::view('/pengajuan-sertifikat', 'hr.certificate-requests')->name('certificate-requests');
+    Route::get('/rekap-kehadiran', [AttendanceReportController::class, 'index'])->name('attendance-report');
+    Route::get('/rekap-kehadiran/export', [AttendanceReportController::class, 'export'])->name('attendance-report.export');
+    Route::get('/pengajuan-sertifikat', [HrCertificateController::class, 'index'])->name('certificate-requests');
+    Route::post('/pengajuan-sertifikat/{placement}', [HrCertificateController::class, 'request'])->name('certificates.request');
+    Route::post('/sertifikat/{certificate}/cabut', [HrCertificateController::class, 'revoke'])->name('certificates.revoke');
     Route::get('/pengaturan', [SettingController::class, 'index'])->name('settings');
     Route::put('/pengaturan', [SettingController::class, 'update'])->name('settings.update');
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-logs');
@@ -121,10 +129,12 @@ Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->grou
     Route::get('/laporan-akhir', [InternPortalController::class, 'finalReport'])->name('final-report');
     Route::post('/laporan-akhir', [InternPortalController::class, 'uploadFinalReport'])->name('final-report.store');
     Route::get('/laporan-akhir/{report}/unduh', [InternPortalController::class, 'downloadFinalReport'])->name('final-report.download');
-    Route::view('/sertifikat', 'in.certificate')->name('certificate');
+    Route::get('/sertifikat', [InternCertificateController::class, 'index'])->name('certificate');
+    Route::get('/sertifikat/{certificate}/unduh', [InternCertificateController::class, 'download'])->name('certificate.download');
 });
 
 Route::prefix('pimpinan')->name('ex.')->middleware(['auth', 'role:executive'])->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
-    Route::view('/sertifikat', 'ex.certificates')->name('certificates');
+    Route::get('/sertifikat', [ExecutiveCertificateController::class, 'index'])->name('certificates');
+    Route::post('/sertifikat/{certificate}/keputusan', [ExecutiveCertificateController::class, 'decide'])->name('certificates.decide');
 });

@@ -1,9 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Sertifikat')
+@section('title','Sertifikat')
 @section('content')
 <x-page-title title="Sertifikat" />
-<div class="row row-cols-1 row-cols-md-2 g-3"><div class="card"><h3>Status</h3>
-    <div class="tl">@foreach (['Magang berjalan' => true, 'Laporan akhir disetujui' => false, 'Penilaian dikunci' => false, 'Pengajuan oleh SDMK' => false, 'Persetujuan pimpinan' => false, 'Sertifikat terbit' => false] as $s => $d)<div class="{{ $d ? 'd' : '' }}"><b>{{ $s }}</b></div>@endforeach</div>
-    <button class="btn btn-outline-secondary" disabled>Unduh PDF (belum tersedia)</button> <x-badge label="Tanda tangan elektronik tersertifikasi · Segera hadir" />
-</div><div class="card"><h3>Pratinjau Contoh</h3><div class="cert"><div class="eyebrow">Dinas Kesehatan Provinsi Jawa Timur</div><h2>Sertifikat Magang</h2><p>diberikan kepada</p><h3>Rayhan Pratama</h3><p style="color:var(--muted)">Bidang Data &amp; Informasi</p><small>SERT/DINKES/2026/xxxx · QR verifikasi publik di sini</small></div></div></div>
+@forelse($certificates as $certificate)<div class="card mb-3"><h3>{{ $certificate->printed_name }}</h3><p>Status: <x-badge :label="$certificate->status->label()" :color="$certificate->status->color()" /></p><p>{{ $certificate->number ?? 'Nomor terbit setelah persetujuan pimpinan' }}</p>@if($certificate->status->value==='issued')<a class="btn btn-primary" href="{{ route('in.certificate.download',$certificate) }}">Unduh PDF</a><a class="btn btn-outline-secondary" href="{{ route('certificate.verify.code',$certificate->verification_code) }}">Verifikasi publik</a>@endif <x-badge label="Tanda tangan elektronik tersertifikasi: Segera hadir (fase 2)" /></div>@empty<p>Sertifikat belum diajukan untuk penempatan Anda.</p>@endforelse
 @endsection

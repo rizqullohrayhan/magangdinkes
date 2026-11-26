@@ -2,10 +2,7 @@
 @section('title', 'Rekap Kehadiran')
 @section('content')
 <x-page-title title="Rekap Kehadiran" />
-@php
-$headers = ['Peserta','Hadir','Terlambat','Izin/Sakit','Alpa','Kehadiran'];
-$rows = [['Rayhan Pratama',21,2,2,0,['badge'=>'Hadir 92%']],['Dewi Anggraini',22,1,1,0,['badge'=>'Hadir 95%']],['Fajar Maulana',15,3,2,4,['badge'=>'Alpa 78%']]];
-@endphp
-<div class="card"><x-data-table :headers="$headers" :rows="$rows" /></div>
-<small style="color:var(--muted)">Ambang minimal mengikuti Pengaturan (attendance_threshold).</small>
+<form class="card row g-2 p-3 mb-3" method="get"><div class="col-md-2"><label>Dari</label><input class="form-control" type="date" name="start" value="{{ $filters['start'] }}"></div><div class="col-md-2"><label>Sampai</label><input class="form-control" type="date" name="end" value="{{ $filters['end'] }}"></div><div class="col-md-3"><label>Sub-bidang</label><select class="form-select" name="subdivision_id"><option value="">Semua</option>@foreach($subdivisions as $s)<option value="{{ $s->id }}" @selected($filters['subdivision_id']==$s->id)>{{ $s->name }}</option>@endforeach</select></div><div class="col-md-3"><label>Nama peserta</label><input class="form-control" name="search" value="{{ $filters['search'] }}"></div><div class="col-md-2 align-self-end"><button class="btn btn-primary">Filter</button> <a class="btn btn-outline-secondary" href="{{ route('hr.attendance-report.export',request()->query()) }}">CSV</a></div></form>
+<div class="card table-responsive"><table class="table"><thead><tr><th>Peserta</th><th>Sub-bidang</th><th>Periode</th><th>Hadir</th><th>Terlambat</th><th>Izin</th><th>Sakit</th><th>Alpa</th><th>Kehadiran</th></tr></thead><tbody>@forelse($rows as $row)@php($p=$row['placement'])@php($s=$row['stats'])<tr><td>{{ $p->intern?->user?->name }}</td><td>{{ $p->subdivision?->name }}</td><td>{{ $p->start_date->format('d/m/Y') }}–{{ $p->end_date->format('d/m/Y') }}</td><td>{{ $s['present'] }}</td><td>{{ $s['late'] }}</td><td>{{ $s['permission'] }}</td><td>{{ $s['sick'] }}</td><td>{{ $s['absent'] }}</td><td>{{ $s['percentage'] }}%</td></tr>@empty<tr><td colspan="9">Tidak ada data untuk filter ini.</td></tr>@endforelse</tbody></table></div>{{ $rows->links() }}
+<small>Rumus: (hadir + terlambat) / (hari kerja berjalan − izin − sakit).</small>
 @endsection

@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Enums\ApprovalStatus;
 use App\Enums\AttendanceStatus;
-use App\Enums\CertificateStatus;
 use App\Enums\TaskStatus;
 use App\Enums\UserRole;
 use App\Models\ActivityLog;
@@ -232,34 +231,18 @@ class DashboardService
     private function executiveStats(): array
     {
         $pendingCertificates = Certificate::query()->pendingApproval()->count();
-        $approvedThisMonth = Certificate::query()
-            ->whereIn('status', [CertificateStatus::APPROVED, CertificateStatus::ISSUED])
-            ->whereMonth('approved_at', now()->month)
-            ->whereYear('approved_at', now()->year)
-            ->count();
-        $activePlacements = Placement::query()->active()->count();
-        $divisionCount = Division::query()->active()->count();
-
-        $totalAttendances = Attendance::query()->count();
-        $validAttendances = Attendance::query()
-            ->where(function ($q): void {
-                $q->whereIn('status', [AttendanceStatus::PRESENT, AttendanceStatus::LATE])
-                    ->orWhere(function ($q2): void {
-                        $q2->where('status', AttendanceStatus::OUTSIDERADIUS)
-                            ->where('approval_status', ApprovalStatus::APPROVED);
-                    });
-            })
-            ->count();
-
-        $avgAttendance = $totalAttendances > 0
-            ? (int) round(($validAttendances / $totalAttendances) * 100)
-            : 0;
+        $issuedCertificates = Certificate::query()->issued()->count();
+        $activePlacements = Placement::query()->active()->get();
+        $summaries = app(AttendanceSummaryService::class)->forPlacements($activePlacements);
+        $average = $summaries->isNotEmpty() ? round($summaries->avg('percentage'), 2) : 0;
+        $filled = $activePlacements->count();
 
         return [
-            ['🎓', 'Menunggu Persetujuan', $pendingCertificates, 'sertifikat', 'orange'],
-            ['✅', 'Disetujui Bulan Ini', $approvedThisMonth, 'sertifikat', 'green'],
-            ['👥', 'Peserta Aktif', $activePlacements, "{$divisionCount} bidang", 'blue'],
-            ['📈', 'Rata-rata Kehadiran', "{$avgAttendance}%", 'periode berjalan', 'purple'],
+            ['??', 'Peserta Aktif', $filled, 'penempatan aktif', 'blue'],
+            ['??', 'Kuota Terisi', $filled, 'penempatan aktif', 'green'],
+            ['??', 'Sertifikat Menunggu', $pendingCertificates, 'perlu keputusan', 'orange'],
+            ['??', 'Sertifikat Terbit', $issuedCertificates, 'seluruh periode', 'purple'],
+            ['??', 'Rata-rata Kehadiran', "{$average}%", 'periode berjalan', 'green'],
         ];
     }
 

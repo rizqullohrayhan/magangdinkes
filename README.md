@@ -1,58 +1,56 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SIMAGANG — Dinas Kesehatan Provinsi Jawa Timur
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi manajemen magang/PKL berbasis Laravel, PHP 8.2+, MySQL, Blade, dan Bootstrap 5.
 
-## About Laravel
+## Instalasi
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+1. Jalankan `composer install`.
+2. Salin `.env.example` ke `.env`, lalu atur `APP_ENV`, `APP_URL`, kredensial MySQL, `MAIL_*`, `QUEUE_CONNECTION=database`, dan zona waktu aplikasi.
+3. Jalankan `php artisan key:generate`.
+4. Jalankan `php artisan migrate --seed`. Dokumen pribadi disimpan di disk private.
+5. Jalankan `php artisan serve`.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Queue dan scheduler
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Jalankan worker queue: `php artisan queue:work --tries=3`.
 
-## Learning Laravel
+Daftarkan cron berikut agar scheduler Laravel berjalan setiap menit:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```cron
+* * * * * cd /path/to/simagang && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Scheduler menjalankan `attendance:mark-absent` setiap hari pukul 23:30 Asia/Jakarta dan `photos:purge` pukul 02:30 Asia/Jakarta. Perintah absensi menerima `--date=YYYY-MM-DD` untuk pemrosesan manual.
 
-## Contributing
+## Akun demo lokal
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Seeder demo hanya dijalankan saat `APP_ENV=local`. Kata sandi semua akun demo adalah `password`.
 
-## Code of Conduct
+| Peran | Email |
+|---|---|
+| SDMK | `sdmk@dinkes.test` |
+| Pembina | `pembina@dinkes.test` |
+| Peserta | `peserta@dinkes.test` |
+| Pimpinan | `pimpinan@dinkes.test` |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Route utama
 
-## Security Vulnerabilities
+| Fungsi | URL |
+|---|---|
+| Landing dan pengajuan publik | `/`, `/ajukan-magang`, `/cek-status` |
+| Verifikasi sertifikat | `/verifikasi-sertifikat` dan QR `/verifikasi-sertifikat/{verification_code}` |
+| SDMK | `/sdmk`, `/sdmk/rekap-kehadiran`, `/sdmk/pengajuan-sertifikat`, `/sdmk/audit-log` |
+| Pembina | `/pembina` |
+| Peserta | `/peserta` dan `/peserta/sertifikat` |
+| Pimpinan | `/pimpinan` dan `/pimpinan/sertifikat` |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Route SDMK, pembina, peserta, dan pimpinan dilindungi middleware autentikasi serta role. File privat diunduh melalui endpoint yang memeriksa Policy.
 
-## License
+## Pengujian
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```sh
+php artisan migrate:fresh --seed
+php artisan test
+```
+
+Suite mencakup keamanan peran, alur aplikasi dan portal peserta/pembina, enum, serta rumus rekap kehadiran.

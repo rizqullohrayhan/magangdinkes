@@ -8,10 +8,11 @@ use App\Http\Requests\Public\LookupApplicationRequest;
 use App\Http\Requests\Public\StoreApplicationRequest;
 use App\Models\Application;
 use App\Models\Certificate;
-use App\Models\Division;
 use App\Models\Institution;
 use App\Models\Placement;
+use App\Models\Subdivision;
 use App\Services\ApplicationWorkflowService;
+use App\Services\CaptchaService;
 use App\Services\SubdivisionQuotaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -100,28 +101,36 @@ class PublicController extends Controller
 
     public function verifyCertificate(Request $request): RedirectResponse
     {
-        $request->validate([
-            'number' => ['required', 'string', 'max:60'],
-            app(\App\Services\CaptchaService::class)->fieldName() => app(\App\Services\CaptchaService::class)->rules(),
-        ]);
-
-        $certificate = Certificate::query()
-            ->with(['placement.subdivision.division', 'placement.intern'])
-            ->where('number', $request->string('number')->toString())
-            ->where('status', CertificateStatus::ISSUED)
-            ->first();
+        $captcha = app(CaptchaService::class);
+        $request->validate(['number' => ['required', 'string', 'max:60'], $captcha->fieldName() => $captcha->rules()]);
+        $certificate = Certificate::query()->with('placement.subdivision.division')->where('number', $request->string('number')->toString())
+            ->whereIn('status', [CertificateStatus::ISSUED, CertificateStatus::REVOKED])->first();
 
         return back()->withInput($request->only('number'))->with('cert', $certificate ? [
-            'number' => $certificate->number,
-            'name' => $certificate->printed_name,
+            'number' => $certificate->number, 'name' => $certificate->printed_name,
             'field' => $certificate->placement?->subdivision?->division?->name,
-            'period' => $certificate->placement?->start_date?->translatedFormat('j M Y')
-                .' – '.$certificate->placement?->end_date?->translatedFormat('j M Y'),
-            'valid' => true,
+            'period' => $certificate->placement?->start_date?->translatedFormat('j M Y').' – '.$certificate->placement?->end_date?->translatedFormat('j M Y'),
+            'status' => $certificate->status === CertificateStatus::ISSUED ? 'sah' : 'dicabut',
         ] : ['valid' => false]);
     }
 
-    /** @param iterable<\App\Models\Subdivision> $subdivisions
+    public function verifyCertificateForm(): View
+    {
+        return view('public.verify');
+    }
+
+    public function verifyCertificateCode(string $verification_code): View
+    {
+        $c = Certificate::query()->with('placement.subdivision.division')->where('verification_code', $verification_code)
+            ->whereIn('status', [CertificateStatus::ISSUED, CertificateStatus::REVOKED])->first();
+
+        return view('public.verify-result', ['cert' => $c ? ['number' => $c->number, 'name' => $c->printed_name,
+            'field' => $c->placement?->subdivision?->division?->name,
+            'period' => $c->placement?->start_date?->translatedFormat('j M Y').' – '.$c->placement?->end_date?->translatedFormat('j M Y'),
+            'status' => $c->status === CertificateStatus::ISSUED ? 'sah' : 'dicabut'] : null]);
+    }
+
+    /** @param iterable<Subdivision> $subdivisions
      * @return array<string, array<int, array{id:int, name:string, quota:int, filled:int, remaining:int, has_quota:bool}>>
      */
     private function groupQuotaOptions(iterable $subdivisions): array

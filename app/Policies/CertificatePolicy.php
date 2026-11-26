@@ -39,7 +39,7 @@ class CertificatePolicy
 
     public function revoke(User $user, Certificate $certificate): bool
     {
-        return $user->role === UserRole::EXECUTIVE;
+        return $user->role === UserRole::HR_ADMIN;
     }
 
     public function issue(User $user, Certificate $certificate): bool
