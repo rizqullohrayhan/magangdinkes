@@ -31,7 +31,9 @@
                 @endforeach
             </tr>
         </thead>
-        @if ($mode === 'client')
+        @if ($slot->isNotEmpty())
+            {{ $slot }}
+        @elseif ($mode === 'client')
             <tbody>
                 @foreach ($rows as $row)
                     <tr>

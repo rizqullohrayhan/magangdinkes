@@ -30,13 +30,13 @@ class MasterDataService
         $this->ensureResource($resource);
 
         $records = match ($resource) {
-            'divisions' => Division::query()->withCount('subdivisions')->orderBy('name')->paginate(20),
-            'subdivisions' => Subdivision::query()->with('division')->withCount(['quotas', 'placements'])->orderBy('name')->paginate(20),
-            'quotas' => SubdivisionQuota::query()->with('subdivision.division')->orderByDesc('period_start')->paginate(20),
-            'institutions' => Institution::query()->orderBy('name')->paginate(20),
-            'supervisors' => Supervisor::query()->with(['user', 'subdivision.division'])->orderBy('id')->paginate(20),
-            'locations' => AttendanceLocation::query()->with('subdivision.division')->orderBy('name')->paginate(20),
-            'grade-components' => GradeComponent::query()->ordered()->paginate(20),
+            'divisions' => Division::query()->withCount('subdivisions')->orderBy('name')->get(),
+            'subdivisions' => Subdivision::query()->with('division')->withCount(['quotas', 'placements'])->orderBy('name')->get(),
+            'quotas' => SubdivisionQuota::query()->with('subdivision.division')->orderByDesc('period_start')->get(),
+            'institutions' => Institution::query()->orderBy('name')->get(),
+            'supervisors' => Supervisor::query()->with(['user', 'subdivision.division'])->orderBy('id')->get(),
+            'locations' => AttendanceLocation::query()->with('subdivision.division')->orderBy('name')->get(),
+            'grade-components' => GradeComponent::query()->ordered()->get(),
         };
 
         return [

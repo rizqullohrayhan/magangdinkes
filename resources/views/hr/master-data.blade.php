@@ -13,9 +13,9 @@
         <button class="btn btn-primary mt-3">Simpan</button>
     </form>
 </div>
-<div class="card table-responsive">
-    <table class="table table-hover align-middle">
-        <thead><tr><th>Data</th><th>Informasi</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+<div class="card">
+    <x-datatable id="master-data-{{ $resource }}" :columns="[['title' => 'Data'], ['title' => 'Informasi'], ['title' => 'Status'], ['title' => 'Aksi']]" mode="client">
+        <tbody>
         @forelse($records as $record)
             <tr>
                 <td><strong>{{ match($resource) {
@@ -59,7 +59,6 @@
             </tr>
         @empty<tr><td colspan="4" class="text-center">Belum ada data {{ strtolower($title) }}.</td></tr>@endforelse
         </tbody>
-    </table>
-    {{ $records->links() }}
+    </x-datatable>
 </div>
 @endsection
