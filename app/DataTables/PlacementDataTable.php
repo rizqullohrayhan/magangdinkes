@@ -28,6 +28,8 @@ class PlacementDataTable extends ScopedDataTable
             ->addColumn('location_name', fn (Placement $p) => $p->attendanceLocation?->name)
             ->addColumn('tracking_code', fn (Placement $p) => $p->application?->tracking_code)
             ->addColumn('actions', fn (Placement $p) => view('hr.partials.placement-actions', ['placement' => $p])->render())
+            ->editColumn('start_date', fn (Placement $p) => $p->start_date?->translatedFormat('d M Y'))
+            ->editColumn('end_date', fn (Placement $p) => $p->end_date?->translatedFormat('d M Y'))
             ->orderColumn('intern_name', 'intern_id $1')
             ->filterColumn('intern_name', fn ($q, $keyword) => $q->whereHas('intern.user', fn ($u) => $u->where('name', 'like', "%{$keyword}%")))
             ->filterColumn('tracking_code', fn ($q, $keyword) => $q->whereHas('application', fn ($a) => $a->where('tracking_code', 'like', "%{$keyword}%")));

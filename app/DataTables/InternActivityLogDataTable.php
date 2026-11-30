@@ -22,6 +22,12 @@ class InternActivityLogDataTable extends ScopedDataTable
     {
         return $table->editColumn('date', fn (ActivityLog $log) => $log->date?->translatedFormat('d M Y'))
             ->addColumn('time', fn (ActivityLog $log) => substr((string) $log->start_time, 0, 5).'–'.substr((string) $log->end_time, 0, 5))
-            ->addColumn('task_title', fn (ActivityLog $log) => $log->task?->title ?? '—');
+            ->addColumn('task_title', fn (ActivityLog $log) => $log->task?->title ?? '—')
+            ->addColumn('actions', fn (ActivityLog $log) => view('in.partials.activity-log-actions', compact('log'))->render());
+    }
+
+    protected function rawColumns(): array
+    {
+        return ['actions'];
     }
 }
