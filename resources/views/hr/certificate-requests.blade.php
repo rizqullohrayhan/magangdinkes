@@ -1,6 +1,42 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 @section('title','Pengajuan Sertifikat')
 @section('content')
 <x-page-title title="Pengajuan Sertifikat" />
-<div class="card table-responsive"><table class="table"><thead><tr><th>Peserta</th><th>Bidang / Sub-bidang</th><th>Periode</th><th>Status</th><th>Aksi</th></tr></thead><tbody>@foreach($placements as $p)@php($c=$p->certificate)<tr><td>{{ $p->intern?->user?->name }}</td><td>{{ $p->subdivision?->division?->name }} / {{ $p->subdivision?->name }}</td><td>{{ $p->start_date->format('d/m/Y') }}�{{ $p->end_date->format('d/m/Y') }}</td><td>{{ $c?->status?->label() ?? 'Belum diajukan' }}</td><td>@if(!$c)<form method="post" action="{{ route('hr.certificates.request',$p) }}">@csrf<button class="btn btn-sm btn-primary">Ajukan sertifikat</button></form>@elseif($c->status->value==='issued')<form method="post" action="{{ route('hr.certificates.revoke',$c) }}">@csrf<input name="revocation_reason" required placeholder="Alasan pencabutan"><button class="btn btn-sm btn-danger">Cabut</button></form>@endif</td></tr>@endforeach</tbody></table></div>{{ $placements->links() }}
+<div class="card">
+    <x-datatable id="certificate-requests-table" :columns="[['title' => 'Peserta'], ['title' => 'Bidang / Sub-bidang'], ['title' => 'Periode'], ['title' => 'Status'], ['title' => 'Aksi']]" mode="client">
+        <tbody>
+        @forelse($placements as $placement)
+            @php($certificate = $placement->certificate)
+            <tr>
+                <td>{{ $placement->intern?->user?->name }}</td>
+                <td>{{ $placement->subdivision?->division?->name }} / {{ $placement->subdivision?->name }}</td>
+                <td>{{ $placement->start_date->format('d M Y') }}–{{ $placement->end_date->format('d M Y') }}</td>
+                <td>
+                    @if($certificate)
+                        <x-badge :label="$certificate->status->label()" :color="$certificate->status->color()" />
+                    @else
+                        Belum diajukan
+                    @endif
+                </td>
+                <td>
+                    @if(!$certificate)
+                        <form method="post" action="{{ route('hr.certificates.request', $placement) }}">
+                            @csrf
+                            <button class="btn btn-sm btn-primary">Ajukan sertifikat</button>
+                        </form>
+                    @elseif($certificate->status->value === 'issued')
+                        <form method="post" action="{{ route('hr.certificates.revoke', $certificate) }}">
+                            @csrf
+                            <input name="revocation_reason" required placeholder="Alasan pencabutan">
+                            <button class="btn btn-sm btn-danger">Cabut</button>
+                        </form>
+                    @endif
+                </td>
+            </tr>
+        @empty
+            <tr><td colspan="5" class="text-center">Belum ada penempatan.</td></tr>
+        @endforelse
+        </tbody>
+    </x-datatable>
+</div>
 @endsection

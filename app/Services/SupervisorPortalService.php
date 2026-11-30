@@ -99,7 +99,7 @@ class SupervisorPortalService
         return FinalReport::query()->with(['placement.intern.user'])
             ->whereIn('placement_id', $this->activePlacements($user)->select('id'))
             ->whereRaw('version = (select MAX(latest_reports.version) from final_reports as latest_reports where latest_reports.placement_id = final_reports.placement_id)')
-            ->orderByDesc('created_at')->paginate(20);
+              ->orderByDesc('created_at')->get();
     }
 
     public function taskBoard(User $user)
