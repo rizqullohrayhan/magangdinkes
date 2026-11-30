@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Executive;
 
+use App\DataTables\ExecutiveCertificateDataTable;
 use App\Http\Controllers\Controller;
 use App\Models\Certificate;
 use App\Services\CertificateWorkflowService;
@@ -13,7 +14,16 @@ class CertificateController extends Controller
 {
     public function index(): View
     {
-        return view('ex.certificates', ['certificates' => Certificate::query()->with(['placement.intern.user', 'placement.subdivision.division'])->orderByRaw("CASE WHEN status = 'requested' THEN 0 ELSE 1 END")->latest()->paginate(25)]);
+        Gate::authorize('viewAny', Certificate::class);
+
+        return view('ex.certificates');
+    }
+
+    public function data(Request $request, ExecutiveCertificateDataTable $table)
+    {
+        Gate::authorize('viewAny', Certificate::class);
+
+        return $table->response($request);
     }
 
     public function decide(Request $request, Certificate $certificate, CertificateWorkflowService $workflow)

@@ -7,6 +7,7 @@
     'rows' => [],
     'searchInput' => null,
     'statusFilter' => null,
+    'filterInputs' => [],
 ])
 
 <div class="table-responsive" role="region" aria-label="Tabel data" tabindex="0">
@@ -20,6 +21,7 @@
         data-export="{{ $export ? 'true' : 'false' }}"
         @if ($searchInput) data-search-input="{{ $searchInput }}" @endif
         @if ($statusFilter) data-status-filter="{{ $statusFilter }}" @endif
+        @if ($filterInputs) data-filter-inputs="{{ json_encode($filterInputs, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}" @endif
         aria-describedby="{{ $id }}-status"
     >
         <thead>

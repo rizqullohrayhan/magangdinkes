@@ -43,6 +43,12 @@ const initializeDataTable = (table) => {
                     if (table.dataset.statusFilter) {
                         request.status = document.querySelector(table.dataset.statusFilter)?.value ?? '';
                     }
+                    if (table.dataset.filterInputs) {
+                        JSON.parse(table.dataset.filterInputs).forEach((selector) => {
+                            const input = document.querySelector(selector);
+                            if (input?.name) request[input.name] = input.value;
+                        });
+                    }
                 },
             },
         } : {}),
@@ -65,6 +71,12 @@ const initializeDataTable = (table) => {
 
     if (table.dataset.statusFilter) {
         document.querySelector(table.dataset.statusFilter)?.addEventListener('change', () => dataTable.ajax.reload());
+    }
+
+    if (table.dataset.filterInputs) {
+        JSON.parse(table.dataset.filterInputs).forEach((selector) => {
+            document.querySelector(selector)?.addEventListener('change', () => dataTable.ajax.reload());
+        });
     }
 };
 
