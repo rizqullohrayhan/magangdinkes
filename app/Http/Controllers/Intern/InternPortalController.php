@@ -184,7 +184,11 @@ class InternPortalController extends Controller
             return $this->emptyPlacement();
         }
 
-        return view('in.tasks', ['placement' => $placement, 'tasks' => $placement->tasks()->with(['project', 'comments.user'])->orderBy('due_date')->get(), 'statuses' => TaskStatus::cases()]);
+        return view('in.tasks', [
+            'placement' => $placement, 
+            'tasks' => $placement->tasks()->with(['project', 'comments.user'])->orderBy('due_date')->get(), 
+            'statuses' => collect(TaskStatus::cases())
+        ]);
     }
 
     public function updateTask(UpdateTaskRequest $request, Task $task): RedirectResponse

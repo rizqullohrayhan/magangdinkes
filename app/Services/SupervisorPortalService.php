@@ -23,6 +23,7 @@ use App\Models\TaskComment;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -243,8 +244,8 @@ class SupervisorPortalService
             ->where('subdivision_id', $this->supervisor($user)->subdivision_id)
             ->withCount(['members as members_count' => fn (Builder $q) => $q->whereIn('placements.id', $placementIds)])
             ->with([
-                'members' => fn (Builder $q) => $q->whereIn('placements.id', $placementIds)->with('intern.user'),
-                'tasks' => fn (Builder $q) => $q->whereIn('assigned_to', $placementIds)->with(['assignee.intern.user', 'comments.user']),
+                'members' => fn (Relation $q) => $q->whereIn('placements.id', $placementIds)->with('intern.user'),
+                'tasks' => fn (Relation $q) => $q->whereIn('assigned_to', $placementIds)->with(['assignee.intern.user', 'comments.user']),
             ])->latest()->paginate(15);
     }
 
