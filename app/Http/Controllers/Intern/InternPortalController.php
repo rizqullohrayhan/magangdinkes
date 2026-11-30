@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Intern;
 
+use App\DataTables\InternActivityLogDataTable;
+use App\DataTables\InternAttendanceDataTable;
+use App\DataTables\InternCorrectionDataTable;
+use App\DataTables\InternLeaveDataTable;
 use App\Enums\ActivityLogStatus;
 use App\Enums\FinalReportStatus;
 use App\Enums\LeaveType;
@@ -53,7 +57,15 @@ class InternPortalController extends Controller
         }
         Gate::authorize('viewAny', Attendance::class);
 
-        return view('in.attendance', ['placement' => $placement, 'today' => $placement->attendances()->forDate(now())->first(), 'attendances' => $placement->attendances()->latest('date')->paginate(15)]);
+        return view('in.attendance', ['placement' => $placement, 'today' => $placement->attendances()->forDate(now())->first()]);
+    }
+
+    public function attendanceData(InternAttendanceDataTable $table)
+    {
+        abort_if($this->placement() === null, 403);
+        Gate::authorize('viewAny', Attendance::class);
+
+        return $table->response(request());
     }
 
     public function checkIn(AttendanceRequest $request): RedirectResponse
@@ -95,7 +107,15 @@ class InternPortalController extends Controller
         }
         Gate::authorize('viewAny', LeaveRequest::class);
 
-        return view('in.leaves', ['placement' => $placement, 'types' => LeaveType::cases(), 'leaves' => $placement->leaveRequests()->latest('start_date')->paginate(15)]);
+        return view('in.leaves', ['placement' => $placement, 'types' => LeaveType::cases()]);
+    }
+
+    public function leavesData(InternLeaveDataTable $table)
+    {
+        abort_if($this->placement() === null, 403);
+        Gate::authorize('viewAny', LeaveRequest::class);
+
+        return $table->response(request());
     }
 
     public function storeLeave(StoreLeaveRequest $request): RedirectResponse
@@ -124,7 +144,15 @@ class InternPortalController extends Controller
             return $this->emptyPlacement();
         }
 
-        return view('in.corrections', ['placement' => $placement, 'attendances' => $placement->attendances()->whereNotNull('check_in_at')->with('corrections')->latest('date')->paginate(15)]);
+        return view('in.corrections', ['placement' => $placement]);
+    }
+
+    public function correctionsData(InternCorrectionDataTable $table)
+    {
+        abort_if($this->placement() === null, 403);
+        Gate::authorize('viewAny', Attendance::class);
+
+        return $table->response(request());
     }
 
     public function storeCorrection(StoreCorrectionRequest $request, Attendance $attendance): RedirectResponse
@@ -144,7 +172,15 @@ class InternPortalController extends Controller
             return $this->emptyPlacement();
         }
 
-        return view('in.activity-logs', ['placement' => $placement, 'logs' => $placement->activityLogs()->with(['task', 'validator'])->latest('date')->paginate(15), 'tasks' => $placement->tasks()->orderBy('title')->get(['id', 'title'])]);
+        return view('in.activity-logs', ['placement' => $placement, 'tasks' => $placement->tasks()->orderBy('title')->get(['id', 'title'])]);
+    }
+
+    public function activityLogsData(InternActivityLogDataTable $table)
+    {
+        abort_if($this->placement() === null, 403);
+        Gate::authorize('viewAny', ActivityLog::class);
+
+        return $table->response(request());
     }
 
     public function storeActivityLog(StoreActivityLogRequest $request): RedirectResponse
@@ -185,9 +221,9 @@ class InternPortalController extends Controller
         }
 
         return view('in.tasks', [
-            'placement' => $placement, 
-            'tasks' => $placement->tasks()->with(['project', 'comments.user'])->orderBy('due_date')->get(), 
-            'statuses' => collect(TaskStatus::cases())
+            'placement' => $placement,
+            'tasks' => $placement->tasks()->with(['project', 'comments.user'])->orderBy('due_date')->get(),
+            'statuses' => collect(TaskStatus::cases()),
         ]);
     }
 

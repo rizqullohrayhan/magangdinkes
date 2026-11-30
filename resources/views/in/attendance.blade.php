@@ -1,17 +1,17 @@
 @extends('layouts.app')
 @section('title', 'Presensi Hari Ini')
 @section('content')
-<x-page-title title="Presensi Hari Ini" sub="{{ $placement->subdivision->name }} · {{ $placement->attendanceLocation->name }}" />
+<x-page-title title="Presensi Hari Ini" sub="{{ $placement->subdivision->name }} Â· {{ $placement->attendanceLocation->name }}" />
 <div class="row g-3">
     <div class="col-lg-5"><div class="card h-100">
-        <h3>{{ now()->translatedFormat('l, j F Y') }} · {{ now()->format('H:i') }} WIB</h3>
+        <h3>{{ now()->translatedFormat('l, j F Y') }} Â· {{ now()->format('H:i') }} WIB</h3>
         <p>Radius lokasi: <strong>{{ $placement->attendanceLocation->radius_m }} m</strong></p>
         @if($today)
             <div class="mb-2"><x-badge :label="$today->status->label()" :color="$today->status->color()" />
                 @if($today->approval_status === \App\Enums\ApprovalStatus::PENDING)<x-badge label="Menunggu persetujuan pembina" color="warning" />@endif
             </div>
-            <p>Masuk: {{ $today->check_in_at?->format('H:i') ?? '—' }} ({{ $today->check_in_distance_m ?? '—' }} m)</p>
-            <p>Pulang: {{ $today->check_out_at?->format('H:i') ?? '—' }} ({{ $today->check_out_distance_m ?? '—' }} m)</p>
+            <p>Masuk: {{ $today->check_in_at?->format('H:i') ?? 'â€”' }} ({{ $today->check_in_distance_m ?? 'â€”' }} m)</p>
+            <p>Pulang: {{ $today->check_out_at?->format('H:i') ?? 'â€”' }} ({{ $today->check_out_distance_m ?? 'â€”' }} m)</p>
         @else <p>Belum ada presensi hari ini.</p>@endif
         <div class="ratio ratio-4x3 bg-dark rounded overflow-hidden"><video id="attendance-camera" autoplay playsinline muted></video></div>
         <canvas id="attendance-canvas" class="d-none"></canvas>
@@ -33,11 +33,8 @@
         @error('latitude')<div class="text-danger mt-2">{{ $message }}</div>@enderror
     </div></div>
     <div class="col-lg-7"><div class="card"><h3>Riwayat Presensi</h3>
-        <div class="table-responsive"><table class="table"><thead><tr><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Status</th><th>Jarak</th><th>Foto</th></tr></thead><tbody>
-        @forelse($attendances as $attendance)<tr><td>{{ $attendance->date->translatedFormat('j M Y') }}</td><td>{{ $attendance->check_in_at?->format('H:i') ?? '—' }}</td><td>{{ $attendance->check_out_at?->format('H:i') ?? '—' }}</td><td><x-badge :label="$attendance->status->label()" :color="$attendance->status->color()" /></td><td>{{ $attendance->check_in_distance_m ?? '—' }} m / {{ $attendance->radius_snapshot_m ?? '—' }} m</td><td>@if($attendance->check_in_photo)<a href="{{ route('in.attendance.photo', [$attendance, 'in']) }}">Masuk</a>@endif @if($attendance->check_out_photo)<a href="{{ route('in.attendance.photo', [$attendance, 'out']) }}">Pulang</a>@endif</td></tr>
-        @empty<tr><td colspan="6">Belum ada riwayat presensi.</td></tr>@endforelse
-        </tbody></table></div>{{ $attendances->links() }}
-    </div></div>
+        @php($columns=[['data'=>'date','name'=>'date','title'=>'Tanggal'],['data'=>'check_in_at','name'=>'check_in_at','title'=>'Masuk'],['data'=>'check_out_at','name'=>'check_out_at','title'=>'Pulang'],['data'=>'status_badge','name'=>'status','title'=>'Status'],['data'=>'distance','name'=>'distance','title'=>'Jarak'],['data'=>'photos','name'=>'photos','title'=>'Foto']])
+        <x-datatable id="intern-attendance-table" :columns="$columns" :ajax="route('in.attendance.data')" mode="server" />    </div></div>
 </div>
 <script>
 (() => {
@@ -45,7 +42,7 @@
  const forms=[...document.querySelectorAll('.attendance-submit')]; let coords=null, stream=null;
  document.getElementById('camera-start').addEventListener('click',async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});video.srcObject=stream;document.getElementById('camera-capture').disabled=false;}catch(e){alert('Kamera tidak dapat diakses. Pilih foto melalui kontrol unggah.');}});
  document.getElementById('camera-capture').addEventListener('click',()=>{const scale=Math.min(1,1600/video.videoWidth);canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{const file=new File([blob],'presensi.jpg',{type:'image/jpeg'});const dt=new DataTransfer();dt.items.add(file);photo.files=dt.files;},'image/jpeg',.8);});
- document.getElementById('geo-refresh').addEventListener('click',()=>{if(!navigator.geolocation){alert('Peramban tidak mendukung GPS.');return;}navigator.geolocation.getCurrentPosition(p=>{coords={latitude:p.coords.latitude,longitude:p.coords.longitude};document.getElementById('geo-state').textContent=`Koordinat GPS siap (akurasi ±${Math.round(p.coords.accuracy)} m).`;forms.forEach(f=>{f.elements.latitude.value=coords.latitude;f.elements.longitude.value=coords.longitude;});},()=>alert('Lokasi GPS tidak berhasil diambil.'),{enableHighAccuracy:true,timeout:15000});});
+ document.getElementById('geo-refresh').addEventListener('click',()=>{if(!navigator.geolocation){alert('Peramban tidak mendukung GPS.');return;}navigator.geolocation.getCurrentPosition(p=>{coords={latitude:p.coords.latitude,longitude:p.coords.longitude};document.getElementById('geo-state').textContent=`Koordinat GPS siap (akurasi Â±${Math.round(p.coords.accuracy)} m).`;forms.forEach(f=>{f.elements.latitude.value=coords.latitude;f.elements.longitude.value=coords.longitude;});},()=>alert('Lokasi GPS tidak berhasil diambil.'),{enableHighAccuracy:true,timeout:15000});});
  forms.forEach(form=>form.addEventListener('submit',e=>{if(!photo.files.length||!coords){e.preventDefault();alert('Ambil foto dan lokasi GPS sebelum mengirim presensi.');return;}const dt=new DataTransfer();dt.items.add(photo.files[0]);form.querySelector('.attendance-file').files=dt.files;}));
  window.addEventListener('beforeunload',()=>stream?.getTracks().forEach(t=>t.stop()));
 })();
