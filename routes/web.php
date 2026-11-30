@@ -49,6 +49,7 @@ Route::post('/decisions', DecisionController::class)
 Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/pengajuan', [ApplicationController::class, 'index'])->name('applications');
+    Route::get('/pengajuan/data', [ApplicationController::class, 'data'])->name('applications.data');
     Route::get('/pengajuan/{application}/surat', [ApplicationController::class, 'downloadCoverLetter'])->name('applications.cover-letter');
     Route::post('/pengajuan/{application}/terima', [ApplicationController::class, 'accept'])->name('applications.accept');
     Route::post('/pengajuan/{application}/tolak', [ApplicationController::class, 'reject'])->name('applications.reject');

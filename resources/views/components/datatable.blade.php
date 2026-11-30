@@ -5,6 +5,8 @@
     'mode' => 'client',
     'export' => false,
     'rows' => [],
+    'searchInput' => null,
+    'statusFilter' => null,
 ])
 
 <div class="table-responsive" role="region" aria-label="Tabel data" tabindex="0">
@@ -16,6 +18,8 @@
         data-mode="{{ $mode }}"
         @if ($ajax) data-ajax="{{ $ajax }}" @endif
         data-export="{{ $export ? 'true' : 'false' }}"
+        @if ($searchInput) data-search-input="{{ $searchInput }}" @endif
+        @if ($statusFilter) data-status-filter="{{ $statusFilter }}" @endif
         aria-describedby="{{ $id }}-status"
     >
         <thead>

@@ -35,7 +35,17 @@ const initializeDataTable = (table) => {
         serverSide: mode === 'server',
         searching: true,
         order: [],
-        ...(table.dataset.ajax ? { ajax: { url: table.dataset.ajax, type: 'GET' } } : {}),
+        ...(table.dataset.ajax ? {
+            ajax: {
+                url: table.dataset.ajax,
+                type: 'GET',
+                data: (request) => {
+                    if (table.dataset.statusFilter) {
+                        request.status = document.querySelector(table.dataset.statusFilter)?.value ?? '';
+                    }
+                },
+            },
+        } : {}),
     };
 
     if (table.dataset.export === 'true') {
@@ -46,7 +56,16 @@ const initializeDataTable = (table) => {
         };
     }
 
-    new DataTable(table, config);
+    const dataTable = new DataTable(table, config);
+
+    if (table.dataset.searchInput) {
+        const input = document.querySelector(table.dataset.searchInput);
+        input?.addEventListener('input', () => dataTable.search(input.value).draw());
+    }
+
+    if (table.dataset.statusFilter) {
+        document.querySelector(table.dataset.statusFilter)?.addEventListener('change', () => dataTable.ajax.reload());
+    }
 };
 
 document.addEventListener('DOMContentLoaded', () => {
