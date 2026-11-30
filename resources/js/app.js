@@ -1,1 +1,54 @@
-//
+import $ from 'jquery';
+import DataTable from 'datatables.net-bs5';
+import 'datatables.net-responsive-bs5';
+import 'datatables.net-buttons-bs5';
+import 'datatables.net-buttons/js/buttons.html5.mjs';
+import 'datatables.net-bs5/css/dataTables.bootstrap5.min.css';
+import 'datatables.net-responsive-bs5/css/responsive.bootstrap5.min.css';
+import 'datatables.net-buttons-bs5/css/buttons.bootstrap5.min.css';
+import dataTableId from './datatables.id.json';
+import '../css/datatables.css';
+
+window.$ = window.jQuery = $;
+window.DataTable = DataTable;
+
+$.ajaxSetup({
+    headers: {
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+        'X-Requested-With': 'XMLHttpRequest',
+    },
+});
+
+const initializeDataTable = (table) => {
+    const mode = table.dataset.mode ?? 'client';
+    const columns = JSON.parse(table.dataset.columns ?? '[]');
+    const config = {
+        columns,
+        responsive: true,
+        pageLength: 10,
+        lengthMenu: [10, 25, 50],
+        stateSave: false,
+        autoWidth: false,
+        scrollX: true,
+        language: dataTableId,
+        processing: mode === 'server',
+        serverSide: mode === 'server',
+        searching: true,
+        order: [],
+        ...(table.dataset.ajax ? { ajax: { url: table.dataset.ajax, type: 'GET' } } : {}),
+    };
+
+    if (table.dataset.export === 'true') {
+        config.layout = {
+            topStart: {
+                buttons: [{ extend: 'csvHtml5', text: 'Ekspor CSV', className: 'btn btn-sm btn-outline-primary' }],
+            },
+        };
+    }
+
+    new DataTable(table, config);
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('table[data-datatable]').forEach(initializeDataTable);
+});
