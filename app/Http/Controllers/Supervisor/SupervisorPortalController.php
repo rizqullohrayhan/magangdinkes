@@ -236,7 +236,7 @@ class SupervisorPortalController extends Controller
         Gate::authorize('update', $task);
         $this->portal->moveAssignedTask($request->user(), $task, TaskStatus::from($request->validated('status')), (int) $request->validated('progress'));
 
-        return back()->with('status', 'Tugas berhasil dipindahkan.');
+        return back()->with('status', 'Tugas berhasil dipindahkan.')->with('open_task', $task->id);
     }
 
     public function commentAssignedTask(TaskCommentRequest $request, Task $task): RedirectResponse
@@ -244,7 +244,7 @@ class SupervisorPortalController extends Controller
         Gate::authorize('update', $task);
         $this->portal->commentAssignedTask($request->user(), $task, $request->validated('body'));
 
-        return back()->with('status', 'Komentar berhasil dikirim.');
+        return back()->with('status', 'Komentar berhasil dikirim.')->with('open_task', $task->id);
     }
 
     public function storeTask(TaskRequest $request, Project $project): RedirectResponse

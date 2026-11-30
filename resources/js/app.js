@@ -83,3 +83,15 @@ const initializeDataTable = (table) => {
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('table[data-datatable]').forEach(initializeDataTable);
 });
+
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-task-collapse-action]');
+    if (!button || !window.bootstrap?.Collapse) return;
+
+    const shouldOpen = button.dataset.taskCollapseAction === 'open';
+    document.querySelectorAll('[data-task-card-collapse]').forEach((panel) => {
+        const collapse = window.bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false });
+        if (shouldOpen) collapse.show();
+        else collapse.hide();
+    });
+});

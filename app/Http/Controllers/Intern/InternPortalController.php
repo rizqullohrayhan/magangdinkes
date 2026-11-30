@@ -27,6 +27,7 @@ use App\Services\InternPortalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -232,9 +233,13 @@ class InternPortalController extends Controller
         $placement = $this->placement();
         abort_if($placement === null, 403);
         Gate::authorize('update', $task);
-        $this->portal->updateTask($placement, $task, $request->validated(), $request->user());
+        try {
+            $this->portal->updateTask($placement, $task, $request->validated(), $request->user());
+        } catch (ValidationException $exception) {
+            return back()->withInput()->withErrors($exception->errors())->with('open_task', $task->id);
+        }
 
-        return back()->with('status', 'Tugas berhasil diperbarui.');
+        return back()->with('status', 'Tugas berhasil diperbarui.')->with('open_task', $task->id);
     }
 
     public function finalReport(): View

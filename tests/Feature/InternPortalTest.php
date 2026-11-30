@@ -119,10 +119,20 @@ class InternPortalTest extends TestCase
     {
         [$user, $placement] = $this->internWithPlacement();
         $task = Task::factory()->todo()->create(['assigned_to' => $placement->id]);
-        $this->actingAs($user)->put(route('in.tasks.update', $task), ['status' => 'doing', 'progress' => 45, 'comment' => 'Sedang dikerjakan'])->assertRedirect();
+        $this->actingAs($user)->get(route('in.tasks'))
+            ->assertSee('data-bs-target="#task-card-'.$task->id.'" aria-expanded="false"', false)
+            ->assertSee('Buka semua')
+            ->assertSee('Tutup semua');
+        $this->from(route('in.tasks'))->actingAs($user)->put(route('in.tasks.update', $task), ['status' => 'doing', 'progress' => 45, 'comment' => 'Sedang dikerjakan'])
+            ->assertRedirect(route('in.tasks'))->assertSessionHas('open_task', $task->id);
         $this->assertSame(TaskStatus::DOING, $task->fresh()->status);
         $this->assertSame(1, $task->comments()->count());
-        $this->from(route('in.tasks'))->put(route('in.tasks.update', $task), ['status' => 'done', 'progress' => 100])->assertSessionHasErrors('status');
+        $this->get(route('in.tasks'))
+            ->assertSee('class="collapse show" id="task-card-'.$task->id.'"', false)
+            ->assertSee('aria-expanded="true"', false);
+        $this->from(route('in.tasks'))->put(route('in.tasks.update', $task), ['status' => 'done', 'progress' => 100])
+            ->assertSessionHasErrors('status')->assertSessionHas('open_task', $task->id);
+        $this->get(route('in.tasks'))->assertSee('class="collapse show" id="task-card-'.$task->id.'"', false);
         $this->assertNull($task->fresh()->completed_at);
     }
 

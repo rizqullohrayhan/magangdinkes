@@ -14,6 +14,7 @@ use App\Models\Subdivision;
 use App\Models\Supervisor;
 use App\Models\User;
 use App\Notifications\ApplicationRejectedNotification;
+use App\Notifications\ApplicationSubmittedNotification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -81,6 +82,9 @@ class ApplicationWorkflowService
                 $application->histories()->latest('id')->firstOrFail()->update([
                     'note' => 'Pengajuan dikirim dan persetujuan pemrosesan data pribadi diberikan.',
                 ]);
+
+                Notification::route('mail', $application->email)
+                    ->notify(new ApplicationSubmittedNotification($application->tracking_code, $application->full_name));
 
                 return $application;
             });
