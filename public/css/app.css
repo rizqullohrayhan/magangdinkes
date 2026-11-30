@@ -622,7 +622,7 @@ label.f {
     background: #E6EFED;
     border-radius: var(--r);
     padding: 10px;
-    min-height: 260px
+    /* min-height: 260px */
 }
 
 .col h4 {
