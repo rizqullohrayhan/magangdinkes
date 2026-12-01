@@ -15,7 +15,7 @@ class AttendanceReportController
     {
         $filters = $this->filters($request);
         $placements = $this->query($filters)->with(['intern.user', 'subdivision.division'])->paginate(25)->withQueryString();
-        $stats = $summary->forPlacements($placements, $filters['start'], $filters['end']);
+        $stats = $summary->forPlacements($placements->getCollection(), $filters['start'], $filters['end']);
         $rows = $placements->through(fn ($p) => ['placement' => $p, 'stats' => $stats->get($p->id)]);
 
         return view('hr.attendance-report', ['rows' => $rows, 'filters' => $filters, 'subdivisions' => Subdivision::query()->orderBy('name')->get()]);
