@@ -18,7 +18,7 @@ class QueuedResetPasswordNotification extends ResetPassword implements ShouldQue
         return (new MailMessage)
             ->subject('Atur Ulang Kata Sandi SIMAGANG')
             ->greeting('Halo,')
-            ->line('Anda menerima email ini karena kami menerima permintaan atur ulang kata sandi untuk akun SIMAGANG Anda.')
+            ->line("Anda menerima email ini karena kami menerima permintaan atur ulang kata sandi untuk akun {env('APP_NAME', 'SIMAGANG')} Anda.")
             ->action('Atur Ulang Kata Sandi', $url)
             ->line("Tautan atur ulang kata sandi ini akan kedaluwarsa dalam {$expireMinutes} menit.")
             ->line('Jika Anda tidak mengajukan permintaan ini, abaikan email ini.');
