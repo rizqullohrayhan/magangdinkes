@@ -153,6 +153,27 @@ class SupervisorPortalTest extends TestCase
         $this->assertDatabaseHas('project_members', ['project_id' => $project->id, 'placement_id' => $placement->id]);
     }
 
+    public function test_supervisor_project_page_renders_projects_with_members(): void
+    {
+        [$supervisor, $placement] = $this->supervisedPlacement();
+        $project = Project::factory()->create([
+            'created_by' => $supervisor->user->id,
+            'subdivision_id' => $supervisor->subdivision_id,
+        ]);
+        $project->members()->attach($placement->id);
+        $task = Task::factory()->create([
+            'project_id' => $project->id,
+            'assigned_to' => $placement->id,
+        ]);
+
+        $this->actingAs($supervisor->user)
+            ->get(route('sv.projects'))
+            ->assertOk()
+            ->assertSee($project->name)
+            ->assertSee($placement->intern->user->name)
+            ->assertSee($task->title);
+    }
+
     public function test_supervisor_can_manage_project_tasks_and_done_sets_completed_at(): void
     {
         [$supervisor, $placement] = $this->supervisedPlacement();

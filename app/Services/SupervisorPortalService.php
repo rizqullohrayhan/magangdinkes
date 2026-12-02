@@ -33,7 +33,7 @@ class SupervisorPortalService
     {
         return $user->supervisor ?? abort(403);
     }
-
+ 
     public function activePlacements(User $user): Builder
     {
         return Placement::query()->active()->where('supervisor_id', $this->supervisor($user)->id);

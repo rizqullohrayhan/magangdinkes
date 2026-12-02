@@ -136,6 +136,18 @@ class InternPortalTest extends TestCase
         $this->assertNull($task->fresh()->completed_at);
     }
 
+    public function test_tasks_page_renders_task_and_available_status_options(): void
+    {
+        [$user, $placement] = $this->internWithPlacement();
+        $task = Task::factory()->todo()->create(['assigned_to' => $placement->id]);
+
+        $this->actingAs($user)
+            ->get(route('in.tasks'))
+            ->assertOk()
+            ->assertSee($task->title)
+            ->assertSee(TaskStatus::DOING->label());
+    }
+
     public function test_activity_log_is_scoped_and_only_editable_in_draft_or_rejected(): void
     {
         [$user, $placement] = $this->internWithPlacement();
