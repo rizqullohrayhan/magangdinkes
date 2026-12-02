@@ -13,7 +13,7 @@ class QueuedResetPasswordNotification extends ResetPassword implements ShouldQue
 
     protected function buildMailMessage($url): MailMessage
     {
-        $expireMinutes = config('auth.passwords.' . config('auth.defaults.passwords') . '.expire', 60);
+        $expireMinutes = config('auth.passwords.'.config('auth.defaults.passwords').'.expire', 60);
 
         return (new MailMessage)
             ->subject('Atur Ulang Kata Sandi SIMAGANG')

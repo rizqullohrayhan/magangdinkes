@@ -3,7 +3,6 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -37,7 +36,7 @@ class ApplicationSubmittedNotification extends Notification
         return (new MailMessage)
             ->subject('Pembaruan Pengajuan Magang SIMAGANG')
             ->greeting("Halo {$this->name},")
-            ->line("Pengajuan magang Anda telah terkirim.")
+            ->line('Pengajuan magang Anda telah terkirim.')
             ->line("Gunakan kode {$this->trackingCode} untuk melacak status pengajuan Anda.")
             ->action('Cek status pengajuan', route('status'));
     }
