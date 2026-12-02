@@ -193,6 +193,36 @@ class SupervisorPortalTest extends TestCase
         $this->assertNotNull($task->fresh()->completed_at);
     }
 
+    public function test_board_task_reopens_after_save_and_validation_error(): void
+    {
+        [$supervisor, $placement] = $this->supervisedPlacement();
+        $project = Project::factory()->create([
+            'created_by' => $supervisor->user->id,
+            'subdivision_id' => $supervisor->subdivision_id,
+        ]);
+        $task = Task::factory()->todo()->create(['project_id' => $project->id, 'assigned_to' => $placement->id]);
+        Task::factory()->done()->create(['project_id' => $project->id, 'assigned_to' => $placement->id]);
+
+        $this->actingAs($supervisor->user)->get(route('sv.board'))
+            ->assertSee('Selesai (1)')
+            ->assertSee('data-bs-target="#task-column-done" aria-expanded="false"', false)
+            ->assertSee('data-bs-target="#task-card-'.$task->id.'" aria-expanded="false"', false);
+
+        $this->from(route('sv.board'))->actingAs($supervisor->user)
+            ->put(route('sv.board.move', $task), ['status' => 'doing', 'progress' => 35])
+            ->assertRedirect(route('sv.board'))
+            ->assertSessionHas('open_task', $task->id);
+
+        $this->get(route('sv.board'))
+            ->assertSee('class="collapse show" id="task-card-'.$task->id.'"', false)
+            ->assertSee('aria-expanded="true"', false);
+
+        $this->from(route('sv.board'))->post(route('sv.board.comments.store', $task), ['body' => ''])
+            ->assertSessionHasErrors('body')
+            ->assertSessionHas('open_task', $task->id);
+        $this->get(route('sv.board'))->assertSee('class="collapse show" id="task-card-'.$task->id.'"', false);
+    }
+
     public function test_final_report_revision_requires_note_and_records_reviewer(): void
     {
         [$supervisor, $placement] = $this->supervisedPlacement();

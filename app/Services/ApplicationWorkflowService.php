@@ -13,7 +13,9 @@ use App\Models\Placement;
 use App\Models\Subdivision;
 use App\Models\Supervisor;
 use App\Models\User;
+use App\Notifications\ApplicationAcceptedNotification;
 use App\Notifications\ApplicationRejectedNotification;
+use App\Notifications\ApplicationSubmittedNotification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -82,6 +84,9 @@ class ApplicationWorkflowService
                     'note' => 'Pengajuan dikirim dan persetujuan pemrosesan data pribadi diberikan.',
                 ]);
 
+                Notification::route('mail', $application->email)
+                    ->notify(new ApplicationSubmittedNotification($application->tracking_code, $application->full_name));
+
                 return $application;
             });
         } catch (\Throwable $exception) {
@@ -137,10 +142,12 @@ class ApplicationWorkflowService
                 ]);
             }
 
+            $passwordRaw = Str::random(64);
+
             $user = User::query()->create([
                 'name' => $application->full_name,
                 'email' => $application->email,
-                'password' => Str::random(64),
+                'password' => $passwordRaw,
                 'role' => UserRole::INTERN,
                 'is_active' => true,
             ]);
@@ -182,7 +189,9 @@ class ApplicationWorkflowService
             ]);
 
             $token = Password::createToken($user);
-            $user->sendPasswordResetNotification($token);
+            Notification::route('mail', $user->email)
+                ->notify(new ApplicationAcceptedNotification($application->tracking_code, $user->name, $placement->subdivision, $passwordRaw));
+            // $user->sendPasswordResetNotification($token);
 
             $this->auditLogger->log('application_accepted', 'applications', $application->id,
                 ['status' => ApplicationStatus::SUBMITTED->value],

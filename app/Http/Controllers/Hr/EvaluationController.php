@@ -15,7 +15,7 @@ class EvaluationController extends Controller
     public function index(): View
     {
         return view('hr.evaluations', [
-            'evaluations' => Evaluation::query()->locked()->with(['placement.intern.user', 'placement.supervisor.user', 'locker'])->latest('locked_at')->paginate(20),
+            'evaluations' => Evaluation::query()->locked()->with(['placement.intern.user', 'placement.supervisor.user', 'locker'])->latest('locked_at')->get(),
         ]);
     }
 

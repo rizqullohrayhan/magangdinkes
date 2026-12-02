@@ -31,7 +31,9 @@
             <select class="form-select" id="institution_id" name="institution_id">
                 <option value="">Institusi lain</option>
                 @foreach ($institutions as $institution)
-                    <option value="{{ $institution->id }}" @selected((string) old('institution_id') === (string) $institution->id)>{{ $institution->name }}</option>
+                    <option value="{{ $institution->id }}" @selected((string) old('institution_id') === (string) $institution->id)>
+                        {{ $institution->name }}
+                    </option>
                 @endforeach
             </select>
             <label class="form-label" for="institution_name">Nama institusi jika belum terdaftar</label>
@@ -53,7 +55,8 @@
                     <optgroup label="{{ $division }}">
                         @foreach ($options as $option)
                             <option value="{{ $option['id'] }}" @selected((string) old('preferred_subdivision_id') === (string) $option['id'])>
-                                {{ $option['name'] }} — {{ $option['has_quota'] ? ($option['remaining'] > 0 ? 'sisa '.$option['remaining'] : 'kuota penuh') : 'kuota belum tersedia' }}
+                                {{ $option['name'] }} — 
+                                {{ $option['has_quota'] ? ($option['remaining'] > 0 ? 'sisa '.$option['remaining'] : 'kuota penuh') : 'kuota belum tersedia' }}
                             </option>
                         @endforeach
                     </optgroup>

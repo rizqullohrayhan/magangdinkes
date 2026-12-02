@@ -1,0 +1,57 @@
+/* Keep DataTables close to the SIMAGANG template's existing neutral palette. */
+.dt-container .dt-search input,
+.dt-container .dt-length select,
+.dt-container .dt-input {
+    min-height: 40px;
+    border: 1px solid var(--line, #e1eae8);
+    border-radius: var(--r-sm, 10px);
+    color: var(--ink, #0f2a43);
+    background-color: var(--card, #fff);
+}
+
+.dt-container .dt-search input:focus,
+.dt-container .dt-length select:focus,
+.dt-container .dt-input:focus {
+    border-color: var(--primary, #0e8a7d);
+    outline: 3px solid color-mix(in srgb, var(--primary, #0e8a7d) 22%, transparent);
+    box-shadow: none;
+}
+
+.dt-container .dt-scroll-body {
+    border-color: var(--line, #e1eae8) !important;
+}
+
+.dt-container table.dataTable > tbody > tr > * {
+    padding-block: 0.8rem;
+    border-color: var(--line, #e1eae8);
+}
+
+.dt-container .dt-paging .dt-paging-button {
+    border-radius: var(--r-sm, 10px) !important;
+}
+
+.dt-container .dt-paging .dt-paging-button.current {
+    color: #fff !important;
+    border-color: var(--primary, #0e8a7d) !important;
+    background: var(--primary, #0e8a7d) !important;
+}
+
+.dt-container .dt-processing {
+    z-index: 2;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--line, #e1eae8);
+    border-radius: var(--r, 14px);
+    color: var(--ink, #0f2a43);
+    background: var(--card, #fff);
+    box-shadow: var(--shadow, 0 1px 3px rgba(15, 42, 67, 0.06));
+}
+
+@media (max-width: 576px) {
+    .dt-container .dt-layout-row {
+        gap: 0.65rem;
+    }
+
+    .dt-container .dt-search input {
+        max-width: 62vw;
+    }
+}

@@ -23,8 +23,7 @@ use App\Models\TaskComment;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -100,7 +99,7 @@ class SupervisorPortalService
         return FinalReport::query()->with(['placement.intern.user'])
             ->whereIn('placement_id', $this->activePlacements($user)->select('id'))
             ->whereRaw('version = (select MAX(latest_reports.version) from final_reports as latest_reports where latest_reports.placement_id = final_reports.placement_id)')
-            ->orderByDesc('created_at')->paginate(20);
+              ->orderByDesc('created_at')->get();
     }
 
     public function taskBoard(User $user)
@@ -245,8 +244,8 @@ class SupervisorPortalService
             ->where('subdivision_id', $this->supervisor($user)->subdivision_id)
             ->withCount(['members as members_count' => fn (Builder $q) => $q->whereIn('placements.id', $placementIds)])
             ->with([
-                'members' => fn (BelongsToMany $members) => $members->whereIn('placements.id', $placementIds)->with('intern.user'),
-                'tasks' => fn (HasMany $tasks) => $tasks->whereIn('assigned_to', $placementIds)->with(['assignee.intern.user', 'comments.user']),
+                'members' => fn (Relation $q) => $q->whereIn('placements.id', $placementIds)->with('intern.user'),
+                'tasks' => fn (Relation $q) => $q->whereIn('assigned_to', $placementIds)->with(['assignee.intern.user', 'comments.user']),
             ])->latest()->paginate(15);
     }
 

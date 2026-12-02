@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Hr;
 
+use App\DataTables\AttendanceReportDataTable;
 use App\Models\Placement;
 use App\Models\Subdivision;
 use App\Services\AttendanceSummaryService;
@@ -14,11 +15,13 @@ class AttendanceReportController
     public function index(Request $request, AttendanceSummaryService $summary): View
     {
         $filters = $this->filters($request);
-        $placements = $this->query($filters)->with(['intern.user', 'subdivision.division'])->paginate(25)->withQueryString();
-        $stats = $summary->forPlacements($placements->getCollection(), $filters['start'], $filters['end']);
-        $rows = $placements->through(fn ($p) => ['placement' => $p, 'stats' => $stats->get($p->id)]);
 
-        return view('hr.attendance-report', ['rows' => $rows, 'filters' => $filters, 'subdivisions' => Subdivision::query()->orderBy('name')->get()]);
+        return view('hr.attendance-report', ['filters' => $filters, 'subdivisions' => Subdivision::query()->orderBy('name')->get()]);
+    }
+
+    public function data(Request $request, AttendanceReportDataTable $table, AttendanceSummaryService $summary)
+    {
+        return $table->response($request, $summary);
     }
 
     public function export(Request $request, AttendanceSummaryService $summary)
@@ -41,9 +44,9 @@ class AttendanceReportController
 
     private function filters(Request $request): array
     {
-        $v = $request->validate(['start' => ['nullable', 'date'], 'end' => ['nullable', 'date', 'after_or_equal:start'], 'subdivision_id' => ['nullable', 'integer', 'exists:subdivisions,id'], 'search' => ['nullable', 'string', 'max:100']]);
+        $v = $request->validate(['period_start' => ['nullable', 'date'], 'period_end' => ['nullable', 'date', 'after_or_equal:period_start'], 'start' => ['nullable', 'date'], 'end' => ['nullable', 'date', 'after_or_equal:start'], 'subdivision_id' => ['nullable', 'integer', 'exists:subdivisions,id'], 'search' => ['nullable', 'string', 'max:100']]);
 
-        return ['start' => $v['start'] ?? now()->startOfYear()->toDateString(), 'end' => $v['end'] ?? now()->toDateString(), 'subdivision_id' => $v['subdivision_id'] ?? null, 'search' => $v['search'] ?? null];
+        return ['start' => $v['period_start'] ?? $v['start'] ?? now()->startOfYear()->toDateString(), 'end' => $v['period_end'] ?? $v['end'] ?? now()->toDateString(), 'subdivision_id' => $v['subdivision_id'] ?? null, 'search' => $v['search'] ?? null];
     }
 
     private function query(array $filters)

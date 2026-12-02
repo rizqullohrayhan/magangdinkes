@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Hr;
 
+use App\DataTables\ApplicationDataTable;
 use App\Enums\ApplicationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hr\AcceptApplicationRequest;
@@ -19,33 +20,16 @@ class ApplicationController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $request->validate([
-            'status' => ['nullable', 'in:submitted,accepted,rejected'],
-            'search' => ['nullable', 'string', 'max:100'],
-        ]);
-
-        $applications = Application::query()
-            ->with(['institution', 'preferredDivision', 'preferredSubdivision.division', 'histories'])
-            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
-            ->when($filters['search'] ?? null, function ($query, string $search): void {
-                $query->where(function ($query) use ($search): void {
-                    $query->where('full_name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('tracking_code', 'like', "%{$search}%")
-                        ->orWhere('student_number', 'like', "%{$search}%");
-                });
-            })
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
-
         Gate::authorize('viewAny', Application::class);
 
         return view('hr.applications', [
-            'applications' => $applications,
             'statuses' => ApplicationStatus::cases(),
-            'filters' => $filters,
         ]);
+    }
+
+    public function data(Request $request, ApplicationDataTable $dataTable)
+    {
+        return $dataTable->response($request);
     }
 
     public function downloadCoverLetter(Application $application): StreamedResponse

@@ -49,10 +49,12 @@ Route::post('/decisions', DecisionController::class)
 Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/pengajuan', [ApplicationController::class, 'index'])->name('applications');
+    Route::get('/pengajuan/data', [ApplicationController::class, 'data'])->name('applications.data');
     Route::get('/pengajuan/{application}/surat', [ApplicationController::class, 'downloadCoverLetter'])->name('applications.cover-letter');
     Route::post('/pengajuan/{application}/terima', [ApplicationController::class, 'accept'])->name('applications.accept');
     Route::post('/pengajuan/{application}/tolak', [ApplicationController::class, 'reject'])->name('applications.reject');
     Route::get('/penempatan', [PlacementController::class, 'index'])->name('placements');
+    Route::get('/penempatan/data', [PlacementController::class, 'data'])->name('placements.data');
     Route::get('/penempatan/options', PlacementOptionsController::class)->name('placement-options');
     Route::put('/penempatan/{placement}', [PlacementController::class, 'update'])->name('placements.update');
     Route::post('/penempatan/{placement}/batalkan', [PlacementController::class, 'cancel'])->name('placements.cancel');
@@ -63,6 +65,7 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
         Route::delete("/master/{$resource}/{record}", [MasterDataController::class, 'destroy'])->defaults('resource', $resource)->name("master.{$resource}.destroy");
     }
     Route::get('/rekap-kehadiran', [AttendanceReportController::class, 'index'])->name('attendance-report');
+    Route::get('/rekap-kehadiran/data', [AttendanceReportController::class, 'data'])->name('attendance-report.data');
     Route::get('/rekap-kehadiran/export', [AttendanceReportController::class, 'export'])->name('attendance-report.export');
     Route::get('/pengajuan-sertifikat', [HrCertificateController::class, 'index'])->name('certificate-requests');
     Route::post('/pengajuan-sertifikat/{placement}', [HrCertificateController::class, 'request'])->name('certificates.request');
@@ -70,6 +73,8 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::get('/pengaturan', [SettingController::class, 'index'])->name('settings');
     Route::put('/pengaturan', [SettingController::class, 'update'])->name('settings.update');
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-logs');
+    Route::get('/audit-log/data', [AuditLogController::class, 'data'])->name('audit-logs.data');
+    Route::get('/audit-log/export', [AuditLogController::class, 'export'])->name('audit-logs.export');
     Route::get('/penilaian', [EvaluationController::class, 'index'])->name('evaluations');
     Route::post('/penilaian/{evaluation}/buka-kunci', [EvaluationController::class, 'unlock'])->name('evaluations.unlock');
 });
@@ -78,14 +83,18 @@ Route::prefix('pembina')->name('sv.')->middleware(['auth', 'role:supervisor'])->
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/peserta', [SupervisorPortalController::class, 'interns'])->name('interns');
     Route::get('/persetujuan/presensi-luar-radius', [SupervisorPortalController::class, 'outsideRadius'])->name('approvals.outside-radius');
+    Route::get('/persetujuan/presensi-luar-radius/data', [SupervisorPortalController::class, 'outsideRadiusData'])->name('approvals.outside-radius.data');
     Route::get('/persetujuan/presensi-luar-radius/{attendance}/foto/{type}', [SupervisorPortalController::class, 'attendancePhoto'])->name('approvals.attendance-photo');
     Route::post('/persetujuan/presensi-luar-radius/{attendance}', [SupervisorPortalController::class, 'decideAttendance'])->name('approvals.attendance');
     Route::get('/persetujuan/koreksi', [SupervisorPortalController::class, 'corrections'])->name('approvals.corrections');
+    Route::get('/persetujuan/koreksi/data', [SupervisorPortalController::class, 'correctionsData'])->name('approvals.corrections.data');
     Route::post('/persetujuan/koreksi/{correction}', [SupervisorPortalController::class, 'decideCorrection'])->name('approvals.correction');
     Route::get('/persetujuan/izin', [SupervisorPortalController::class, 'leaves'])->name('approvals.leaves');
+    Route::get('/persetujuan/izin/data', [SupervisorPortalController::class, 'leavesData'])->name('approvals.leaves.data');
     Route::get('/persetujuan/izin/{leave}/lampiran', [SupervisorPortalController::class, 'leaveAttachment'])->name('approvals.leave-attachment');
     Route::post('/persetujuan/izin/{leave}', [SupervisorPortalController::class, 'decideLeave'])->name('approvals.leave');
     Route::get('/log-aktivitas', [SupervisorPortalController::class, 'activityLogs'])->name('activity-logs');
+    Route::get('/log-aktivitas/data', [SupervisorPortalController::class, 'activityLogsData'])->name('activity-logs.data');
     Route::post('/log-aktivitas/{log}', [SupervisorPortalController::class, 'decideActivityLog'])->name('activity-logs.decision');
     Route::get('/laporan-akhir', [SupervisorPortalController::class, 'finalReports'])->name('final-reports');
     Route::get('/laporan-akhir/{report}/file', [SupervisorPortalController::class, 'finalReportFile'])->name('final-reports.file');
@@ -112,15 +121,19 @@ Route::prefix('pembina')->name('sv.')->middleware(['auth', 'role:supervisor'])->
 Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/presensi', [InternPortalController::class, 'attendance'])->name('attendance');
+    Route::get('/presensi/data', [InternPortalController::class, 'attendanceData'])->name('attendance.data');
     Route::post('/presensi/masuk', [InternPortalController::class, 'checkIn'])->name('attendance.check-in');
     Route::post('/presensi/pulang', [InternPortalController::class, 'checkOut'])->name('attendance.check-out');
     Route::get('/presensi/{attendance}/foto/{type}', [InternPortalController::class, 'attendancePhoto'])->name('attendance.photo');
     Route::get('/izin-sakit', [InternPortalController::class, 'leaves'])->name('leaves');
+    Route::get('/izin-sakit/data', [InternPortalController::class, 'leavesData'])->name('leaves.data');
     Route::post('/izin-sakit', [InternPortalController::class, 'storeLeave'])->name('leaves.store');
     Route::get('/izin-sakit/{leave}/lampiran', [InternPortalController::class, 'leaveAttachment'])->name('leaves.attachment');
     Route::get('/koreksi-presensi', [InternPortalController::class, 'corrections'])->name('corrections');
+    Route::get('/koreksi-presensi/data', [InternPortalController::class, 'correctionsData'])->name('corrections.data');
     Route::post('/koreksi-presensi/{attendance}', [InternPortalController::class, 'storeCorrection'])->name('corrections.store');
     Route::get('/log-aktivitas', [InternPortalController::class, 'activityLogs'])->name('activity-logs');
+    Route::get('/log-aktivitas/data', [InternPortalController::class, 'activityLogsData'])->name('activity-logs.data');
     Route::post('/log-aktivitas', [InternPortalController::class, 'storeActivityLog'])->name('activity-logs.store');
     Route::put('/log-aktivitas/{log}', [InternPortalController::class, 'updateActivityLog'])->name('activity-logs.update');
     Route::delete('/log-aktivitas/{log}', [InternPortalController::class, 'deleteActivityLog'])->name('activity-logs.destroy');
@@ -136,5 +149,6 @@ Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->grou
 Route::prefix('pimpinan')->name('ex.')->middleware(['auth', 'role:executive'])->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/sertifikat', [ExecutiveCertificateController::class, 'index'])->name('certificates');
+    Route::get('/sertifikat/data', [ExecutiveCertificateController::class, 'data'])->name('certificates.data');
     Route::post('/sertifikat/{certificate}/keputusan', [ExecutiveCertificateController::class, 'decide'])->name('certificates.decide');
 });

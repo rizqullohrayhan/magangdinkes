@@ -2,7 +2,9 @@
 @section('title','Validasi Log Aktivitas')
 @section('content')
 <x-page-title title="Validasi Log Aktivitas" />
-<div class="card"><div class="table-responsive"><table class="table"><thead><tr><th>Peserta</th><th>Tanggal</th><th>Waktu</th><th>Kegiatan</th><th>Tugas</th><th>Keputusan</th></tr></thead><tbody>
-@forelse($logs as $log)<tr><td>{{ $log->placement->intern->user->name }}</td><td>{{ $log->date->format('d M Y') }}</td><td>{{ substr($log->start_time,0,5) }}–{{ substr($log->end_time,0,5) }}</td><td>{{ $log->description }}</td><td>{{ $log->task?->title ?? '—' }}</td><td><form method="POST" action="{{ route('sv.activity-logs.decision',$log) }}" class="d-flex gap-2">@csrf<select name="decision" class="form-select form-select-sm"><option value="approve">Setujui</option><option value="reject">Tolak</option></select><input name="note" class="form-control form-control-sm" placeholder="Catatan wajib jika ditolak"><button class="btn btn-primary btn-sm">Simpan</button></form></td></tr>
-@empty<tr><td colspan="6">Tidak ada log menunggu validasi.</td></tr>@endforelse</tbody></table></div>{{ $logs->links() }}</div>
-@endsection
+@php
+    $columns=[['data'=>'intern_name','name'=>'intern_name','title'=>'Peserta'],['data'=>'date','name'=>'date','title'=>'Tanggal'],['data'=>'time','name'=>'start_time','title'=>'Waktu'],['data'=>'description','name'=>'description','title'=>'Kegiatan'],['data'=>'task_title','name'=>'task.title','title'=>'Tugas'],['data'=>'status_badge','name'=>'status','title'=>'Status'],['data'=>'actions','name'=>'actions','title'=>'Keputusan']]
+@endphp
+<div class="card p-3">
+    <x-datatable id="supervisor-activity-logs-table" :columns="$columns" :ajax="route('sv.activity-logs.data')" mode="server" />
+</div>@endsection

@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Supervisor;
 
+use App\DataTables\SupervisorActivityLogDataTable;
+use App\DataTables\SupervisorCorrectionDataTable;
+use App\DataTables\SupervisorLeaveDataTable;
+use App\DataTables\SupervisorOutsideRadiusDataTable;
 use App\Enums\Priority;
 use App\Enums\ProjectStatus;
 use App\Enums\TaskStatus;
@@ -48,9 +52,16 @@ class SupervisorPortalController extends Controller
         ]);
     }
 
+    public function outsideRadiusData(SupervisorOutsideRadiusDataTable $table)
+    {
+        Gate::authorize('viewAny', Attendance::class);
+
+        return $table->response(request());
+    }
+
     public function outsideRadius(): View
     {
-        return view('sv.outside-radius', ['attendances' => $this->portal->pendingAttendances(request()->user())]);
+        return view('sv.outside-radius');
     }
 
     public function attendancePhoto(Attendance $attendance, string $type): StreamedResponse
@@ -74,7 +85,14 @@ class SupervisorPortalController extends Controller
 
     public function corrections(): View
     {
-        return view('sv.corrections', ['corrections' => $this->portal->pendingCorrections(request()->user())]);
+        return view('sv.corrections');
+    }
+
+    public function correctionsData(SupervisorCorrectionDataTable $table)
+    {
+        Gate::authorize('viewAny', Attendance::class);
+
+        return $table->response(request());
     }
 
     public function decideCorrection(DecisionRequest $request, AttendanceCorrection $correction): RedirectResponse
@@ -87,7 +105,14 @@ class SupervisorPortalController extends Controller
 
     public function leaves(): View
     {
-        return view('sv.leaves', ['leaves' => $this->portal->pendingLeaves(request()->user())]);
+        return view('sv.leaves');
+    }
+
+    public function leavesData(SupervisorLeaveDataTable $table)
+    {
+        Gate::authorize('viewAny', LeaveRequest::class);
+
+        return $table->response(request());
     }
 
     public function leaveAttachment(LeaveRequest $leave): StreamedResponse
@@ -109,7 +134,14 @@ class SupervisorPortalController extends Controller
 
     public function activityLogs(): View
     {
-        return view('sv.activity-logs', ['logs' => $this->portal->pendingActivityLogs(request()->user())]);
+        return view('sv.activity-logs');
+    }
+
+    public function activityLogsData(SupervisorActivityLogDataTable $table)
+    {
+        Gate::authorize('viewAny', ActivityLog::class);
+
+        return $table->response(request());
     }
 
     public function decideActivityLog(DecisionRequest $request, ActivityLog $log): RedirectResponse
@@ -204,7 +236,7 @@ class SupervisorPortalController extends Controller
         Gate::authorize('update', $task);
         $this->portal->moveAssignedTask($request->user(), $task, TaskStatus::from($request->validated('status')), (int) $request->validated('progress'));
 
-        return back()->with('status', 'Tugas berhasil dipindahkan.');
+        return back()->with('status', 'Tugas berhasil dipindahkan.')->with('open_task', $task->id);
     }
 
     public function commentAssignedTask(TaskCommentRequest $request, Task $task): RedirectResponse
@@ -212,7 +244,7 @@ class SupervisorPortalController extends Controller
         Gate::authorize('update', $task);
         $this->portal->commentAssignedTask($request->user(), $task, $request->validated('body'));
 
-        return back()->with('status', 'Komentar berhasil dikirim.');
+        return back()->with('status', 'Komentar berhasil dikirim.')->with('open_task', $task->id);
     }
 
     public function storeTask(TaskRequest $request, Project $project): RedirectResponse

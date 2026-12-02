@@ -14,7 +14,7 @@ class CertificateController extends Controller
 {
     public function index(): View
     {
-        $eligible = Placement::query()->with(['intern.user', 'subdivision.division', 'evaluation', 'finalReports', 'certificate'])->latest('start_date')->paginate(25);
+        $eligible = Placement::query()->with(['intern.user', 'subdivision.division', 'evaluation', 'finalReports', 'certificate'])->latest('start_date')->get();
 
         return view('hr.certificate-requests', ['placements' => $eligible]);
     }

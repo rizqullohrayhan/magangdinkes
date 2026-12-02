@@ -59,7 +59,7 @@ class SubdivisionQuotaService
             ->whereHas('division', fn ($query) => $query->active())
             ->with(['division', 'quotas' => fn ($query) => $query
                 ->whereDate('period_start', '<=', $start)
-                ->whereDate('period_end', '>=', $end)
+                ->whereDate('period_end', '>=', $start)
                 ->orderBy('period_start')])
             ->orderBy('name')
             ->get();
