@@ -101,6 +101,7 @@
       if (!button) return;
       const rejected = button.dataset.decision === 'reject';
       f.action = button.dataset.action;
+      f.querySelector('[data-bulk-selection]')?.replaceChildren();
       const requestedMethod = (button.dataset.method || 'POST').toUpperCase();
       f.method = 'POST';
       let methodOverride = f.querySelector('[name="_method"]');
@@ -120,6 +121,7 @@
       title.textContent = `${rejected ? 'Tolak: ' : 'Setujui: '}${button.dataset.subject || 'Permohonan'}`;
       reasonLabel.textContent = rejected ? 'Alasan penolakan (wajib)' : 'Catatan (opsional)';
       submit.className = `btn ${rejected ? 'btn-danger' : 'btn-primary'}`;
+      submit.disabled = false;
       submit.textContent = rejected ? 'Tolak' : 'Setujui';
       err.textContent = '';
       modal.show();
@@ -129,6 +131,9 @@
       if ($('#dm-decision', m)?.value === 'reject' && reason.required && !reason.value.trim()) {
         event.preventDefault();
         err.textContent = 'Alasan wajib diisi.';
+      } else {
+        const submit = $('#dm-submit', m);
+        if (submit) { submit.disabled = true; submit.textContent = 'Memproses…'; }
       }
     });
   }

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\DemoImpersonationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\BulkActionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Executive\CertificateController as ExecutiveCertificateController;
 use App\Http\Controllers\Hr\ApplicationController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Hr\AttendanceReportController;
 use App\Http\Controllers\Hr\AuditLogController;
 use App\Http\Controllers\Hr\CertificateController as HrCertificateController;
 use App\Http\Controllers\Hr\EvaluationController;
+use App\Http\Controllers\Hr\GeocodeController;
 use App\Http\Controllers\Hr\MasterDataController;
 use App\Http\Controllers\Hr\PlacementController;
 use App\Http\Controllers\Hr\PlacementOptionsController;
@@ -45,12 +47,15 @@ Route::middleware('auth')->post('/akun-demo/beralih', DemoImpersonationControlle
 
 Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
-    Route::get('/geocode', [\App\Http\Controllers\Hr\GeocodeController::class, 'index'])->middleware('throttle:geocode')->name('geocode');
+    Route::get('/geocode', [GeocodeController::class, 'index'])->middleware('throttle:geocode')->name('geocode');
     Route::get('/pengajuan', [ApplicationController::class, 'index'])->name('applications');
     Route::get('/pengajuan/data', [ApplicationController::class, 'data'])->name('applications.data');
+    Route::post('/pengajuan/bulk', [ApplicationController::class, 'bulkReject'])->middleware('throttle:bulk-actions')->name('applications.bulk');
+    Route::post('/pengajuan/bulk-accept', [ApplicationController::class, 'bulkAccept'])->middleware('throttle:bulk-actions')->name('applications.bulk-accept');
     Route::get('/pengajuan/{application}/surat', [ApplicationController::class, 'downloadCoverLetter'])->name('applications.cover-letter');
     Route::post('/pengajuan/{application}/terima', [ApplicationController::class, 'accept'])->name('applications.accept');
     Route::post('/pengajuan/{application}/tolak', [ApplicationController::class, 'reject'])->name('applications.reject');
+    Route::get('/sertifikat/{certificate}/unduh', [HrCertificateController::class, 'download'])->name('certificates.download');
     Route::get('/penempatan', [PlacementController::class, 'index'])->name('placements');
     Route::get('/penempatan/data', [PlacementController::class, 'data'])->name('placements.data');
     Route::get('/penempatan/options', PlacementOptionsController::class)->name('placement-options');
@@ -94,6 +99,9 @@ Route::prefix('pembina')->name('sv.')->middleware(['auth', 'role:supervisor'])->
     Route::get('/log-aktivitas', [SupervisorPortalController::class, 'activityLogs'])->name('activity-logs');
     Route::get('/log-aktivitas/data', [SupervisorPortalController::class, 'activityLogsData'])->name('activity-logs.data');
     Route::post('/log-aktivitas/{log}', [SupervisorPortalController::class, 'decideActivityLog'])->name('activity-logs.decision');
+    foreach (['activity-logs', 'outside-radius', 'corrections', 'leaves'] as $module) {
+        Route::post("/aksi-massal/{$module}", BulkActionController::class)->defaults('module', $module)->middleware('throttle:bulk-actions')->name("bulk.{$module}");
+    }
     Route::get('/laporan-akhir', [SupervisorPortalController::class, 'finalReports'])->name('final-reports');
     Route::get('/laporan-akhir/{report}/file', [SupervisorPortalController::class, 'finalReportFile'])->name('final-reports.file');
     Route::post('/laporan-akhir/{report}', [SupervisorPortalController::class, 'decideFinalReport'])->name('final-reports.decision');

@@ -28,7 +28,9 @@ class SupervisorActivityLogDataTable extends ScopedDataTable
             ->editColumn('date', fn (ActivityLog $log) => $log->date?->translatedFormat('d M Y'))
             ->addColumn('time', fn (ActivityLog $log) => substr((string) $log->start_time, 0, 5).'–'.substr((string) $log->end_time, 0, 5))
             ->addColumn('task_title', fn (ActivityLog $log) => $log->task?->title ?? '—')
-            ->addColumn('actions', fn (ActivityLog $log) => view('sv.partials.activity-log-action', compact('log'))->render());
+            ->addColumn('actions', fn (ActivityLog $log) => view('sv.partials.activity-log-action', compact('log'))->render())
+            ->orderColumn('intern_name', 'placement_id $1')
+            ->filterColumn('intern_name', fn ($q, $keyword) => $q->whereHas('placement.intern.user', fn ($u) => $u->where('name', 'like', "%{$keyword}%")));
     }
 
     protected function rawColumns(): array

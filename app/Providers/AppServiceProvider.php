@@ -12,7 +12,6 @@ use App\Models\LeaveRequest;
 use App\Models\Placement;
 use App\Models\Project;
 use App\Models\Task;
-use App\Services\MasterDataService;
 use App\Policies\ActivityLogPolicy;
 use App\Policies\ApplicationPolicy;
 use App\Policies\AttendancePolicy;
@@ -24,6 +23,7 @@ use App\Policies\MasterDataPolicy;
 use App\Policies\PlacementPolicy;
 use App\Policies\ProjectPolicy;
 use App\Policies\TaskPolicy;
+use App\Services\MasterDataService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -60,5 +60,6 @@ class AppServiceProvider extends ServiceProvider
         });
         RateLimiter::for('certificate-verification', fn (Request $request): Limit => Limit::perMinute(20)->by($request->ip()));
         RateLimiter::for('geocode', fn (Request $request): Limit => Limit::perSecond(1)->by($request->ip()));
+        RateLimiter::for('bulk-actions', fn (Request $request): Limit => Limit::perMinute(12)->by(($request->user()?->id ?? $request->ip()).':bulk'));
     }
 }

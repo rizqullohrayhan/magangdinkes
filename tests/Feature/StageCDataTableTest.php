@@ -138,7 +138,13 @@ class StageCDataTableTest extends TestCase
         $this->actingAs($supervisor->user)->get(route('sv.approvals.outside-radius'))->assertOk()->assertSee('supervisor-outside-radius-table');
         $this->get(route('sv.approvals.corrections'))->assertOk()->assertSee('supervisor-corrections-table');
         $this->get(route('sv.approvals.leaves'))->assertOk()->assertSee('supervisor-leaves-table');
-        $this->get(route('sv.activity-logs'))->assertOk()->assertSee('supervisor-activity-logs-table');
+        $this->get(route('sv.activity-logs'))
+            ->assertOk()
+            ->assertSee('supervisor-activity-logs-table')
+            ->assertSee('data-dt-ajax=', false)
+            ->assertDontSee('data-ajax=', false)
+            ->assertSee('data-dt-columns=', false)
+            ->assertDontSee('data-columns=', false);
 
         $user = User::factory()->intern()->create();
         $intern = Intern::factory()->create(['user_id' => $user->id]);

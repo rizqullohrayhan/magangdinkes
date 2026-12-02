@@ -29,7 +29,10 @@ class SupervisorOutsideRadiusDataTable extends ScopedDataTable
             ->editColumn('date', fn (Attendance $a) => $a->date?->translatedFormat('d M Y'))
             ->editColumn('check_in_at', fn (Attendance $a) => $a->check_in_at?->format('H:i'))
             ->addColumn('location_name', fn (Attendance $a) => $a->placement?->attendanceLocation?->name)
-            ->addColumn('actions', fn (Attendance $a) => view('sv.partials.outside-radius-action', compact('a'))->render());
+            ->addColumn('actions', fn (Attendance $a) => view('sv.partials.outside-radius-action', compact('a'))->render())
+            ->orderColumn('intern_name', 'placement_id $1')
+            ->filterColumn('intern_name', fn ($q, $keyword) => $q->whereHas('placement.intern.user', fn ($u) => $u->where('name', 'like', "%{$keyword}%")))
+            ->filterColumn('location_name', fn ($q, $keyword) => $q->whereHas('placement.attendanceLocation', fn ($l) => $l->where('name', 'like', "%{$keyword}%")));
     }
 
     protected function rawColumns(): array

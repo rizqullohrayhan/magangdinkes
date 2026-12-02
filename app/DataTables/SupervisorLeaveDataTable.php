@@ -28,7 +28,9 @@ class SupervisorLeaveDataTable extends ScopedDataTable
             ->addColumn('type_label', fn (LeaveRequest $l) => $l->type->label())
             ->addColumn('period', fn (LeaveRequest $l) => $l->start_date?->translatedFormat('d M Y').' – '.$l->end_date?->translatedFormat('d M Y'))
             ->addColumn('attachment', fn (LeaveRequest $l) => '<a href="'.e(route('sv.approvals.leave-attachment', $l)).'">Unduh lampiran</a>')
-            ->addColumn('actions', fn (LeaveRequest $l) => view('sv.partials.approval-action', ['route' => route('sv.approvals.leave', $l), 'id' => 'leave-'.$l->id])->render());
+            ->addColumn('actions', fn (LeaveRequest $l) => view('sv.partials.approval-action', ['route' => route('sv.approvals.leave', $l), 'id' => 'leave-'.$l->id])->render())
+            ->orderColumn('intern_name', 'placement_id $1')
+            ->filterColumn('intern_name', fn ($q, $keyword) => $q->whereHas('placement.intern.user', fn ($u) => $u->where('name', 'like', "%{$keyword}%")));
     }
 
     protected function rawColumns(): array

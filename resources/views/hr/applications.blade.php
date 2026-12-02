@@ -25,7 +25,26 @@
     ];
 @endphp
 <div class="card p-3">
-    <x-datatable id="applications-table" :columns="$columns" :ajax="route('hr.applications.data')" search-input="#application-search" status-filter="#application-status" mode="server" />
+    <x-datatable id="applications-table" :columns="$columns" :ajax="route('hr.applications.data')" search-input="#application-search" status-filter="#application-status" mode="server" selectable :bulk-endpoint="route('hr.applications.bulk')" :bulk-actions="['reject' => 'Tolak terpilih', 'accept' => 'Terima & Tempatkan']" bulk-subject="pengajuan" />
+</div>
+
+<div class="modal fade" id="application-bulk-accept-modal" tabindex="-1" aria-labelledby="application-bulk-accept-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <form class="modal-content" method="POST" data-disable-on-submit data-bulk-endpoint="{{ route('hr.applications.bulk-accept') }}">
+            @csrf
+            <div data-bulk-selection></div>
+            <div class="modal-header"><h2 class="modal-title fs-5" id="application-bulk-accept-title">Terima &amp; Tempatkan pengajuan terpilih</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+            <div class="modal-body">
+                <p>Setiap pemohon memakai sub-bidang pilihannya. Kuota penuh akan dilewati dan dilaporkan.</p>
+                <label class="form-label" for="bulk-supervisor">Pembina</label><select class="form-select" id="bulk-supervisor" name="supervisor_id" required>@foreach($bulkSupervisors as $supervisor)<option value="{{ $supervisor->id }}">{{ $supervisor->user->name }} ({{ $supervisor->subdivision?->name ?? '—' }})</option>@endforeach</select>
+                <label class="form-label mt-3" for="bulk-location">Lokasi presensi</label><select class="form-select" id="bulk-location" name="attendance_location_id" required>@foreach($bulkLocations as $location)<option value="{{ $location->id }}">{{ $location->name }}@if($location->subdivision) ({{ $location->subdivision->name }})@endif</option>@endforeach</select>
+                <input type="hidden" name="use_requested_period" value="1">
+                <div class="form-check mt-3"><input class="form-check-input" type="checkbox" value="0" id="bulk-custom-period" data-toggle-bulk-period><label class="form-check-label" for="bulk-custom-period">Gunakan satu periode untuk semua pengajuan</label></div>
+                <div class="row g-3 mt-1" data-bulk-period-fields hidden><div class="col-md-6"><label class="form-label" for="bulk-start-date">Mulai</label><input class="form-control" id="bulk-start-date" type="date" name="start_date"></div><div class="col-md-6"><label class="form-label" for="bulk-end-date">Selesai</label><input class="form-control" id="bulk-end-date" type="date" name="end_date"></div></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary" type="submit">Terima dan tempatkan terpilih</button></div>
+        </form>
+    </div>
 </div>
 
 <div class="modal fade" id="accept-application-modal" tabindex="-1" aria-labelledby="accept-application-title" aria-hidden="true">
