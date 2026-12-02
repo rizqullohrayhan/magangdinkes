@@ -4,12 +4,7 @@
 @if ($a->check_out_photo)
     <a href="{{ route('sv.approvals.attendance-photo', [$a, 'out']) }}">Foto pulang</a>
 @endif
-<form method="POST" action="{{ route('sv.approvals.attendance', $a) }}" class="d-flex gap-2 mt-2">
-    @csrf
-    <select name="decision" class="form-select form-select-sm" aria-label="Keputusan">
-        <option value="approve">Setujui</option>
-        <option value="reject">Tolak</option>
-    </select>
-    <input name="note" class="form-control form-control-sm" aria-label="Catatan" placeholder="Alasan wajib jika ditolak">
-    <button class="btn btn-primary btn-sm">Simpan</button>
-</form>
+<div class="d-flex gap-1 mt-2">
+    <button type="button" class="btn btn-success btn-sm" data-decision="approve" data-action="{{ route('sv.approvals.attendance', $a) }}" data-method="POST" data-subject="Presensi #{{ $a->id }}" data-reason-field="note">Setujui</button>
+    <button type="button" class="btn btn-danger btn-sm" data-decision="reject" data-action="{{ route('sv.approvals.attendance', $a) }}" data-method="POST" data-subject="Presensi #{{ $a->id }}" data-reason-field="note">Tolak</button>
+</div>

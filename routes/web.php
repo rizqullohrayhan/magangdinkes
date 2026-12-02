@@ -4,7 +4,6 @@ use App\Http\Controllers\Auth\DemoImpersonationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\DecisionController;
 use App\Http\Controllers\Executive\CertificateController as ExecutiveCertificateController;
 use App\Http\Controllers\Hr\ApplicationController;
 use App\Http\Controllers\Hr\AttendanceReportController;
@@ -41,13 +40,12 @@ Route::post('/verifikasi-sertifikat', [PublicController::class, 'verifyCertifica
 Route::get('/kuota-sub-bidang', [PublicController::class, 'quotaOptions'])->middleware('throttle:public-forms')->name('public.quota-options');
 Route::get('/captcha/refresh', fn () => response()->json(['q' => Captcha::make()]))->name('captcha.refresh');
 
-Route::middleware('auth')->post('/demo/impersonate', DemoImpersonationController::class)
-    ->name('demo.impersonate');
-Route::post('/decisions', DecisionController::class)
-    ->middleware(['auth', 'role:hr_admin,supervisor,executive'])->name('decisions.store');
+Route::middleware('auth')->post('/akun-demo/beralih', DemoImpersonationController::class)
+    ->name('auth.demo-impersonate');
 
 Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
+    Route::get('/geocode', [\App\Http\Controllers\Hr\GeocodeController::class, 'index'])->middleware('throttle:geocode')->name('geocode');
     Route::get('/pengajuan', [ApplicationController::class, 'index'])->name('applications');
     Route::get('/pengajuan/data', [ApplicationController::class, 'data'])->name('applications.data');
     Route::get('/pengajuan/{application}/surat', [ApplicationController::class, 'downloadCoverLetter'])->name('applications.cover-letter');

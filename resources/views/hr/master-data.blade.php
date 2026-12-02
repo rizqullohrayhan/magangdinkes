@@ -39,7 +39,11 @@
                         'supervisors' => ($record->subdivision?->name ?? 'Belum ditetapkan') . ' · ' . ($record->position ?? '—'),
                         'locations' => ($record->subdivision?->name ?? 'Berlaku umum') . ' · ' . $record->latitude . ', ' . $record->longitude . ' · ' . $record->radius_m . ' m',
                         'grade-components' => number_format((float) $record->weight, 2) . '%',
-                    } }}</td>
+                    } }}
+                                    @if($resource === 'locations')
+                                        <br><a href="https://www.openstreetmap.org/?mlat={{ $record->latitude }}&amp;mlon={{ $record->longitude }}#map=18/{{ $record->latitude }}/{{ $record->longitude }}" target="_blank" rel="noopener noreferrer">Lihat di peta</a>
+                                    @endif
+                                </td>
                                 <td>
                                     @if(in_array($resource, ['divisions', 'subdivisions', 'locations', 'grade-components'], true))
                                         <x-badge :label="$record->is_active ? 'Aktif' : 'Nonaktif'" :type="$record->is_active ? 'success' : 'secondary'" />

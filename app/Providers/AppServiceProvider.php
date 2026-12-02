@@ -12,6 +12,7 @@ use App\Models\LeaveRequest;
 use App\Models\Placement;
 use App\Models\Project;
 use App\Models\Task;
+use App\Services\MasterDataService;
 use App\Policies\ActivityLogPolicy;
 use App\Policies\ApplicationPolicy;
 use App\Policies\AttendancePolicy;
@@ -19,6 +20,7 @@ use App\Policies\CertificatePolicy;
 use App\Policies\EvaluationPolicy;
 use App\Policies\FinalReportPolicy;
 use App\Policies\LeaveRequestPolicy;
+use App\Policies\MasterDataPolicy;
 use App\Policies\PlacementPolicy;
 use App\Policies\ProjectPolicy;
 use App\Policies\TaskPolicy;
@@ -47,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(FinalReport::class, FinalReportPolicy::class);
         Gate::policy(Evaluation::class, EvaluationPolicy::class);
         Gate::policy(Certificate::class, CertificatePolicy::class);
+        Gate::policy(MasterDataService::class, MasterDataPolicy::class);
 
         RateLimiter::for('login', function (Request $request): Limit {
             return Limit::perMinute(10)->by($request->ip());
@@ -56,5 +59,6 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(20)->by($request->ip());
         });
         RateLimiter::for('certificate-verification', fn (Request $request): Limit => Limit::perMinute(20)->by($request->ip()));
+        RateLimiter::for('geocode', fn (Request $request): Limit => Limit::perSecond(1)->by($request->ip()));
     }
 }

@@ -15,7 +15,7 @@ class ApplicationAcceptedNotification extends Notification
     /**
      * Create a new notification instance.
      */
-    public function __construct(public string $trackingCode, public string $name, public Subdivision $subdivision, public string $password)
+    public function __construct(public string $trackingCode, public string $email, public string $name, public Subdivision $subdivision, public string $password)
     {
         //
     }
@@ -41,7 +41,7 @@ class ApplicationAcceptedNotification extends Notification
             ->line("Selamat! Pengajuan magang Anda telah diterima.")
             ->line("Anda akan ditempatkan di {$this->subdivision->division->name} - {$this->subdivision->name}.")
             ->line("Berikut adalah informasi mengenai akun Anda:")
-            ->line("Email: {$notifiable->email}")
+            ->line("Email: {$this->email}")
             ->line("Password: {$this->password}")
             ->line("Segera ganti password Anda atau gunakan tombol berikut untuk ubah password Anda.")
             ->action('Ubah Password', route('password.request'));

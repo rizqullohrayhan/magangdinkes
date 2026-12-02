@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\InstitutionType;
 use App\Enums\UserRole;
 use App\Models\Division;
+use App\Models\AttendanceLocation;
 use App\Models\GradeComponent;
 use App\Models\Placement;
 use App\Models\Subdivision;
@@ -113,6 +114,51 @@ class PhaseThreeMasterDataTest extends TestCase
         $this->assertInstanceOf(Supervisor::class, $user->supervisor);
         Notification::assertSentTo($user, QueuedResetPasswordNotification::class);
         $this->assertDatabaseHas('audit_logs', ['table_name' => 'attendance_locations', 'action' => 'created']);
+    }
+
+    public function test_attendance_location_coordinates_and_radius_are_validated_on_create_and_update(): void
+    {
+        $admin = User::factory()->hrAdmin()->create();
+        $this->actingAs($admin);
+        $payload = [
+            'name' => 'Lokasi Batas Indonesia', 'address' => 'Surabaya', 'latitude' => -11,
+            'longitude' => 141, 'radius_m' => 20, 'is_active' => 1,
+        ];
+
+        $this->post(route('hr.master.locations.store'), $payload)->assertRedirect();
+        $location = AttendanceLocation::query()->where('name', $payload['name'])->firstOrFail();
+        $this->assertSame('-11.0000000', $location->latitude);
+        $this->assertSame('141.0000000', $location->longitude);
+        $this->assertSame(20, $location->radius_m);
+
+        $this->from(route('hr.master.locations.index'))->post(route('hr.master.locations.store'), $payload)
+            ->assertSessionHasErrors('name');
+        $this->from(route('hr.master.locations.index'))->post(route('hr.master.locations.store'), [
+            ...$payload, 'name' => 'Koordinat Di Luar Indonesia', 'latitude' => -11.01, 'longitude' => 141.01, 'radius_m' => 19,
+        ])->assertSessionHasErrors(['latitude', 'longitude', 'radius_m']);
+        $this->from(route('hr.master.locations.index'))->post(route('hr.master.locations.store'), [
+            ...$payload, 'name' => 'Radius Terlalu Besar', 'radius_m' => 1001,
+        ])->assertSessionHasErrors('radius_m');
+
+        $this->put(route('hr.master.locations.update', $location->id), [
+            ...$payload, 'name' => 'Lokasi Diperbarui', 'latitude' => 6, 'longitude' => 95, 'radius_m' => 1000,
+        ])->assertRedirect();
+        $this->assertDatabaseHas('attendance_locations', ['id' => $location->id, 'name' => 'Lokasi Diperbarui', 'radius_m' => 1000]);
+    }
+
+    public function test_location_form_renders_osm_map_and_list_links_to_map(): void
+    {
+        $admin = User::factory()->hrAdmin()->create();
+        $location = AttendanceLocation::factory()->create(['name' => 'Lokasi Peta Uji', 'latitude' => -7.25, 'longitude' => 112.75]);
+
+        $this->actingAs($admin)->get(route('hr.master.locations.index'))
+            ->assertOk()
+            ->assertSee('https://tile.openstreetmap.org/{z}/{x}/{y}.png', false)
+            ->assertSee('OpenStreetMap contributors')
+            ->assertSee('Cari alamat')
+            ->assertSee('Gunakan lokasi saya')
+            ->assertSee('Lihat di peta')
+            ->assertSee('mlat=-7.2500000&amp;mlon=112.7500000', false);
     }
 
     public function test_active_grade_component_weights_are_limited_and_evaluation_requires_one_hundred_percent(): void
