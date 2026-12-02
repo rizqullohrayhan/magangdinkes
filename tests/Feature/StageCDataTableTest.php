@@ -81,9 +81,12 @@ class StageCDataTableTest extends TestCase
         $this->assertStringContainsString('updated', $auditCsv->getContent());
 
         $certificate = Certificate::factory()->requested()->create();
-        $this->actingAs(User::factory()->executive()->create())
+        $certificateResponse = $this->actingAs(User::factory()->executive()->create())
             ->getJson(route('ex.certificates.data', ['draw' => 1, 'start' => 0, 'length' => 10, 'status' => CertificateStatus::REQUESTED->value]))
             ->assertOk()->assertJsonPath('recordsFiltered', 1);
+        $certificateAction = $certificateResponse->json('data.0.actions');
+        $this->assertStringContainsString('data-action="'.route('ex.certificates.decide', $certificate).'"', $certificateAction);
+        $this->assertStringContainsString('data-method="POST"', $certificateAction);
     }
 
     public function test_server_lists_are_forbidden_to_other_roles(): void

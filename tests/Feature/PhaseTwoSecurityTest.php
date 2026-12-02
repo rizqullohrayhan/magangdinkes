@@ -195,11 +195,11 @@ class PhaseTwoSecurityTest extends TestCase
         $admin = User::factory()->hrAdmin()->create();
         $intern = User::factory()->intern()->create();
         app()->detectEnvironment(fn () => 'local');
-        config(['app.demo_roles' => true, 'demo.accounts.intern' => $intern->email]);
+        config(['app.demo_roles' => true, 'app.demo_accounts.intern' => $intern->email]);
 
         $this->actingAs($admin)->get(route('hr.dashboard'));
         $csrf = csrf_token();
-        $this->withSession(['_token' => $csrf])->post(route('demo.impersonate'), ['role' => 'intern', '_token' => $csrf])
+        $this->withSession(['_token' => $csrf])->post(route('auth.demo-impersonate'), ['role' => 'intern', '_token' => $csrf])
             ->assertRedirect(route('in.dashboard'));
 
         $this->assertAuthenticatedAs($intern);

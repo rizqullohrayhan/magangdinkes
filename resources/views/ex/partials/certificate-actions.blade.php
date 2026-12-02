@@ -1,3 +1,6 @@
 @if ($certificate->status->value === 'requested')
-<form method="post" action="{{ route('ex.certificates.decide', $certificate) }}" class="d-flex gap-2">@csrf<button name="decision" value="approve" class="btn btn-sm btn-success">Setujui &amp; terbitkan</button><input name="rejection_reason" aria-label="Alasan penolakan" placeholder="Alasan wajib jika menolak"><button name="decision" value="reject" class="btn btn-sm btn-danger">Tolak</button></form>
+<div class="d-flex gap-1">
+    <button type="button" class="btn btn-sm btn-success" data-decision="approve" data-action="{{ route('ex.certificates.decide', $certificate) }}" data-method="POST" data-subject="Sertifikat #{{ $certificate->id }}" data-reason-field="rejection_reason">Setujui &amp; terbitkan</button>
+    <button type="button" class="btn btn-sm btn-danger" data-decision="reject" data-action="{{ route('ex.certificates.decide', $certificate) }}" data-method="POST" data-subject="Sertifikat #{{ $certificate->id }}" data-reason-field="rejection_reason">Tolak</button>
+</div>
 @endif

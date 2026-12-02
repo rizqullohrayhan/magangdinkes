@@ -6,29 +6,23 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AuditLogger;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
+use App\Http\Requests\Auth\DemoImpersonationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class DemoImpersonationController extends Controller
 {
-    public function __invoke(Request $request, AuditLogger $auditLogger): RedirectResponse
+    public function __invoke(DemoImpersonationRequest $request, AuditLogger $auditLogger): RedirectResponse
     {
-        if (! app()->environment('local') || ! config('app.demo_roles')) {
-            abort(404);
-        }
-
-        $validated = $request->validate([
-            'role' => ['required', 'string', 'in:hr_admin,supervisor,intern,executive'],
-        ]);
-
-        $role = UserRole::from($validated['role']);
-        $preferredEmail = config('demo.accounts.' . $role->value);
+        $role = UserRole::from($request->validated('role'));
+        $preferredEmail = config('app.demo_accounts.' . $role->value);
 
         $targetUser = User::query()
             ->active()
             ->ofRole($role)
-            ->when($preferredEmail, fn ($q) => $q->orderByRaw('CASE WHEN email = ? THEN 0 ELSE 1 END', [$preferredEmail]))
+            ->where('email', $preferredEmail)
             ->orderBy('id')
             ->first();
 
@@ -36,21 +30,20 @@ class DemoImpersonationController extends Controller
             return back()->withErrors(['role' => 'Akun demo untuk peran tersebut tidak ditemukan.']);
         }
 
+        DB::transaction(function () use ($targetUser, $auditLogger): void {
+            $targetUser->forceFill(['last_login_at' => now()])->saveQuietly();
+            $auditLogger->log(
+                action: 'impersonate',
+                tableName: 'users',
+                recordId: $targetUser->id,
+                oldValues: null,
+                newValues: ['email' => $targetUser->email, 'role' => $targetUser->role->value],
+                userId: $targetUser->id,
+            );
+        });
+
         Auth::login($targetUser);
         $request->session()->regenerate();
-        $targetUser->forceFill(['last_login_at' => now()])->saveQuietly();
-
-        $auditLogger->log(
-            action: 'impersonate',
-            tableName: 'users',
-            recordId: $targetUser->id,
-            oldValues: null,
-            newValues: [
-                'email' => $targetUser->email,
-                'role' => $targetUser->role->value,
-            ],
-            userId: $targetUser->id,
-        );
 
         return redirect()->route($targetUser->dashboardRoute())
             ->with('status', "Masuk sebagai {$targetUser->name} ({$targetUser->role->label()}).");

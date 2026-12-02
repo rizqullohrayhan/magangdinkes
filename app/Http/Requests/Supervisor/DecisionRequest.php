@@ -16,4 +16,13 @@ class DecisionRequest extends FormRequest
     {
         return ['decision' => ['required', Rule::in(['approve', 'reject'])], 'note' => ['required_if:decision,reject', 'nullable', 'string', 'max:5000']];
     }
+
+    public function messages(): array
+    {
+        return [
+            'decision.required' => 'Pilih keputusan yang akan disimpan.',
+            'decision.in' => 'Keputusan harus berupa setujui atau tolak.',
+            'note.required_if' => 'Alasan wajib diisi jika permohonan ditolak.',
+        ];
+    }
 }

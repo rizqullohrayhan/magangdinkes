@@ -88,42 +88,49 @@
   };
   institution?.addEventListener('change', syncInstitution); syncInstitution();
 
-  // Modal setujui/tolak
+  // Shared decision modal targets a real module route supplied by each row.
   const m = $('#decision-modal');
   if (m) {
-    const f = $('form', m), reason = $('#dm-reason', m), err = $('#dm-err', m), place = $('#dm-place', m), sel = $('#dm-field', m);
-    const modal = bootstrap.Modal.getOrCreateInstance(m);
-    const close = () => modal.hide();
-    $$('[data-decision]').forEach(btn => btn.addEventListener('click', () => {
-      const rej = btn.dataset.decision === 'reject', pil = btn.dataset.placement;
-      $('#dm-decision').value = btn.dataset.decision; $('#dm-subject').value = btn.dataset.subject;
-      $('#dm-title').textContent = (rej ? 'Tolak: ' : 'Setujui: ') + btn.dataset.subject;
-      $('#dm-rl').textContent = rej ? 'Alasan penolakan (wajib)' : 'Catatan (opsional)';
-      $('#dm-ok').className = 'btn ' + (rej ? 'btn-danger' : 'btn-primary'); $('#dm-ok').textContent = rej ? 'Tolak' : 'Setujui';
-      reason.value = ''; err.textContent = '';
-      place.hidden = rej || !pil; sel.disabled = place.hidden;
-      if (!place.hidden) {
-        const opt = $$('option', sel).find(o => o.value === pil), full = !opt || opt.dataset.full === '1';
-        $('#dm-pil').textContent = pil; $('#dm-pilinfo').innerHTML = full ? '<span class="badge text-bg-danger">Kuota penuh</span>' : '<span class="badge text-bg-success">Tersedia</span>';
-        $('#dm-same').disabled = full; $('#dm-same').checked = !full; $('#dm-other').checked = full;
-        sel.disabled = !full; if (!full) sel.value = pil;
-        if (full) sel.value = ($$('option', sel).find(o => !o.disabled) || {}).value;
+    const f = $('form', m), reason = $('#dm-reason', m), err = $('#dm-error', m);
+    const modal = window.bootstrap?.Modal && bootstrap.Modal.getOrCreateInstance(m);
+    // The shared modal can be rendered by partials with different markup. Only
+    // wire the dynamic decision behavior when its required controls are present.
+    if (!f || !reason || !err || !modal) return;
+    document.addEventListener('click', event => {
+      const button = event.target.closest('[data-decision][data-action]');
+      if (!button) return;
+      const rejected = button.dataset.decision === 'reject';
+      f.action = button.dataset.action;
+      const requestedMethod = (button.dataset.method || 'POST').toUpperCase();
+      f.method = 'POST';
+      let methodOverride = f.querySelector('[name="_method"]');
+      if (requestedMethod !== 'POST') {
+        methodOverride ||= Object.assign(document.createElement('input'), { type: 'hidden', name: '_method' });
+        methodOverride.value = requestedMethod;
+        if (!methodOverride.isConnected) f.append(methodOverride);
+      } else {
+        methodOverride?.remove();
       }
-      modal.show(); (rej ? reason : $('#dm-ok')).focus();
-    }));
-    $$('input[name=place_mode]', m).forEach(r => r.addEventListener('change', () => { sel.disabled = $('#dm-same').checked; if ($('#dm-same').checked) sel.value = $('#dm-pil').textContent; }));
-    f.addEventListener('submit', e => { if ($('#dm-decision').value === 'reject' && !reason.value.trim()) { e.preventDefault(); err.textContent = 'Alasan wajib diisi.'; } else if (!place.hidden) { sel.disabled = false; } });
-    $('#dm-cancel').addEventListener('click', close);
+      const decision = $('#dm-decision', m), title = $('#dm-title', m), reasonLabel = $('#dm-reason-label', m), submit = $('#dm-submit', m);
+      if (!decision || !title || !reasonLabel || !submit) return;
+      decision.value = button.dataset.decision;
+      reason.name = button.dataset.reasonField || 'note';
+      reason.value = '';
+      reason.required = rejected && button.dataset.reasonRequired !== 'false';
+      title.textContent = `${rejected ? 'Tolak: ' : 'Setujui: '}${button.dataset.subject || 'Permohonan'}`;
+      reasonLabel.textContent = rejected ? 'Alasan penolakan (wajib)' : 'Catatan (opsional)';
+      submit.className = `btn ${rejected ? 'btn-danger' : 'btn-primary'}`;
+      submit.textContent = rejected ? 'Tolak' : 'Setujui';
+      err.textContent = '';
+      modal.show();
+      (rejected ? reason : submit).focus();
+    });
+    f.addEventListener('submit', event => {
+      if ($('#dm-decision', m)?.value === 'reject' && reason.required && !reason.value.trim()) {
+        event.preventDefault();
+        err.textContent = 'Alasan wajib diisi.';
+      }
+    });
   }
 
-  // Kanban (client-side; simpan perpindahan lewat endpoint saat integrasi, mis. PATCH /tasks/{id})
-  let drag; const cnt = () => $$('.col').forEach(c => $('h4 span', c).textContent = $$('.kc', c).length);
-  $$('.kc').forEach(c => c.addEventListener('dragstart', () => drag = c));
-  $$('.col').forEach(c => { c.addEventListener('dragover', e => e.preventDefault()); c.addEventListener('drop', e => { e.preventDefault(); if (drag) { $('.cl', c).appendChild(drag); cnt(); } }); });
-  document.addEventListener('click', e => { const v = e.target.closest('[data-mv]'); if (!v) return; const c = v.closest('.kc'), cs = $$('.col'), i = cs.indexOf(c.closest('.col')) + +v.dataset.mv; if (cs[i]) { $('.cl', cs[i]).appendChild(c); cnt(); } });
-
-  // Slider radius, bobot nilai, skor tertimbang, kunci
-  const rs = $('#rs'); if (rs) { const u = () => { $('#rv').textContent = rs.value; $('#rc').style.width = $('#rc').style.height = rs.value * 0.35 + 'px'; }; rs.addEventListener('input', u); u(); }
-  const wb = $$('.wb'); if (wb.length) { const u = () => { const s = wb.reduce((a, i) => a + +i.value, 0); $('#wt').innerHTML = s === 100 ? '<span class="badge text-bg-success">Total 100%</span>' : '<span class="badge text-bg-danger">Total ' + s + '% (harus 100)</span>'; }; wb.forEach(i => i.addEventListener('input', u)); u(); }
-  const sc = $$('.sc[data-w]'); if (sc.length) { const u = () => { $('#tot').textContent = sc.reduce((a, i) => a + i.value * i.dataset.w / 100, 0).toFixed(1); }; sc.forEach(i => i.addEventListener('input', u)); u(); $('#lk')?.addEventListener('click', () => { sc.forEach(i => i.disabled = true); $('#lk').disabled = true; $('#lst').innerHTML = '<span class="badge text-bg-secondary">Terkunci</span>'; }); }
 })();

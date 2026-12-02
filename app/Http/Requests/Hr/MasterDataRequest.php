@@ -46,9 +46,9 @@ class MasterDataRequest extends FormRequest
             ],
             'locations' => [
                 'subdivision_id' => ['nullable', 'integer', Rule::exists('subdivisions', 'id')->whereNull('deleted_at')],
-                'name' => ['required', 'string', 'max:255'], 'address' => ['nullable', 'string', 'max:5000'],
-                'latitude' => ['required', 'numeric', 'between:-90,90'], 'longitude' => ['required', 'numeric', 'between:-180,180'],
-                'radius_m' => ['required', 'integer', 'min:1', 'max:65535'], 'is_active' => ['required', 'boolean'],
+                'name' => ['required', 'string', 'max:255', Rule::unique('attendance_locations', 'name')->ignore($record)->whereNull('deleted_at')], 'address' => ['nullable', 'string', 'max:5000'],
+                'latitude' => ['required', 'numeric', 'between:-11,6'], 'longitude' => ['required', 'numeric', 'between:95,141'],
+                'radius_m' => ['required', 'integer', 'min:'.config('services.maps.radius_min', 20), 'max:'.config('services.maps.radius_max', 1000)], 'is_active' => ['required', 'boolean'],
             ],
             'grade-components' => [
                 'name' => ['required', 'string', 'max:255'], 'weight' => ['required', 'numeric', 'min:0', 'max:100'],
@@ -62,8 +62,11 @@ class MasterDataRequest extends FormRequest
     {
         return [
             'period_end.after_or_equal' => 'Tanggal akhir kuota harus sama atau setelah tanggal mulai.',
-            'latitude.between' => 'Latitude harus berada di antara -90 dan 90.',
-            'longitude.between' => 'Longitude harus berada di antara -180 dan 180.',
+            'name.unique' => 'Nama lokasi presensi sudah digunakan.',
+            'latitude.between' => 'Latitude harus berada di wilayah Indonesia (-11 sampai 6).',
+            'longitude.between' => 'Longitude harus berada di wilayah Indonesia (95 sampai 141).',
+            'radius_m.min' => 'Radius presensi minimal '.number_format((int) config('services.maps.radius_min', 20), 0, ',', '.').' meter.',
+            'radius_m.max' => 'Radius presensi maksimal '.number_format((int) config('services.maps.radius_max', 1000), 0, ',', '.').' meter.',
         ];
     }
 

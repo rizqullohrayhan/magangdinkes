@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Executive;
 
 use App\DataTables\ExecutiveCertificateDataTable;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Executive\CertificateDecisionRequest;
 use App\Models\Certificate;
 use App\Services\CertificateWorkflowService;
 use Illuminate\Http\Request;
@@ -26,10 +27,10 @@ class CertificateController extends Controller
         return $table->response($request);
     }
 
-    public function decide(Request $request, Certificate $certificate, CertificateWorkflowService $workflow)
+    public function decide(CertificateDecisionRequest $request, Certificate $certificate, CertificateWorkflowService $workflow)
     {
         Gate::authorize('approve', $certificate);
-        $data = $request->validate(['decision' => ['required', 'in:approve,reject'], 'rejection_reason' => ['required_if:decision,reject', 'nullable', 'string', 'max:2000']]);
+        $data = $request->validated();
         $workflow->decide($certificate, $request->user(), $data['decision'] === 'approve', $data['rejection_reason'] ?? null);
 
         return back()->with('status', $data['decision'] === 'approve' ? 'Sertifikat diterbitkan.' : 'Pengajuan sertifikat ditolak.');

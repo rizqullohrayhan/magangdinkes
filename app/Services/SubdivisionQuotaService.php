@@ -17,7 +17,7 @@ class SubdivisionQuotaService
         $query = SubdivisionQuota::query()
             ->where('subdivision_id', $subdivisionId)
             ->whereDate('period_start', '<=', $start)
-            ->whereDate('period_end', '>=', $end)
+            ->whereDate('period_end', '>=', $start)
             ->orderBy('period_start');
 
         if ($lock) {

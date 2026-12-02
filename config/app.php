@@ -30,6 +30,13 @@ return [
 
     'demo_roles' => (bool) env('APP_DEMO_ROLES', env('APP_ENV', 'production') === 'local'),
 
+    'demo_accounts' => [
+        'hr_admin' => env('DEMO_ACCOUNT_HR_ADMIN', 'sdmk@dinkes.test'),
+        'supervisor' => env('DEMO_ACCOUNT_SUPERVISOR', 'pembina@dinkes.test'),
+        'intern' => env('DEMO_ACCOUNT_INTERN', 'peserta@dinkes.test'),
+        'executive' => env('DEMO_ACCOUNT_EXECUTIVE', 'pimpinan@dinkes.test'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode

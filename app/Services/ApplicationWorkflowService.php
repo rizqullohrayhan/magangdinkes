@@ -142,7 +142,7 @@ class ApplicationWorkflowService
                 ]);
             }
 
-            $passwordRaw = Str::random(64);
+            $passwordRaw = Str::random(10);
 
             $user = User::query()->create([
                 'name' => $application->full_name,
@@ -188,9 +188,9 @@ class ApplicationWorkflowService
                 'status' => PlacementStatus::ACTIVE,
             ]);
 
-            $token = Password::createToken($user);
+            // $token = Password::createToken($user);
             Notification::route('mail', $user->email)
-                ->notify(new ApplicationAcceptedNotification($application->tracking_code, $user->name, $placement->subdivision, $passwordRaw));
+                ->notify(new ApplicationAcceptedNotification($application->tracking_code, $user->email, $user->name, $placement->subdivision, $passwordRaw));
             // $user->sendPasswordResetNotification($token);
 
             $this->auditLogger->log('application_accepted', 'applications', $application->id,

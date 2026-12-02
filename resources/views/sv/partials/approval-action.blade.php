@@ -1,9 +1,4 @@
-<form method="POST" action="{{ $route }}" class="d-flex gap-2 align-items-center">
-    @csrf
-    <select name="decision" class="form-select form-select-sm" aria-label="Keputusan">
-        <option value="approve">Setujui</option>
-        <option value="reject">Tolak</option>
-    </select>
-    <input name="note" class="form-control form-control-sm" aria-label="Catatan atau alasan" placeholder="Alasan wajib jika ditolak">
-    <button class="btn btn-primary btn-sm">Simpan</button>
-</form>
+<div class="d-flex gap-1">
+    <button type="button" class="btn btn-success btn-sm" data-decision="approve" data-action="{{ $route }}" data-method="POST" data-subject="{{ $id }}" data-reason-field="note">Setujui</button>
+    <button type="button" class="btn btn-danger btn-sm" data-decision="reject" data-action="{{ $route }}" data-method="POST" data-subject="{{ $id }}" data-reason-field="note">Tolak</button>
+</div>

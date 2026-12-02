@@ -35,13 +35,26 @@
         <label class="form-label mt-2">Telepon</label><input class="form-control" name="phone" value="{{ $value('phone') }}">
         @break
     @case('locations')
+        @php($mapId = 'location-map-'.($record?->id ?? 'new'))
         <label class="form-label">Sub-bidang (kosong untuk lokasi umum)</label><select class="form-select" name="subdivision_id"><option value="">Berlaku umum</option>@foreach($subdivisions as $subdivision)<option value="{{ $subdivision->id }}" @selected((string)$value('subdivision_id') === (string)$subdivision->id)>{{ $subdivision->division->name }} · {{ $subdivision->name }}</option>@endforeach</select>
         <label class="form-label mt-2">Nama lokasi</label><input class="form-control" name="name" value="{{ $value('name') }}" required>
         <label class="form-label mt-2">Alamat</label><textarea class="form-control" name="address">{{ $value('address') }}</textarea>
-        <div class="row g-2"><div class="col"><label class="form-label mt-2">Latitude</label><input class="form-control" name="latitude" type="number" step="0.0000001" value="{{ $value('latitude', 0) }}" required></div><div class="col"><label class="form-label mt-2">Longitude</label><input class="form-control" name="longitude" type="number" step="0.0000001" value="{{ $value('longitude', 0) }}" required></div></div>
-        <label class="form-label mt-2">Radius (meter)</label><input class="form-control" name="radius_m" type="number" min="1" max="65535" value="{{ $value('radius_m', 100) }}" required>
+        <label class="form-label mt-3" for="{{ $mapId }}">Peta lokasi presensi</label>
+        <div id="{{ $mapId }}" class="attendance-location-map mb-2" role="application" aria-label="Peta lokasi presensi"
+            data-location-map data-latitude-input="{{ $mapId }}-latitude" data-longitude-input="{{ $mapId }}-longitude" data-radius-input="{{ $mapId }}-radius"
+            data-tile-url="{{ config('services.maps.tile_url') }}" data-attribution="{{ config('services.maps.attribution') }}" data-geocode-url="{{ route('hr.geocode') }}"
+            data-default-latitude="-7.2575" data-default-longitude="112.7521" style="height:320px;border-radius:var(--r-sm, 12px);z-index:0"></div>
+        <div class="input-group mb-2">
+            <label class="visually-hidden" for="{{ $mapId }}-address-search">Cari alamat</label>
+            <input id="{{ $mapId }}-address-search" class="form-control" type="search" maxlength="200" placeholder="Cari alamat di Indonesia" data-address-search>
+            <button class="btn btn-outline-secondary" type="button" data-address-search-button>Cari alamat</button>
+        </div>
+        <div id="{{ $mapId }}-address-results" class="list-group mb-2" data-address-results aria-live="polite"></div>
+        <div class="visually-hidden" role="status" data-address-search-status></div>
+        <button class="btn btn-outline-secondary btn-sm mb-2" type="button" data-use-location>Gunakan lokasi saya</button>
+        <div class="row g-2"><div class="col"><label class="form-label mt-2" for="{{ $mapId }}-latitude">Latitude</label><input id="{{ $mapId }}-latitude" class="form-control" name="latitude" type="number" step="0.000001" min="-11" max="6" value="{{ $value('latitude', -7.2575) }}" required data-location-latitude></div><div class="col"><label class="form-label mt-2" for="{{ $mapId }}-longitude">Longitude</label><input id="{{ $mapId }}-longitude" class="form-control" name="longitude" type="number" step="0.000001" min="95" max="141" value="{{ $value('longitude', 112.7521) }}" required data-location-longitude></div></div>
+        <label class="form-label mt-2" for="{{ $mapId }}-radius">Radius (meter)</label><input id="{{ $mapId }}-radius" class="form-control" name="radius_m" type="number" min="{{ config('services.maps.radius_min') }}" max="{{ config('services.maps.radius_max') }}" value="{{ $value('radius_m', 100) }}" required data-location-radius>
         @include('hr.partials.active-field')
-        <div class="map mt-3"><div class="rad"></div><div class="pin">Lokasi</div></div><small class="text-secondary">Peta akan diintegrasikan pada tahap antarmuka peta.</small>
         @break
     @case('grade-components')
         <label class="form-label">Nama komponen nilai</label><input class="form-control" name="name" value="{{ $value('name') }}" required>
