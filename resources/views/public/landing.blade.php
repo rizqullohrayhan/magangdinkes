@@ -3,7 +3,15 @@
 @section('content')
     @php
         $features = [['📍', 'Presensi Berbasis Lokasi', 'Foto, lokasi, dan waktu server dengan radius per lokasi.', 'primary'], ['📝', 'Log Aktivitas Harian', 'Catat kegiatan dan pembina memvalidasinya.', 'success'], ['📌', 'Project & Tugas', 'Papan kanban bersama pembina.', 'info'], ['📄', 'Laporan Akhir', 'Unggah, riwayat versi, catatan revisi.', 'warning'], ['⭐', 'Penilaian Berbobot', 'Komponen nilai transparan, bisa dikunci.', 'primary'], ['🎓', 'Sertifikat dengan QR', 'PDF resmi dengan QR verifikasi publik.', 'success']];
-        $steps = ['Pengajuan', 'Verifikasi SDMK', 'Penempatan', 'Magang Berjalan', 'Laporan Akhir', 'Penilaian', 'Sertifikat'];
+        $steps = [
+            ['Pengajuan',       'Isi form dan unggah surat pengantar.'],
+            ['Verifikasi SDMK', 'SDMK memeriksa berkas dan ketersediaan kuota.'],
+            ['Penempatan',      'Ditempatkan di sub-bidang dengan pembina dan lokasi presensi.'],
+            ['Magang Berjalan', 'Presensi, log aktivitas, dan pengerjaan tugas harian.'],
+            ['Laporan Akhir',   'Unggah laporan; revisi bila diminta pembina.'],
+            ['Penilaian',       'Pembina menilai berdasarkan komponen berbobot.'],
+            ['Sertifikat',      'Disetujui pimpinan, diunduh dengan QR verifikasi.'],
+        ];
     @endphp
     <div class="container">
         <section class="hero2">
@@ -33,19 +41,21 @@
         </div>
     </div>
     <div class="container py-5">
-        <div class="card dark" style="padding:30px">
+        <div class="card dark p-4 p-lg-5">
             <div class="eyebrow" style="color:var(--lime)">Alur</div>
-            <h2 style="color:#fff;margin:4px 0 16px">Langkah Magang</h2>
-            <div class="row g-2">
+            <h2 class="text-white mb-4">Langkah Magang</h2>
+
+            <ol class="flow">
                 @foreach ($steps as $i => $s)
-                <div class="col-1 col-sm-2 col-lg-4">
-                    <div class="step" style="background:rgba(255,255,255,.12); border-radius:12px; padding:12px;">
-                        <span class="num" style="background:var(--lime);color:var(--lime-ink)">{{ $i + 1 }}</span>
-                        <b>{{ $s }}</b>
-                    </div>
-                </div>
-            @endforeach
-            </div>
+                    <li class="flow-item">
+                        <span class="flow-num" aria-hidden="true">{{ $i + 1 }}</span>
+                        <div>
+                            <h3>{{ $s[0] }}</h3>
+                            <p>{{ $s[1] }}</p>
+                        </div>
+                    </li>
+                @endforeach
+            </ol>
         </div>
     </div>
     <div class="container py-5">

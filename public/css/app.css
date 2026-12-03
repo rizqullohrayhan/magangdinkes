@@ -490,22 +490,43 @@ body:not(.pub) #pub {
     font-size: 18px
 }
 
-.step {
-    display: flex;
-    gap: 12px
+.flow {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr;
+}
+@media (min-width: 768px) {
+    .flow { grid-template-columns: repeat(2, 1fr); }
 }
 
-.num {
-    flex: none;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: var(--primary);
+.flow-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.1rem 1.25rem;
     color: #fff;
+    background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 1rem;
+}
+
+.flow-num {
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
     display: grid;
     place-items: center;
-    font-weight: 800
+    border-radius: 50%;
+    background: var(--lime);
+    color: var(--lime-ink);
+    font-weight: 800;
 }
+
+.flow-item h3 { font-size: 1rem; font-weight: 700; margin: .15rem 0 .2rem; color: #fff; }
+.flow-item p  { margin: 0; font-size: .875rem; color: rgba(255, 255, 255, .82); }
 
 .cta {
     background: linear-gradient(135deg, var(--primary), var(--side-b));
