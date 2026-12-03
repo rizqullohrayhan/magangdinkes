@@ -21,6 +21,7 @@ class Project extends Model
     protected $fillable = [
         'subdivision_id',
         'created_by',
+        'renstra_item_id',
         'name',
         'description',
         'start_date',
@@ -45,6 +46,11 @@ class Project extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function renstraItem(): BelongsTo
+    {
+        return $this->belongsTo(RenstraItem::class);
     }
 
     public function projectMembers(): HasMany

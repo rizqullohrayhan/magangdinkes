@@ -8,6 +8,7 @@ use App\Models\AttendanceLocation;
 use App\Models\Division;
 use App\Models\GradeComponent;
 use App\Models\Institution;
+use App\Models\RenstraItem;
 use App\Models\Subdivision;
 use App\Models\SubdivisionQuota;
 use App\Models\Supervisor;
@@ -20,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 
 class MasterDataService
 {
-    public const RESOURCES = ['divisions', 'subdivisions', 'quotas', 'institutions', 'supervisors', 'locations', 'grade-components'];
+    public const RESOURCES = ['divisions', 'subdivisions', 'quotas', 'institutions', 'supervisors', 'locations', 'grade-components', 'renstra'];
 
     public function __construct(private readonly SubdivisionQuotaService $quotas) {}
 
@@ -37,6 +38,7 @@ class MasterDataService
             'supervisors' => Supervisor::query()->with(['user', 'subdivision.division'])->orderBy('id')->get(),
             'locations' => AttendanceLocation::query()->with('subdivision.division')->orderBy('name')->get(),
             'grade-components' => GradeComponent::query()->ordered()->get(),
+            'renstra' => RenstraItem::query()->orderBy('program_name')->orderBy('code')->get(),
         };
 
         return [
@@ -64,6 +66,7 @@ class MasterDataService
             'supervisors' => $this->saveSupervisor(null, $data),
             'locations' => AttendanceLocation::query()->create($data),
             'grade-components' => $this->saveGradeComponent(null, $data),
+            'renstra' => RenstraItem::query()->create($data),
         });
     }
 
@@ -99,6 +102,7 @@ class MasterDataService
                 'supervisors' => $this->deleteSupervisor($record),
                 'locations' => $this->deleteLocation($record),
                 'grade-components' => $record->update(['is_active' => false]),
+                'renstra' => $record->update(['is_active' => false]),
             };
         });
     }
@@ -228,7 +232,7 @@ class MasterDataService
             'divisions' => Division::class, 'subdivisions' => Subdivision::class,
             'quotas' => SubdivisionQuota::class, 'institutions' => Institution::class,
             'supervisors' => Supervisor::class, 'locations' => AttendanceLocation::class,
-            'grade-components' => GradeComponent::class,
+            'grade-components' => GradeComponent::class, 'renstra' => RenstraItem::class,
         };
 
         return $class::query()->findOrFail($recordId);
@@ -239,7 +243,7 @@ class MasterDataService
         return match ($resource) {
             'divisions' => 'Bidang', 'subdivisions' => 'Sub-bidang', 'quotas' => 'Kuota Sub-bidang',
             'institutions' => 'Institusi', 'supervisors' => 'Pembina', 'locations' => 'Lokasi Presensi',
-            'grade-components' => 'Komponen Nilai',
+            'grade-components' => 'Komponen Nilai', 'renstra' => 'Renstra',
         };
     }
 

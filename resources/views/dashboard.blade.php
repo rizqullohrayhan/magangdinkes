@@ -54,7 +54,7 @@
     <div class="card mt-3"><h3>Kuota vs Terisi</h3>
         <x-datatable id="dashboard-quotas" :columns="[['title' => 'Bidang'], ['title' => 'Terisi'], ['title' => 'Kuota'], ['title' => 'Pemakaian']]" mode="client">
             <tbody>
-            @forelse ($fields as $field)
+            @foreach ($fields as $field)
                 @php $capacity = max(1, $field['quota']); @endphp
                 <tr>
                     <td>{{ $field['name'] }}</td>
@@ -64,11 +64,7 @@
                         <div class="progress" role="progressbar" aria-label="Kuota {{ $field['name'] }}" aria-valuenow="{{ $field['filled'] }}" aria-valuemin="0" aria-valuemax="{{ $field['quota'] }}"><div class="progress-bar bg-success" style="width:{{ min(100, $field['filled'] / $capacity * 100) }}%"></div></div>
                     </td>
                 </tr>
-            @empty
-                <tr>
-                    <td colspan="4" class="text-center">Belum ada data kuota.</td>
-                </tr>
-            @endforelse
+            @endforeach
             </tbody>
         </x-datatable>
     </div>

@@ -14,7 +14,8 @@ return ['hr_admin' => [
         ['Institusi', 'hr.master.institutions.index'],
         ['Pembina', 'hr.master.supervisors.index'],
         ['Lokasi Presensi', 'hr.master.locations.index'],
-        ['Komponen Nilai', 'hr.master.grade-components.index']
+        ['Komponen Nilai', 'hr.master.grade-components.index'],
+        ['Renstra', 'hr.master.renstra.index']
     ]],
     ['Rekap & Laporan', [
         ['Rekap Kehadiran', 'hr.attendance-report'],

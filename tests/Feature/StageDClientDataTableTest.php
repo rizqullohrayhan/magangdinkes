@@ -22,7 +22,8 @@ class StageDClientDataTableTest extends TestCase
                 ->assertOk()
                 ->assertSee("id=\"master-data-{$resource}\"", false)
                 ->assertSee('data-mode="client"', false)
-                ->assertSee('Aksi');
+                ->assertSee('Aksi')
+                ->assertDontSee('colspan=', false);
         }
 
         Division::factory()->create();
@@ -42,7 +43,26 @@ class StageDClientDataTableTest extends TestCase
                 ->assertOk()
                 ->assertSee('id="dashboard-quotas"', false)
                 ->assertSee('data-mode="client"', false)
-                ->assertSee('Kuota vs Terisi');
+                ->assertSee('Kuota vs Terisi')
+                ->assertDontSee('colspan="4"', false);
+        }
+    }
+
+    public function test_dashboard_quota_rows_match_the_four_headers_when_divisions_exist(): void
+    {
+        Division::factory()->create();
+
+        foreach ([UserRole::HR_ADMIN, UserRole::EXECUTIVE] as $role) {
+            $response = $this->actingAs(User::factory()->create(['role' => $role]))
+                ->get(route($role === UserRole::HR_ADMIN ? 'hr.dashboard' : 'ex.dashboard'))
+                ->assertOk();
+            $document = new \DOMDocument;
+            $this->assertTrue($document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING));
+            $xpath = new \DOMXPath($document);
+            $row = $xpath->query('//*[@id="dashboard-quotas"]/tbody/tr')->item(0);
+
+            $this->assertNotNull($row);
+            $this->assertSame(4, $xpath->query('./td', $row)->length);
         }
     }
 }
