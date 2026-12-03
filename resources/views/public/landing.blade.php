@@ -52,24 +52,32 @@
         <div class="row row-cols-1 row-cols-md-2 g-3">
             <div class="card">
                 <h3>Bidang &amp; Kuota Tersedia</h3>
-                @forelse ($fields as $division => $options)
-                    <h4 class="h6 mt-3">{{ $division }}</h4>
-                    @foreach ($options as $option)
-                        <div style="margin:10px 0">
-                            <div style="display:flex;justify-content:space-between">
-                                <span>{{ $option['name'] }}</span>
-                                <b>{{ $option['remaining'] > 0 ? 'Sisa '.$option['remaining'] : ($option['has_quota'] ? 'Kuota penuh' : 'Belum tersedia') }}</b>
-                            </div>
-                            @if ($option['has_quota'])
-                                <div class="progress" role="progressbar" aria-label="Kuota {{ $option['name'] }}" aria-valuenow="{{ $option['filled'] }}" aria-valuemin="0" aria-valuemax="{{ $option['quota'] }}">
-                                    <div class="progress-bar bg-success" style="width:{{ $option['quota'] > 0 ? min(100, $option['filled'] / $option['quota'] * 100) : 100 }}%"></div>
+                <style>
+                    .quota-scroll {
+                        max-height: min(60vh, 30rem); /* maksimal 60% tinggi layar atau 30rem */
+                        scrollbar-gutter: stable;     /* mencegah konten bergeser saat scrollbar muncul */
+                    }
+                </style>
+                <div class="quota-scroll overflow-y-auto pe-2">
+                    @forelse ($fields as $division => $options)
+                        <h4 class="h6 mt-3">{{ $division }}</h4>
+                        @foreach ($options as $option)
+                            <div style="margin:10px 0">
+                                <div style="display:flex;justify-content:space-between">
+                                    <span>{{ $option['name'] }}</span>
+                                    <b>{{ $option['remaining'] > 0 ? 'Sisa '.$option['remaining'] : ($option['has_quota'] ? 'Kuota penuh' : 'Belum tersedia') }}</b>
                                 </div>
-                            @endif
-                        </div>
-                    @endforeach
-                @empty
-                    <p>Belum ada kuota yang berlaku pada periode saat ini.</p>
-                @endforelse
+                                @if ($option['has_quota'])
+                                    <div class="progress" role="progressbar" aria-label="Kuota {{ $option['name'] }}" aria-valuenow="{{ $option['filled'] }}" aria-valuemin="0" aria-valuemax="{{ $option['quota'] }}">
+                                        <div class="progress-bar bg-success" style="width:{{ $option['quota'] > 0 ? min(100, $option['filled'] / $option['quota'] * 100) : 100 }}%"></div>
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    @empty
+                        <p>Belum ada kuota yang berlaku pada periode saat ini.</p>
+                    @endforelse
+                </div>
             </div>
             <div class="card">
                 <h3>Syarat Pendaftaran</h3>
@@ -93,18 +101,22 @@
 @section('footer')
     <footer class="foot">
         <div class="container row row-cols-1 row-cols-md-3 g-3">
-            <div><b style="color:var(--ink)">SIMAGANG</b>
+            <div>
+                <b style="color:var(--ink)">SIMAGANG</b>
                 <p>Sistem Manajemen Magang / PKL Dinas Kesehatan Provinsi Jawa Timur.</p>
             </div>
             <div>
-                <h4>Navigasi</h4><a href="{{ route('apply') }}">Ajukan Magang</a><a href="{{ route('status') }}">Cek
-                    Status</a><a href="{{ route('verify') }}">Verifikasi Sertifikat</a>
+                <h4>Navigasi</h4>
+                <a href="{{ route('apply') }}">Ajukan Magang</a>
+                <a href="{{ route('status') }}">Cek Status</a>
+                <a href="{{ route('verify') }}">Verifikasi Sertifikat</a>
             </div>
             <div>
-                <h4>Akun</h4><a href="{{ route('login') }}">Masuk</a>
+                <h4>Akun</h4>
+                <a href="{{ route('login') }}">Masuk</a>
             </div>
         </div>
-        <div class="container mt-3 small">© {{ date('Y') }} Dinas Kesehatan Provinsi Jawa Timur.
+        <div class="container mt-3 small">Dinas Kesehatan Provinsi Jawa Timur. Jatim © {{ date('Y') }}. All Rights Reserved
         </div>
     </footer>
 @endsection
