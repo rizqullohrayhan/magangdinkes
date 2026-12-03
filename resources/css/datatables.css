@@ -46,6 +46,31 @@
     box-shadow: var(--shadow, 0 1px 3px rgba(15, 42, 67, 0.06));
 }
 
+.bulk-toolbar {
+    position: sticky;
+    z-index: 15;
+    top: 56px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--line, #e1eae8);
+    border-radius: var(--r-sm, 10px);
+    background: var(--card, #fff);
+    box-shadow: var(--shadow, 0 1px 3px rgba(15, 42, 67, 0.06));
+}
+
+.dt-container th[data-selection-column],
+.dt-container td.dt-selection-cell {
+    width: 40px;
+    min-width: 40px;
+}
+
+.bulk-toolbar [data-selection-count] { font-weight: 600; margin-right: auto; }
+.dt-container input[type="checkbox"]:focus-visible,
+.bulk-toolbar button:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary, #0e8a7d) 35%, transparent); outline-offset: 2px; }
+
 @media (max-width: 576px) {
     .dt-container .dt-layout-row {
         gap: 0.65rem;

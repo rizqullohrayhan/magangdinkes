@@ -28,7 +28,9 @@ class SupervisorCorrectionDataTable extends ScopedDataTable
             ->addColumn('attendance_date', fn (AttendanceCorrection $c) => $c->attendance?->date?->translatedFormat('d M Y'))
             ->addColumn('current_times', fn (AttendanceCorrection $c) => $c->attendance?->check_in_at?->format('H:i').' / '.$c->attendance?->check_out_at?->format('H:i'))
             ->addColumn('proposed_times', fn (AttendanceCorrection $c) => $c->proposed_check_in_at?->format('d M H:i').' / '.$c->proposed_check_out_at?->format('d M H:i'))
-            ->addColumn('actions', fn (AttendanceCorrection $c) => view('sv.partials.approval-action', ['route' => route('sv.approvals.correction', $c), 'id' => 'correction-'.$c->id])->render());
+            ->addColumn('actions', fn (AttendanceCorrection $c) => view('sv.partials.approval-action', ['route' => route('sv.approvals.correction', $c), 'id' => 'correction-'.$c->id])->render())
+            ->orderColumn('intern_name', 'attendance_id $1')
+            ->filterColumn('intern_name', fn ($q, $keyword) => $q->whereHas('attendance.placement.intern.user', fn ($u) => $u->where('name', 'like', "%{$keyword}%")));
     }
 
     protected function rawColumns(): array

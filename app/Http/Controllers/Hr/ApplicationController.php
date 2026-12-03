@@ -5,10 +5,15 @@ namespace App\Http\Controllers\Hr;
 use App\DataTables\ApplicationDataTable;
 use App\Enums\ApplicationStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\BulkActionRequest;
 use App\Http\Requests\Hr\AcceptApplicationRequest;
+use App\Http\Requests\Hr\BulkAcceptApplicationRequest;
 use App\Http\Requests\Hr\RejectApplicationRequest;
 use App\Models\Application;
+use App\Models\AttendanceLocation;
+use App\Models\Supervisor;
 use App\Services\ApplicationWorkflowService;
+use App\Services\BulkDecisionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -24,12 +29,40 @@ class ApplicationController extends Controller
 
         return view('hr.applications', [
             'statuses' => ApplicationStatus::cases(),
+            'bulkSupervisors' => Supervisor::query()->with(['user', 'subdivision'])->orderBy('id')->get(),
+            'bulkLocations' => AttendanceLocation::query()->with('subdivision')->where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 
     public function data(Request $request, ApplicationDataTable $dataTable)
     {
         return $dataTable->response($request);
+    }
+
+    public function bulkReject(BulkActionRequest $request, BulkDecisionService $service): RedirectResponse
+    {
+        $result = $service->run('applications', $request->user(), $request->validated());
+        $message = "{$result['success']} berhasil, {$result['skipped_count']} dilewati.";
+        if ($result['truncated']) {
+            $message .= ' Pilihan dibatasi maksimal 200 data per aksi.';
+        }
+
+        return back()->with('status', $message)
+            ->with('bulk_skipped', $result['skipped'])
+            ->with('bulk_skipped_count', $result['skipped_count']);
+    }
+
+    public function bulkAccept(BulkAcceptApplicationRequest $request, BulkDecisionService $service): RedirectResponse
+    {
+        $result = $service->acceptApplications($request->user(), $request->validated());
+        $message = "{$result['success']} berhasil, {$result['skipped_count']} dilewati.";
+        if ($result['truncated']) {
+            $message .= ' Pilihan dibatasi maksimal 200 data per aksi.';
+        }
+
+        return back()->with('status', $message)
+            ->with('bulk_skipped', $result['skipped'])
+            ->with('bulk_skipped_count', $result['skipped_count']);
     }
 
     public function downloadCoverLetter(Application $application): StreamedResponse

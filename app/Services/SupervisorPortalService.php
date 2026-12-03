@@ -136,6 +136,14 @@ class SupervisorPortalService
                 'status' => $approved ? $this->attendanceStatus($record->check_in_at) : AttendanceStatus::ABSENT,
                 'note' => $approved ? null : $reason,
             ]);
+            app(AuditLogger::class)->log(
+                $approved ? 'attendance_approved' : 'attendance_rejected',
+                'attendances',
+                $record->id,
+                ['approval_status' => ApprovalStatus::PENDING->value],
+                ['approval_status' => $record->approval_status->value, 'status' => $record->status->value, 'note' => $record->note],
+                $user->id,
+            );
 
             return $record->fresh();
         });
@@ -161,6 +169,14 @@ class SupervisorPortalService
                 'status' => $approved ? ApprovalStatus::APPROVED : ApprovalStatus::REJECTED,
                 'processed_by' => $user->id, 'processed_at' => now(), 'note' => $approved ? null : $reason,
             ]);
+            app(AuditLogger::class)->log(
+                $approved ? 'correction_approved' : 'correction_rejected',
+                'attendance_corrections',
+                $record->id,
+                ['status' => ApprovalStatus::PENDING->value],
+                ['status' => $record->status->value, 'note' => $record->note],
+                $user->id,
+            );
 
             return $record->fresh();
         });
@@ -199,6 +215,14 @@ class SupervisorPortalService
                 'status' => $approved ? ApprovalStatus::APPROVED : ApprovalStatus::REJECTED,
                 'processed_by' => $user->id, 'processed_at' => $processedAt, 'note' => $approved ? null : $reason,
             ]);
+            app(AuditLogger::class)->log(
+                $approved ? 'leave_approved' : 'leave_rejected',
+                'leave_requests',
+                $record->id,
+                ['status' => ApprovalStatus::PENDING->value],
+                ['status' => $record->status->value, 'note' => $record->note],
+                $user->id,
+            );
 
             return $record->fresh();
         });
@@ -206,15 +230,25 @@ class SupervisorPortalService
 
     public function decideActivityLog(User $user, ActivityLog $log, string $decision, ?string $reason): ActivityLog
     {
-        $record = ActivityLog::query()->with('placement')->whereKey($log->id)->firstOrFail();
-        $this->assertPendingPlacement($user, $record->placement, $record->status === ActivityLogStatus::SUBMITTED);
-        $record->update([
-            'status' => $decision === 'approve' ? ActivityLogStatus::APPROVED : ActivityLogStatus::REJECTED,
-            'supervisor_note' => $decision === 'approve' ? null : $reason,
-            'validated_by' => $user->id, 'validated_at' => now(),
-        ]);
+        return DB::transaction(function () use ($user, $log, $decision, $reason): ActivityLog {
+            $record = ActivityLog::query()->with('placement')->whereKey($log->id)->lockForUpdate()->firstOrFail();
+            $this->assertPendingPlacement($user, $record->placement, $record->status === ActivityLogStatus::SUBMITTED);
+            $record->update([
+                'status' => $decision === 'approve' ? ActivityLogStatus::APPROVED : ActivityLogStatus::REJECTED,
+                'supervisor_note' => $decision === 'approve' ? null : $reason,
+                'validated_by' => $user->id, 'validated_at' => now(),
+            ]);
+            app(AuditLogger::class)->log(
+                $decision === 'approve' ? 'activity_log_approved' : 'activity_log_rejected',
+                'activity_logs',
+                $record->id,
+                ['status' => ActivityLogStatus::SUBMITTED->value],
+                ['status' => $record->status->value, 'supervisor_note' => $record->supervisor_note],
+                $user->id,
+            );
 
-        return $record->fresh();
+            return $record->fresh();
+        });
     }
 
     public function decideFinalReport(User $user, FinalReport $report, string $decision, ?string $revisionNote): FinalReport

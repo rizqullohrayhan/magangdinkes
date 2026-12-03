@@ -7,6 +7,7 @@ use App\Enums\ApprovalStatus;
 use App\Enums\AttendanceStatus;
 use App\Enums\FinalReportStatus;
 use App\Enums\TaskStatus;
+use App\Models\ActivityLog;
 use App\Models\Attendance;
 use App\Models\AttendanceLocation;
 use App\Models\Intern;
@@ -153,6 +154,29 @@ class InternPortalTest extends TestCase
         [$user, $placement] = $this->internWithPlacement();
         $this->actingAs($user)->post(route('in.activity-logs.store'), ['date' => '2026-11-26', 'start_time' => '09:00', 'end_time' => '10:00', 'description' => 'Pencatatan data', 'submit' => 0])->assertRedirect();
         $this->assertDatabaseHas('activity_logs', ['placement_id' => $placement->id, 'status' => ActivityLogStatus::DRAFT->value]);
+    }
+
+    public function test_activity_log_data_renders_edit_form_for_draft_entries(): void
+    {
+        [$user, $placement] = $this->internWithPlacement();
+        $task = Task::factory()->todo()->create(['assigned_to' => $placement->id]);
+        ActivityLog::factory()->draft()->create([
+            'placement_id' => $placement->id,
+            'task_id' => $task->id,
+        ]);
+
+        $response = $this->actingAs($user)->getJson(route('in.activity-logs.data', [
+            'draw' => 1,
+            'start' => 0,
+            'length' => 10,
+        ]))->assertOk()->assertJsonPath('recordsFiltered', 1);
+
+        $actions = $response->json('data.0.actions');
+        $this->assertIsString($actions);
+        $this->assertArrayNotHasKey('placement', $response->json('data.0'));
+        $this->assertStringContainsString('min="'.$placement->start_date->toDateString().'"', $actions);
+        $this->assertStringContainsString('max="'.$placement->end_date->toDateString().'"', $actions);
+        $this->assertStringContainsString('<option value="'.$task->id.'" selected>', $actions);
     }
 
     public function test_final_report_versions_require_revision_and_increment(): void

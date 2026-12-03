@@ -7,7 +7,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class ApplicationAcceptedNotification extends Notification
+class ApplicationAcceptedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -16,7 +16,7 @@ class ApplicationAcceptedNotification extends Notification
      */
     public function __construct(public string $trackingCode, public string $email, public string $name, public Subdivision $subdivision, public string $password)
     {
-        //
+        $this->afterCommit();
     }
 
     /**
@@ -39,7 +39,7 @@ class ApplicationAcceptedNotification extends Notification
             ->greeting("Halo {$this->name},")
             ->line('Selamat! Pengajuan magang Anda telah diterima.')
             ->line("Anda akan ditempatkan di {$this->subdivision->division->name} - {$this->subdivision->name}.")
-            ->line("Berikut adalah informasi mengenai akun Anda:")
+            ->line('Berikut adalah informasi mengenai akun Anda:')
             ->line("Email: {$this->email}")
             ->line("Password: {$this->password}")
             ->line('Segera ganti password Anda atau gunakan tombol berikut untuk ubah password Anda.')

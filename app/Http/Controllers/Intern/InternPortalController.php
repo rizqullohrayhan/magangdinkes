@@ -180,6 +180,7 @@ class InternPortalController extends Controller
     {
         abort_if($this->placement() === null, 403);
         Gate::authorize('viewAny', ActivityLog::class);
+        // dd($table->response(request()));
 
         return $table->response(request());
     }

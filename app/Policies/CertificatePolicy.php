@@ -42,6 +42,11 @@ class CertificatePolicy
         return $user->role === UserRole::HR_ADMIN;
     }
 
+    public function downloadForHr(User $user, Certificate $certificate): bool
+    {
+        return $user->role === UserRole::HR_ADMIN;
+    }
+
     public function issue(User $user, Certificate $certificate): bool
     {
         return in_array($user->role, [UserRole::HR_ADMIN, UserRole::EXECUTIVE], true);

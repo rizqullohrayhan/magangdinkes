@@ -1,7 +1,8 @@
 <div class="modal fade" id="decision-modal" tabindex="-1" aria-labelledby="dm-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form class="modal-content" method="POST" aria-labelledby="dm-title">
+        <form class="modal-content" method="POST" aria-labelledby="dm-title" data-disable-on-submit>
             @csrf
+            <div data-bulk-selection></div>
             <input type="hidden" name="decision" id="dm-decision">
             <div class="modal-header">
                 <h2 class="modal-title fs-5" id="dm-title"></h2>
@@ -14,7 +15,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-                <button class="btn btn-primary" id="dm-submit">Simpan keputusan</button>
+                <button type="submit" class="btn btn-primary" id="dm-submit">Simpan keputusan</button>
             </div>
         </form>
     </div>
