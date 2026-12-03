@@ -17,12 +17,14 @@ use App\Models\FinalReport;
 use App\Models\LeaveRequest;
 use App\Models\Placement;
 use App\Models\Project;
+use App\Models\RenstraItem;
 use App\Models\Supervisor;
 use App\Models\Task;
 use App\Models\TaskComment;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -278,9 +280,16 @@ class SupervisorPortalService
             ->where('subdivision_id', $this->supervisor($user)->subdivision_id)
             ->withCount(['members as members_count' => fn (Builder $q) => $q->whereIn('placements.id', $placementIds)])
             ->with([
+                'renstraItem',
                 'members' => fn (Relation $q) => $q->whereIn('placements.id', $placementIds)->with('intern.user'),
                 'tasks' => fn (Relation $q) => $q->whereIn('assigned_to', $placementIds)->with(['assignee.intern.user', 'comments.user']),
             ])->latest()->paginate(15);
+    }
+
+    /** @return Collection<int, RenstraItem> */
+    public function availableRenstraItems(): Collection
+    {
+        return RenstraItem::query()->active()->orderBy('program_name')->orderBy('code')->get();
     }
 
     public function project(User $user, Project $project): Project
@@ -301,7 +310,7 @@ class SupervisorPortalService
     public function updateProject(User $user, Project $project, array $data): Project
     {
         $this->assertOwnProject($user, $project);
-        $project->update(collect($data)->only(['name', 'description', 'start_date', 'due_date', 'status'])->all());
+        $project->update(collect($data)->only(['name', 'description', 'start_date', 'due_date', 'status', 'renstra_item_id'])->all());
 
         return $project->fresh();
     }

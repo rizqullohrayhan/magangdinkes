@@ -181,6 +181,7 @@ class SupervisorPortalController extends Controller
         return view('sv.projects', [
             'projects' => $this->portal->projects(request()->user()),
             'placements' => $this->portal->internPlacements(request()->user()),
+            'renstraItems' => $this->portal->availableRenstraItems(),
             'statuses' => ProjectStatus::cases(),
             'priorities' => Priority::cases(),
         ]);

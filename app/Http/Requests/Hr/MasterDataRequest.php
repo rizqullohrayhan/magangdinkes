@@ -54,6 +54,12 @@ class MasterDataRequest extends FormRequest
                 'name' => ['required', 'string', 'max:255'], 'weight' => ['required', 'numeric', 'min:0', 'max:100'],
                 'sort_order' => ['required', 'integer', 'min:0', 'max:65535'], 'is_active' => ['required', 'boolean'],
             ],
+            'renstra' => [
+                'code' => ['nullable', 'string', 'max:50'],
+                'program_name' => ['required', 'string', 'max:5000'],
+                'indicator' => ['required', 'string', 'max:5000'],
+                'is_active' => ['required', 'boolean'],
+            ],
             default => [],
         };
     }
@@ -72,11 +78,19 @@ class MasterDataRequest extends FormRequest
 
     public function attributes(): array
     {
-        return [
+        $attributes = [
             'division_id' => 'bidang', 'subdivision_id' => 'sub-bidang', 'period_start' => 'tanggal mulai kuota',
             'period_end' => 'tanggal akhir kuota', 'quota' => 'jumlah kuota', 'type' => 'jenis institusi',
             'employee_number' => 'NIP', 'position' => 'jabatan', 'radius_m' => 'radius presensi',
             'sort_order' => 'urutan komponen', 'weight' => 'bobot komponen', 'is_active' => 'status aktif',
+            'code' => 'kode', 'program_name' => 'program/kegiatan/subkegiatan',
+            'indicator' => 'indikator program/kegiatan/subkegiatan',
         ];
+
+        if ($this->route('resource') === 'renstra') {
+            $attributes['code'] = 'kode program/kegiatan/subkegiatan';
+        }
+
+        return $attributes;
     }
 }

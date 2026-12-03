@@ -61,4 +61,10 @@
         <div class="row g-2"><div class="col"><label class="form-label mt-2">Bobot (%)</label><input class="form-control" name="weight" type="number" min="0" max="100" step="0.01" value="{{ $value('weight', 0) }}" required></div><div class="col"><label class="form-label mt-2">Urutan</label><input class="form-control" name="sort_order" type="number" min="0" value="{{ $value('sort_order', 0) }}" required></div></div>
         @include('hr.partials.active-field')
         @break
+    @case('renstra')
+        <label class="form-label">Kode program/kegiatan/subkegiatan</label><input class="form-control" name="code" maxlength="50" value="{{ $value('code') }}">
+        <label class="form-label mt-2">Program/kegiatan/subkegiatan</label><textarea class="form-control" name="program_name" rows="2" maxlength="5000" required>{{ $value('program_name') }}</textarea>
+        <label class="form-label mt-2">Indikator program/kegiatan/subkegiatan</label><textarea class="form-control" name="indicator" rows="2" maxlength="5000" required>{{ $value('indicator') }}</textarea>
+        @include('hr.partials.active-field')
+        @break
 @endswitch
