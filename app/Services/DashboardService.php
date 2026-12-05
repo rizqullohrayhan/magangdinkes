@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ApplicationStatus;
 use App\Enums\ApprovalStatus;
 use App\Enums\AttendanceStatus;
+use App\Enums\CertificateStatus;
 use App\Enums\LetterStatus;
 use App\Enums\TaskStatus;
 use App\Enums\UserRole;
@@ -36,6 +37,7 @@ class DashboardService
     {
         $role = $user->role;
         $internSummary = $role === UserRole::INTERN ? $this->internSummary($user) : null;
+        $divisionQuotas = in_array($role, [UserRole::HR_ADMIN, UserRole::EXECUTIVE], true) ? $this->divisionQuotas() : [];
 
         return [
             'role' => $role->value,
@@ -44,11 +46,9 @@ class DashboardService
                 UserRole::HR_ADMIN => $this->hrStats(),
                 UserRole::SUPERVISOR => $this->supervisorStats($user),
                 UserRole::INTERN => $this->internStats($user),
-                UserRole::EXECUTIVE => $this->executiveStats(),
+                UserRole::EXECUTIVE => $this->executiveStats($divisionQuotas),
             },
-            'divisionQuotas' => in_array($role, [UserRole::HR_ADMIN, UserRole::EXECUTIVE], true)
-                ? $this->divisionQuotas()
-                : [],
+            'divisionQuotas' => $divisionQuotas,
             'internSummary' => $internSummary,
             'acceptanceLetters' => $role === UserRole::INTERN && $user->intern
                 ? AcceptanceLetter::query()->where('status', LetterStatus::ISSUED)
@@ -68,7 +68,7 @@ class DashboardService
             UserRole::HR_ADMIN => ['Panel SDMK', 'Kelola Magang ', 'Dinkes Jatim', 'Verifikasi pengajuan, atur penempatan, dan pantau kuota bidang.'],
             UserRole::SUPERVISOR => ['Panel '.__('terms.supervisor'), 'Bimbing Peserta ', 'Lebih Terarah', 'Validasi presensi dan log, kelola project, lalu beri penilaian.'],
             UserRole::INTERN => ['Panel Peserta', 'Selamat Datang, ', explode(' ', $user->name)[0], 'Lakukan presensi, catat aktivitas, dan pantau tugas magang Anda.'],
-            UserRole::EXECUTIVE => ['Panel Pimpinan', 'Ringkasan ', 'Magang', 'Pantau ringkasan program dan setujui sertifikat peserta.'],
+            UserRole::EXECUTIVE => ['Panel Pimpinan', 'Ringkasan ', 'Magang', 'Pantau ringkasan program, kehadiran, dan sertifikat peserta.'],
         };
     }
 
@@ -237,19 +237,19 @@ class DashboardService
     /**
      * @return array<int, array{0: string, 1: string, 2: string|int, 3: string, 4: string}>
      */
-    private function executiveStats(): array
+    private function executiveStats(array $divisionQuotas): array
     {
-        $pendingCertificates = Certificate::query()->pendingApproval()->count();
+        $draftCertificates = Certificate::query()->status(CertificateStatus::Draft)->count();
         $issuedCertificates = Certificate::query()->issued()->count();
         $activePlacements = Placement::query()->active()->get();
         $summaries = app(AttendanceSummaryService::class)->forPlacements($activePlacements);
         $average = $summaries->isNotEmpty() ? round($summaries->avg('percentage'), 2) : 0;
-        $filled = $activePlacements->count();
+        $occupied = collect($divisionQuotas)->sum('filled');
 
         return [
-            ['??', 'Peserta Aktif', $filled, 'penempatan aktif', 'blue'],
-            ['??', 'Kuota Terisi', $filled, 'penempatan aktif', 'green'],
-            ['??', 'Sertifikat Menunggu', $pendingCertificates, 'perlu keputusan', 'orange'],
+            ['??', 'Peserta Aktif', $activePlacements->count(), 'penempatan aktif', 'blue'],
+            ['??', 'Kuota Terisi', $occupied, 'kuota periode berjalan', 'green'],
+            ['??', 'Sertifikat Draft', $draftCertificates, 'belum terbit', 'orange'],
             ['??', 'Sertifikat Terbit', $issuedCertificates, 'seluruh periode', 'purple'],
             ['??', 'Rata-rata Kehadiran', "{$average}%", 'periode berjalan', 'green'],
         ];

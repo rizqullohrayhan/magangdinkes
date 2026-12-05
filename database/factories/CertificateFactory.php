@@ -19,9 +19,9 @@ class CertificateFactory extends Factory
         return [
             'placement_id' => Placement::factory()->completed(),
             'number' => null,
-            'verification_code' => null,
+            'verification_code' => (string) Str::ulid(),
             'printed_name' => fake()->name(),
-            'status' => CertificateStatus::REQUESTED,
+            'status' => CertificateStatus::Draft,
             'requested_by' => User::factory()->hrAdmin(),
             'requested_at' => now(),
             'approved_by' => null,
@@ -31,7 +31,14 @@ class CertificateFactory extends Factory
             'revoked_at' => null,
             'revocation_reason' => null,
             'file_path' => null,
+            'draft_path' => null,
+            'issue_date' => null,
         ];
+    }
+
+    public function draft(): static
+    {
+        return $this->state(fn () => ['status' => CertificateStatus::Draft]);
     }
 
     public function requested(): static
@@ -68,9 +75,9 @@ class CertificateFactory extends Factory
             'number' => '440/'.fake()->unique()->numerify('####').'/102.5/'.now()->year,
             'verification_code' => Str::ulid()->toBase32(),
             'status' => CertificateStatus::ISSUED,
-            'approved_by' => User::factory()->executive(),
-            'approved_at' => now()->subDay(),
             'issued_at' => now(),
+            'issue_date' => today(),
+            'issued_by' => User::factory()->hrAdmin(),
             'file_path' => 'certificates/sertifikat-contoh.pdf',
         ]);
     }

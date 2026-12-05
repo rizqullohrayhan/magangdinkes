@@ -2,59 +2,104 @@
 
 namespace App\Http\Controllers\Hr;
 
+use App\DataTables\CertificateDataTable;
 use App\Enums\CertificateStatus;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Hr\BulkCertificateDraftRequest;
+use App\Http\Requests\Hr\IssueCertificateRequest;
+use App\Http\Requests\Hr\RevokeCertificateRequest;
 use App\Models\Certificate;
 use App\Models\Placement;
-use App\Services\AuditLogger;
+use App\Services\CertificateDownloadService;
+use App\Services\CertificateDraftQueue;
 use App\Services\CertificateWorkflowService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CertificateController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         Gate::authorize('viewAny', Certificate::class);
-        $eligible = Placement::query()->with(['intern.user', 'subdivision.division', 'evaluation', 'finalReports', 'certificate'])->latest('start_date')->get();
 
-        return view('hr.certificate-requests', ['placements' => $eligible, 'statuses' => CertificateStatus::cases()]);
+        return view('hr.certificate-requests', [
+            'readOnly' => $request->user()->role === UserRole::EXECUTIVE,
+            'statuses' => [CertificateStatus::Draft, CertificateStatus::ISSUED, CertificateStatus::REVOKED, CertificateStatus::REJECTED],
+        ]);
     }
 
-    public function download(Certificate $certificate, AuditLogger $audit): StreamedResponse
+    public function data(Request $request, CertificateDataTable $table)
+    {
+        Gate::authorize('viewAny', Certificate::class);
+
+        return $table->response($request, $request->user()->role === UserRole::EXECUTIVE);
+    }
+
+    public function create(Request $request, Placement $placement, CertificateWorkflowService $workflow): RedirectResponse
+    {
+        Gate::authorize('create', Certificate::class);
+        $workflow->createDraft($placement, $request->user());
+
+        return back()->with('status', 'Draft sertifikat siap diunduh.');
+    }
+
+    public function bulk(BulkCertificateDraftRequest $request, CertificateDataTable $table, CertificateDraftQueue $queue): RedirectResponse
+    {
+        $ids = $request->validated('ids', []);
+        if ($request->boolean('select_all')) {
+            $query = $table->filter($table->query(false), $request->validated('filter.status'), $request->validated('filter.search') ?? '');
+            $ids = $table->selectable($query)->limit(200)->pluck('id')->all();
+        }
+        $count = $queue->dispatch(array_unique($ids), $request->user());
+
+        return back()->with('status', "{$count} draft masuk antrean. Maksimal 200 penempatan per aksi.");
+    }
+
+    public function regenerate(Request $request, Certificate $certificate, CertificateWorkflowService $workflow): RedirectResponse
+    {
+        Gate::authorize('issue', $certificate);
+        abort_unless($certificate->placement, 404);
+        $workflow->createDraft($certificate->placement, $request->user(), regenerate: true);
+
+        return back()->with('status', 'Draft sistem diperbarui. Salinan di komputer Anda tetap tersedia.');
+    }
+
+    public function issueForm(Certificate $certificate): View
+    {
+        Gate::authorize('issue', $certificate);
+        abort_unless(in_array($certificate->status, [CertificateStatus::Draft, CertificateStatus::ISSUED], true), 404);
+
+        return view('hr.issue-certificate', compact('certificate'));
+    }
+
+    public function issue(IssueCertificateRequest $request, Certificate $certificate, CertificateWorkflowService $workflow): RedirectResponse
+    {
+        $workflow->issue($certificate, $request->validated(), $request->file('final'), $request->user());
+
+        return redirect()->route('hr.certificate-requests')->with('status', 'Sertifikat terbit dan pemberitahuan peserta masuk antrean.');
+    }
+
+    public function draft(Certificate $certificate, CertificateDownloadService $download): StreamedResponse
     {
         Gate::authorize('downloadForHr', $certificate);
-        abort_unless($certificate->status === CertificateStatus::ISSUED && filled($certificate->file_path), 404, 'Berkas sertifikat belum tersedia.');
-        $disk = Storage::disk('local');
-        if (! $disk->exists($certificate->file_path)) {
-            Log::warning('Issued certificate file is missing.', ['certificate_id' => $certificate->id, 'file_path' => $certificate->file_path]);
-            abort(404, 'Berkas sertifikat tidak ditemukan. Silakan hubungi SDMK.');
-        }
-        $audit->log('certificate_downloaded', 'certificates', $certificate->id, null, ['certificate_id' => $certificate->id]);
-        $number = trim((string) preg_replace('/[^A-Za-z0-9.-]+/', '-', (string) ($certificate->number ?: 'tanpa-nomor')), '-') ?: 'tanpa-nomor';
-        $name = Str::slug($certificate->printed_name ?: 'peserta') ?: 'peserta';
 
-        return $disk->download($certificate->file_path, "Sertifikat-{$number}-{$name}.pdf", ['Content-Type' => 'application/pdf']);
+        return $download->download($certificate, draft: true);
     }
 
-    public function request(Placement $placement, CertificateWorkflowService $workflow)
+    public function download(Certificate $certificate, CertificateDownloadService $download): StreamedResponse
     {
-        Gate::authorize('request', Certificate::class);
-        $workflow->request($placement, request()->user());
+        Gate::authorize('downloadForHr', $certificate);
 
-        return back()->with('status', 'Pengajuan sertifikat dikirim ke antrean pimpinan.');
+        return $download->download($certificate);
     }
 
-    public function revoke(Request $request, Certificate $certificate, CertificateWorkflowService $workflow)
+    public function revoke(RevokeCertificateRequest $request, Certificate $certificate, CertificateWorkflowService $workflow): RedirectResponse
     {
-        Gate::authorize('revoke', $certificate);
-        $data = $request->validate(['revocation_reason' => ['required', 'string', 'max:2000']]);
-        $workflow->revoke($certificate, $data['revocation_reason']);
+        $workflow->revoke($certificate, $request->validated('revocation_reason'), $request->user());
 
         return back()->with('status', 'Sertifikat dicabut.');
     }

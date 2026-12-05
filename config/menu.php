@@ -56,5 +56,5 @@ return ['hr_admin' => [
     ['Sertifikat', [['Sertifikat Saya', 'in.certificate']]]
 ], 'executive' => [
     ['Beranda', 'ex.dashboard'],
-    ['Sertifikat', [['Antrean Persetujuan', 'ex.certificates']]]
+    ['Daftar Sertifikat', 'ex.certificate-register']
 ]];

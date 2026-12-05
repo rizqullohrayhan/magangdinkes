@@ -162,11 +162,11 @@
       reason.name = button.dataset.reasonField || 'note';
       reason.value = '';
       reason.required = rejected && button.dataset.reasonRequired !== 'false';
-      title.textContent = `${rejected ? 'Tolak: ' : 'Setujui: '}${button.dataset.subject || 'Permohonan'}`;
-      reasonLabel.textContent = rejected ? 'Alasan penolakan (wajib)' : 'Catatan (opsional)';
+      title.textContent = button.dataset.decisionTitle || `${rejected ? 'Tolak: ' : 'Setujui: '}${button.dataset.subject || 'Permohonan'}`;
+      reasonLabel.textContent = button.dataset.reasonLabel || (rejected ? 'Alasan penolakan (wajib)' : 'Catatan (opsional)');
       submit.className = `btn ${rejected ? 'btn-danger' : 'btn-primary'}`;
       submit.disabled = false;
-      submit.textContent = rejected ? 'Tolak' : 'Setujui';
+      submit.textContent = button.dataset.submitLabel || (rejected ? 'Tolak' : 'Setujui');
       err.textContent = '';
       modal.show();
       (rejected ? reason : submit).focus();

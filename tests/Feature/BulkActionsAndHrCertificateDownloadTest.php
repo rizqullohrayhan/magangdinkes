@@ -250,23 +250,20 @@ class BulkActionsAndHrCertificateDownloadTest extends TestCase
     {
         Storage::fake('local');
         $issued = Certificate::factory()->issued()->create(['printed_name' => 'Nama Peserta', 'number' => 'SERT/DINKES/2026/0001']);
-        $requested = Certificate::factory()->requested()->create();
-        $approvedPendingFile = Certificate::factory()->approved()->create(['file_path' => null]);
+        $draft = Certificate::factory()->draft()->create();
         $rejected = Certificate::factory()->rejected()->create();
         $revoked = Certificate::factory()->revoked()->create(['revocation_reason' => 'Kesalahan nama']);
 
         Storage::disk('local')->put($issued->file_path, '%PDF test');
         $admin = User::factory()->hrAdmin()->create();
 
-        $page = $this->actingAs($admin)->get(route('hr.certificate-requests'))->assertOk();
-        $page->assertSee(route('hr.certificates.download', $issued), false);
-        $page->assertDontSee(route('hr.certificates.download', $requested), false);
-        $page->assertDontSee(route('hr.certificates.download', $approvedPendingFile), false);
-        $page->assertDontSee(route('hr.certificates.download', $rejected), false);
-        $page->assertDontSee(route('hr.certificates.download', $revoked), false);
-        $page->assertSee('Sedang diproses');
-        $page->assertSee('Dicabut');
-        $page->assertSee('Kesalahan nama');
+        $this->actingAs($admin)->get(route('hr.certificate-requests'))->assertOk();
+        $page = $this->getJson(route('hr.certificates.data'))->assertOk();
+        $links = implode(' ', array_column($page->json('data'), 'actions'));
+        $this->assertStringContainsString(route('hr.certificates.download', $issued), $links);
+        foreach ([$draft, $rejected, $revoked] as $unavailable) {
+            $this->assertStringNotContainsString(route('hr.certificates.download', $unavailable), $links);
+        }
 
         $this->actingAs($admin)->get(route('hr.certificates.download', $issued))
             ->assertOk()->assertHeader('content-type', 'application/pdf')

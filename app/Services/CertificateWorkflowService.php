@@ -4,87 +4,159 @@ namespace App\Services;
 
 use App\Enums\CertificateStatus;
 use App\Enums\FinalReportStatus;
-use App\Enums\UserRole;
+use App\Enums\PlacementStatus;
 use App\Models\Certificate;
-use App\Models\CertificateSequence;
+use App\Models\CertificateDraftRequest;
 use App\Models\Placement;
 use App\Models\User;
-use App\Notifications\CertificateDecisionNotification;
-use App\Notifications\CertificateRequestedNotification;
+use App\Notifications\CertificateIssuedNotification;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
 
 class CertificateWorkflowService
 {
-    public function __construct(private readonly AttendanceSummaryService $attendance, private readonly SettingService $settings, private readonly CertificatePdfService $pdf) {}
+    public function __construct(
+        private readonly AttendanceSummaryService $attendance,
+        private readonly SettingService $settings,
+        private readonly CertificatePdfService $pdf,
+        private readonly AuditLogger $audit,
+    ) {}
 
-    public function request(Placement $placement, User $actor): Certificate
+    public function createDraft(Placement $placement, User $actor, bool $regenerate = false, ?int $requestId = null): Certificate
     {
-        $certificate = DB::transaction(function () use ($placement, $actor): Certificate {
-            $placement = Placement::query()->with(['intern.user', 'evaluation', 'finalReports'])->lockForUpdate()->findOrFail($placement->id);
-            $this->assertEligible($placement);
-            if ($placement->certificate()->exists()) {
-                throw ValidationException::withMessages(['certificate' => 'Sertifikat untuk penempatan ini sudah pernah diajukan.']);
-            }
-
-            return Certificate::query()->create(['placement_id' => $placement->id, 'status' => CertificateStatus::REQUESTED, 'requested_by' => $actor->id, 'requested_at' => now(), 'printed_name' => $placement->intern->user->name]);
-        });
-        Notification::send(User::query()->where('role', UserRole::EXECUTIVE)->where('is_active', true)->get(), new CertificateRequestedNotification($certificate));
-
-        return $certificate;
-    }
-
-    public function decide(Certificate $certificate, User $actor, bool $approve, ?string $reason = null): Certificate
-    {
-        return DB::transaction(function () use ($certificate, $actor, $approve, $reason): Certificate {
-            $certificate = Certificate::query()->with('placement.intern.user')->lockForUpdate()->findOrFail($certificate->id);
-            if ($certificate->status !== CertificateStatus::REQUESTED) {
-                throw ValidationException::withMessages(['certificate' => 'Pengajuan sertifikat sudah diproses.']);
-            }
-            if (! $approve) {
-                $certificate->update(['status' => CertificateStatus::REJECTED, 'rejection_reason' => $reason]);
-            } else {
-                $placement = Placement::query()->with(['subdivision.division', 'intern.user', 'evaluation', 'finalReports'])->lockForUpdate()->findOrFail($certificate->placement_id);
-                $this->assertEligible($placement);
-                $year = (int) now()->year;
-                DB::table('certificate_sequences')->insertOrIgnore(['year' => $year, 'last_number' => 0]);
-                $sequence = CertificateSequence::query()->whereKey($year)->lockForUpdate()->firstOrFail();
-                $next = $sequence->last_number + 1;
-                $sequence->update(['last_number' => $next]);
-                $certificate->fill(['number' => sprintf('SERT/DINKES/%d/%04d', $year, $next), 'verification_code' => (string) Str::ulid(), 'approved_by' => $actor->id, 'approved_at' => now(), 'issued_at' => now(), 'status' => CertificateStatus::ISSUED]);
-                $certificate->save();
-                $path = 'certificates/'.$certificate->verification_code.'.pdf';
-                if (! Storage::disk('local')->put($path, $this->pdf->render($certificate))) {
-                    throw new \RuntimeException('PDF sertifikat gagal disimpan.');
+        $path = null;
+        try {
+            return DB::transaction(function () use ($placement, $actor, $regenerate, $requestId, &$path): Certificate {
+                $placement = Placement::query()->with(['intern.user', 'subdivision.division', 'evaluation', 'finalReports'])
+                    ->lockForUpdate()->findOrFail($placement->id);
+                $queued = $placement->certificateDraftRequest()->first();
+                if ($queued && $queued->error === null && $queued->id !== $requestId) {
+                    throw ValidationException::withMessages(['certificate' => 'Draft sertifikat ini sedang diproses.']);
                 }
-                $certificate->update(['file_path' => $path]);
-                $placement->update(['status' => 'completed']);
-            }
-            DB::afterCommit(fn () => $certificate->placement?->intern?->user?->notify(new CertificateDecisionNotification($certificate)));
 
-            return $certificate->fresh(['placement.intern.user']);
-        });
+                $certificate = $placement->certificate()->first();
+                $status = $certificate?->status;
+                if ($regenerate ? $status !== CertificateStatus::Draft : ($status !== null && $status !== CertificateStatus::REJECTED)) {
+                    throw ValidationException::withMessages(['certificate' => 'Penempatan ini sudah memiliki sertifikat atau draft tidak dapat dibuat ulang.']);
+                }
+                if (! $regenerate) {
+                    $this->assertEligible($placement);
+                }
+
+                $previous = $certificate?->draft_path;
+                $certificate ??= $placement->certificate()->make();
+                $certificate->fill([
+                    'status' => CertificateStatus::Draft,
+                    'verification_code' => $certificate->verification_code ?: (string) Str::ulid(),
+                    'printed_name' => $regenerate ? ($certificate->printed_name ?: $placement->intern->user->name) : $placement->intern->user->name,
+                ]);
+                $certificate->setRelation('placement', $placement);
+                $path = 'certificates/drafts/'.Str::uuid().'.pdf';
+                try {
+                    $pdf = $this->pdf->render($certificate);
+                    if (! str_starts_with($pdf, '%PDF-') || ! Storage::disk('local')->put($path, $pdf)) {
+                        throw new RuntimeException('Unable to store the draft PDF.');
+                    }
+                } catch (Throwable $error) {
+                    report($error);
+                    throw ValidationException::withMessages(['certificate' => 'Draft PDF gagal dibuat atau disimpan. Silakan coba lagi.']);
+                }
+                $certificate->draft_path = $path;
+                $certificate->save();
+                $this->audit->log($regenerate ? 'certificate_draft_regenerated' : 'certificate_draft_created',
+                    'certificates', $certificate->id, ['draft_path' => $previous], ['draft_path' => $path], $actor->id);
+                $queued?->delete();
+                if ($previous) {
+                    DB::afterCommit(fn () => Storage::disk('local')->delete($previous));
+                }
+
+                return $certificate;
+            });
+        } catch (Throwable $error) {
+            if ($path && ! Certificate::query()->where('draft_path', $path)->exists()) {
+                Storage::disk('local')->delete($path);
+            }
+            throw $error;
+        }
     }
 
-    public function revoke(Certificate $certificate, string $reason): Certificate
+    public function issue(Certificate $certificate, array $data, UploadedFile $file, User $actor): void
     {
-        if ($certificate->status !== CertificateStatus::ISSUED) {
-            throw ValidationException::withMessages(['certificate' => 'Hanya sertifikat terbit yang dapat dicabut.']);
+        $path = $file->store('certificates/final', 'local');
+        if ($path === false) {
+            throw ValidationException::withMessages(['final' => 'PDF final gagal disimpan.']);
         }
-        $certificate->update(['status' => CertificateStatus::REVOKED, 'revoked_at' => now(), 'revocation_reason' => $reason]);
 
-        return $certificate;
+        try {
+            DB::transaction(function () use ($certificate, $data, $actor, $path): void {
+                $placement = Placement::query()->with(['evaluation', 'finalReports', 'intern.user'])->lockForUpdate()->findOrFail($certificate->placement_id);
+                $certificate = $placement->certificate()->firstOrFail();
+                $replacing = $certificate->status === CertificateStatus::ISSUED;
+                if ($replacing && blank($data['reason'] ?? null)) {
+                    throw ValidationException::withMessages(['reason' => 'Alasan penggantian sertifikat wajib diisi.']);
+                }
+                if (! $replacing) {
+                    if ($certificate->status !== CertificateStatus::Draft || ! $certificate->draft_path || ! Storage::disk('local')->exists($certificate->draft_path)) {
+                        throw ValidationException::withMessages(['certificate' => 'Buat draft PDF sebelum menerbitkan sertifikat.']);
+                    }
+                    $this->assertEligible($placement);
+                }
+                $old = $certificate->only(['file_path', 'status', 'number', 'issue_date']);
+                $certificate->update([
+                    'status' => CertificateStatus::ISSUED, 'number' => $data['number'],
+                    'issue_date' => $data['issue_date'], 'issued_at' => now(), 'issued_by' => $actor->id, 'file_path' => $path,
+                ]);
+                $placement->update(['status' => PlacementStatus::COMPLETED]);
+                $this->audit->log($replacing ? 'certificate_final_replaced' : 'certificate_issued',
+                    'certificates', $certificate->id, $old, $certificate->only(['file_path', 'status', 'number', 'issue_date']) + ['reason' => $data['reason'] ?? null], $actor->id);
+                DB::afterCommit(function () use ($placement, $certificate, $old): void {
+                    if ($old['file_path']) {
+                        Storage::disk('local')->delete($old['file_path']);
+                    }
+                    $placement->intern?->user?->notify(new CertificateIssuedNotification($certificate->id, $certificate->number));
+                });
+            });
+        } catch (Throwable $error) {
+            if (! Certificate::query()->where('file_path', $path)->exists()) {
+                Storage::disk('local')->delete($path);
+            }
+            if ($error instanceof UniqueConstraintViolationException) {
+                throw ValidationException::withMessages(['number' => 'Nomor sertifikat sudah digunakan.']);
+            }
+            throw $error;
+        }
+    }
+
+    public function revoke(Certificate $certificate, string $reason, User $actor): void
+    {
+        DB::transaction(function () use ($certificate, $reason, $actor): void {
+            Placement::query()->lockForUpdate()->findOrFail($certificate->placement_id);
+            $certificate->refresh();
+            if ($certificate->status !== CertificateStatus::ISSUED) {
+                throw ValidationException::withMessages(['certificate' => 'Hanya sertifikat terbit yang dapat dicabut.']);
+            }
+            $certificate->update(['status' => CertificateStatus::REVOKED, 'revoked_at' => now(), 'revocation_reason' => $reason]);
+            $this->audit->log('certificate_revoked', 'certificates', $certificate->id,
+                ['status' => CertificateStatus::ISSUED], ['status' => CertificateStatus::REVOKED, 'reason' => $reason], $actor->id);
+        });
     }
 
     private function assertEligible(Placement $placement): void
     {
         $latest = $placement->finalReports->sortByDesc('version')->first();
         $summary = $this->attendance->forPlacements(collect([$placement]))->get($placement->id);
-        if ($placement->evaluation?->locked_at === null || $latest?->status !== FinalReportStatus::APPROVED || ($summary['percentage'] ?? 0) < $this->settings->getFloat('min_attendance_percent', 0)) {
-            throw ValidationException::withMessages(['certificate' => 'Syarat sertifikat belum terpenuhi: penilaian terkunci, laporan disetujui, dan ambang kehadiran wajib tercapai.']);
+        if ($placement->status === PlacementStatus::CANCELLED || $placement->evaluation?->locked_at === null
+            || $latest?->status !== FinalReportStatus::APPROVED
+            || ($summary['percentage'] ?? 0) < $this->settings->getFloat('min_attendance_percent', 80)) {
+            throw ValidationException::withMessages([
+                'certificate' => 'Syarat sertifikat belum terpenuhi. Penempatan harus berlaku, penilaian terkunci, laporan disetujui, dan kehadiran mencapai ambang.',
+            ]);
         }
     }
 }

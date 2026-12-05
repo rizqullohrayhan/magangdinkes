@@ -30,6 +30,9 @@ class Certificate extends Model
         'revoked_at',
         'revocation_reason',
         'file_path',
+        'draft_path',
+        'issue_date',
+        'issued_by',
     ];
 
     protected function casts(): array
@@ -39,6 +42,7 @@ class Certificate extends Model
             'requested_at' => 'datetime',
             'approved_at' => 'datetime',
             'issued_at' => 'datetime',
+            'issue_date' => 'date',
             'revoked_at' => 'datetime',
         ];
     }
@@ -68,8 +72,8 @@ class Certificate extends Model
         return $query->status(CertificateStatus::ISSUED);
     }
 
-    public function scopePendingApproval(Builder $query): Builder
+    public function issuer(): BelongsTo
     {
-        return $query->status(CertificateStatus::REQUESTED);
+        return $this->belongsTo(User::class, 'issued_by');
     }
 }

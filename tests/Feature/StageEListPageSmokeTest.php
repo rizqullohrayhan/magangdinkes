@@ -44,6 +44,6 @@ class StageEListPageSmokeTest extends TestCase
         }
 
         $executive = User::factory()->executive()->create();
-        $this->actingAs($executive)->get(route('ex.certificates'))->assertOk();
+        $this->actingAs($executive)->get(route('ex.certificate-register'))->assertOk();
     }
 }

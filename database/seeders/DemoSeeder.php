@@ -22,7 +22,6 @@ use App\Models\AttendanceCorrection;
 use App\Models\AttendanceLocation;
 use App\Models\AuditLog;
 use App\Models\Certificate;
-use App\Models\CertificateSequence;
 use App\Models\Evaluation;
 use App\Models\EvaluationDetail;
 use App\Models\FinalReport;
@@ -535,8 +534,10 @@ class DemoSeeder extends Seeder
 
         // Presensi untuk peserta selesai (Anisa & Kevin) agar relasi lengkap
         foreach ([$anisaPlacement, $kevinPlacement] as $completedPlacement) {
-            for ($day = 1; $day <= 3; $day++) {
-                $attDate = $completedPlacement->start_date->copy()->addDays($day);
+            $dates = $completedPlacement->is($kevinPlacement)
+                ? \Carbon\CarbonPeriod::create($completedPlacement->start_date, $completedPlacement->end_date)->filter(fn ($date) => $date->isWeekday())
+                : collect(range(1, 3))->map(fn (int $day) => $completedPlacement->start_date->copy()->addDays($day));
+            foreach ($dates as $attDate) {
                 $existingAtt = Attendance::query()
                     ->where('placement_id', $completedPlacement->id)
                     ->whereDate('date', $attDate->toDateString())
@@ -862,42 +863,37 @@ class DemoSeeder extends Seeder
             );
         }
 
-        // 10. Sertifikat & Sequence
         $currentYear = (int) now()->year;
-        CertificateSequence::query()->updateOrCreate(
-            ['year' => $currentYear],
-            ['last_number' => 1]
-        );
-
-        $anisaCertificate = Certificate::query()->updateOrCreate(
+        $anisaCertificate = Certificate::query()->firstOrCreate(
             ['placement_id' => $anisaPlacement->id],
             [
-                'number' => "SERT/DINKES/{$currentYear}/0001",
+                'number' => "400.7/123/102.1/{$currentYear}",
                 'verification_code' => (string) Str::ulid(),
                 'printed_name' => 'Anisa Wulandari',
                 'status' => CertificateStatus::ISSUED,
-                'requested_by' => $hrAdmin->id,
-                'requested_at' => now()->subDays(5),
-                'approved_by' => $executive->id,
-                'approved_at' => now()->subDays(4),
+                'issued_by' => $hrAdmin->id,
+                'issue_date' => now()->subDays(3)->toDateString(),
                 'issued_at' => now()->subDays(3),
                 'file_path' => 'certificates/sertifikat-anisa-wulandari.pdf',
             ]
         );
-        $anisaPdf = app(CertificatePdfService::class)->render($anisaCertificate->fresh());
-        Storage::disk('local')->put($anisaCertificate->file_path, $anisaPdf);
+        if ($anisaCertificate->status === CertificateStatus::ISSUED && $anisaCertificate->file_path
+            && ! Storage::disk('local')->exists($anisaCertificate->file_path)) {
+            Storage::disk('local')->put($anisaCertificate->file_path, app(CertificatePdfService::class)->render($anisaCertificate));
+        }
 
-        Certificate::query()->updateOrCreate(
+        $kevinCertificate = Certificate::query()->firstOrCreate(
             ['placement_id' => $kevinPlacement->id],
             [
                 'number' => null,
-                'verification_code' => null,
+                'verification_code' => (string) Str::ulid(),
                 'printed_name' => 'Kevin Saputra',
-                'status' => CertificateStatus::REQUESTED,
-                'requested_by' => $hrAdmin->id,
-                'requested_at' => now()->subDay(),
+                'status' => CertificateStatus::Draft,
             ]
         );
+        if ($kevinCertificate->status === CertificateStatus::Draft && ! $kevinCertificate->draft_path) {
+            app(\App\Services\CertificateWorkflowService::class)->createDraft($kevinPlacement, $hrAdmin, regenerate: true);
+        }
 
         $settings = app(SettingService::class);
         $letterDemo = [
@@ -914,20 +910,15 @@ class DemoSeeder extends Seeder
         }
         app(AcceptanceLetterService::class)->generate($rayhanPlacement->application_id, $hrAdmin->id);
 
-        // 11. Contoh AuditLog
-        AuditLog::query()->firstOrCreate(
-            [
-                'action' => 'issued',
+        if ($anisaCertificate->wasRecentlyCreated) {
+            AuditLog::query()->create([
+                'action' => 'certificate_issued',
                 'table_name' => 'certificates',
-                'record_id' => Certificate::query()->where('placement_id', $anisaPlacement->id)->value('id'),
-            ],
-            [
-                'user_id' => $executive->id,
-                'old_values' => ['status' => 'approved'],
-                'new_values' => ['status' => 'issued', 'number' => "440/0001/102.5/{$currentYear}"],
-                'ip_address' => '127.0.0.1',
-                'user_agent' => 'DemoSeeder',
-            ]
-        );
+                'record_id' => $anisaCertificate->id,
+                'user_id' => $hrAdmin->id,
+                'old_values' => ['status' => 'draft'],
+                'new_values' => ['status' => 'issued', 'number' => $anisaCertificate->number],
+            ]);
+        }
     }
 }

@@ -6,7 +6,6 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\BulkActionController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\Executive\CertificateController as ExecutiveCertificateController;
 use App\Http\Controllers\Hr\AcceptanceLetterController;
 use App\Http\Controllers\Hr\ApplicationController;
 use App\Http\Controllers\Hr\AttendanceReportController;
@@ -78,7 +77,13 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::get('/rekap-kehadiran/data', [AttendanceReportController::class, 'data'])->name('attendance-report.data');
     Route::get('/rekap-kehadiran/export', [AttendanceReportController::class, 'export'])->name('attendance-report.export');
     Route::get('/pengajuan-sertifikat', [HrCertificateController::class, 'index'])->name('certificate-requests');
-    Route::post('/pengajuan-sertifikat/{placement}', [HrCertificateController::class, 'request'])->name('certificates.request');
+    Route::get('/pengajuan-sertifikat/data', [HrCertificateController::class, 'data'])->name('certificates.data');
+    Route::post('/pengajuan-sertifikat/massal', [HrCertificateController::class, 'bulk'])->middleware('throttle:bulk-actions')->name('certificates.bulk');
+    Route::post('/pengajuan-sertifikat/{placement}', [HrCertificateController::class, 'create'])->name('certificates.create');
+    Route::get('/sertifikat/{certificate}/draft', [HrCertificateController::class, 'draft'])->name('certificates.draft');
+    Route::post('/sertifikat/{certificate}/draft', [HrCertificateController::class, 'regenerate'])->name('certificates.regenerate');
+    Route::get('/sertifikat/{certificate}/unggah', [HrCertificateController::class, 'issueForm'])->name('certificates.issue-form');
+    Route::post('/sertifikat/{certificate}/unggah', [HrCertificateController::class, 'issue'])->name('certificates.issue');
     Route::post('/sertifikat/{certificate}/cabut', [HrCertificateController::class, 'revoke'])->name('certificates.revoke');
     Route::get('/surat-penerimaan', [AcceptanceLetterController::class, 'index'])->name('acceptance-letters.index');
     Route::get('/surat-penerimaan/data', [AcceptanceLetterController::class, 'data'])->name('acceptance-letters.data');
@@ -180,7 +185,6 @@ Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->grou
 
 Route::prefix('pimpinan')->name('ex.')->middleware(['auth', 'role:executive'])->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
-    Route::get('/sertifikat', [ExecutiveCertificateController::class, 'index'])->name('certificates');
-    Route::get('/sertifikat/data', [ExecutiveCertificateController::class, 'data'])->name('certificates.data');
-    Route::post('/sertifikat/{certificate}/keputusan', [ExecutiveCertificateController::class, 'decide'])->name('certificates.decide');
+    Route::get('/daftar-sertifikat', [HrCertificateController::class, 'index'])->name('certificate-register');
+    Route::get('/daftar-sertifikat/data', [HrCertificateController::class, 'data'])->name('certificate-register.data');
 });

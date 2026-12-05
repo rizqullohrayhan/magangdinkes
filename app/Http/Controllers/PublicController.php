@@ -111,16 +111,10 @@ class PublicController extends Controller
     public function verifyCertificate(Request $request): RedirectResponse
     {
         $captcha = app(CaptchaService::class);
-        $request->validate(['number' => ['required', 'string', 'max:60'], $captcha->fieldName() => $captcha->rules()]);
-        $certificate = Certificate::query()->with('placement.subdivision.division')->where('number', $request->string('number')->toString())
-            ->whereIn('status', [CertificateStatus::ISSUED, CertificateStatus::REVOKED])->first();
+        $request->validate(['number' => ['required', 'string', 'max:100'], $captcha->fieldName() => $captcha->rules()]);
+        $certificate = $this->verifiableCertificates()->where('number', $request->string('number')->toString())->first();
 
-        return back()->withInput($request->only('number'))->with('cert', $certificate ? [
-            'number' => $certificate->number, 'name' => $certificate->printed_name,
-            'field' => $certificate->placement?->subdivision?->division?->name,
-            'period' => $certificate->placement?->start_date?->translatedFormat('j M Y').' ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“ '.$certificate->placement?->end_date?->translatedFormat('j M Y'),
-            'status' => $certificate->status === CertificateStatus::ISSUED ? 'sah' : 'dicabut',
-        ] : ['valid' => false]);
+        return back()->withInput($request->only('number'))->with('cert', $this->certificateVerification($certificate) ?? ['valid' => false]);
     }
 
     public function verifyCertificateForm(): View
@@ -130,13 +124,33 @@ class PublicController extends Controller
 
     public function verifyCertificateCode(string $verification_code): View
     {
-        $c = Certificate::query()->with('placement.subdivision.division')->where('verification_code', $verification_code)
-            ->whereIn('status', [CertificateStatus::ISSUED, CertificateStatus::REVOKED])->first();
+        $certificate = $this->verifiableCertificates()->where('verification_code', $verification_code)->first();
 
-        return view('public.verify-result', ['cert' => $c ? ['number' => $c->number, 'name' => $c->printed_name,
-            'field' => $c->placement?->subdivision?->division?->name,
-            'period' => $c->placement?->start_date?->translatedFormat('j M Y').' ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“ '.$c->placement?->end_date?->translatedFormat('j M Y'),
-            'status' => $c->status === CertificateStatus::ISSUED ? 'sah' : 'dicabut'] : null]);
+        return view('public.verify-result', ['cert' => $this->certificateVerification($certificate)]);
+    }
+
+    private function verifiableCertificates(): \Illuminate\Database\Eloquent\Builder
+    {
+        return Certificate::query()->with('placement.subdivision.division')
+            ->whereIn('status', [CertificateStatus::Draft, CertificateStatus::ISSUED, CertificateStatus::REVOKED]);
+    }
+
+    private function certificateVerification(?Certificate $certificate): ?array
+    {
+        if (! $certificate) {
+            return null;
+        }
+        if ($certificate->status === CertificateStatus::Draft) {
+            return ['status' => 'belum diterbitkan'];
+        }
+
+        return [
+            'status' => $certificate->status === CertificateStatus::ISSUED ? 'sah' : 'dicabut',
+            'name' => $certificate->printed_name,
+            'number' => $certificate->number,
+            'field' => $certificate->placement?->subdivision?->division?->name,
+            'period' => $certificate->placement?->start_date?->translatedFormat('j M Y').' s.d. '.$certificate->placement?->end_date?->translatedFormat('j M Y'),
+        ];
     }
 
     /** @param iterable<Subdivision> $subdivisions

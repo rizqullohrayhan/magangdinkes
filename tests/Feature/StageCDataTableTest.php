@@ -80,13 +80,11 @@ class StageCDataTableTest extends TestCase
         $auditCsv = $this->get(route('hr.audit-logs.export', ['user_id' => $hr->id]))->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
         $this->assertStringContainsString('updated', $auditCsv->getContent());
 
-        $certificate = Certificate::factory()->requested()->create();
-        $certificateResponse = $this->actingAs(User::factory()->executive()->create())
-            ->getJson(route('ex.certificates.data', ['draw' => 1, 'start' => 0, 'length' => 10, 'status' => CertificateStatus::REQUESTED->value]))
-            ->assertOk()->assertJsonPath('recordsFiltered', 1);
-        $certificateAction = $certificateResponse->json('data.0.actions');
-        $this->assertStringContainsString('data-action="'.route('ex.certificates.decide', $certificate).'"', $certificateAction);
-        $this->assertStringContainsString('data-method="POST"', $certificateAction);
+        Certificate::factory()->draft()->create();
+        $this->actingAs(User::factory()->executive()->create())
+            ->getJson(route('ex.certificate-register.data', ['draw' => 1, 'start' => 0, 'length' => 10, 'status' => CertificateStatus::Draft->value]))
+            ->assertOk()->assertJsonPath('recordsFiltered', 1)->assertJsonPath('data.0.actions', '');
+
     }
 
     public function test_server_lists_are_forbidden_to_other_roles(): void
@@ -132,7 +130,7 @@ class StageCDataTableTest extends TestCase
         $this->actingAs($hr)->get(route('hr.placements'))->assertOk()->assertSee('placements-table');
         $this->get(route('hr.attendance-report'))->assertOk()->assertSee('attendance-report-table');
         $this->get(route('hr.audit-logs'))->assertOk()->assertSee('audit-logs-table');
-        $this->actingAs(User::factory()->executive()->create())->get(route('ex.certificates'))->assertOk()->assertSee('executive-certificates-table');
+        $this->actingAs(User::factory()->executive()->create())->get(route('ex.certificate-register'))->assertOk()->assertSee('certificate-requests-table');
 
         $supervisor = Supervisor::factory()->create();
         $this->actingAs($supervisor->user)->get(route('sv.approvals.outside-radius'))->assertOk()->assertSee('supervisor-outside-radius-table');

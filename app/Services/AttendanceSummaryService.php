@@ -34,7 +34,7 @@ class AttendanceSummaryService
             ->whereDate('date', '<=', $endBound)
             ->selectRaw('placement_id, status, approval_status, COUNT(*) as total')
             ->groupBy('placement_id', 'status', 'approval_status')
-            ->get()
+            ->toBase()->get()
             ->groupBy('placement_id');
 
         $workingDays = $this->settings->getArray('working_days', ['1', '2', '3', '4', '5']);

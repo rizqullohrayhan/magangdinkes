@@ -17,7 +17,18 @@ class CertificatePdfService
         $url = route('certificate.verify.code', $certificate->verification_code);
         $qr = (new SvgWriter)->write(new QrCode(data: $url, encoding: new Encoding('UTF-8'), errorCorrectionLevel: ErrorCorrectionLevel::Medium, size: 180, margin: 8));
 
-        return Pdf::loadView('certificates.pdf', ['certificate' => $certificate, 'qr' => $qr->getDataUri()])
+        $logos = [];
+        foreach (glob(public_path('images/logos/*')) ?: [] as $path) {
+            if (! is_file($path) || filesize($path) > 2 * 1024 * 1024) {
+                continue;
+            }
+            $image = @getimagesize($path);
+            if (in_array($image['mime'] ?? '', ['image/png', 'image/jpeg'], true)) {
+                $logos[] = 'data:'.$image['mime'].';base64,'.base64_encode(file_get_contents($path));
+            }
+        }
+
+        return Pdf::loadView('certificates.pdf', ['certificate' => $certificate, 'qr' => $qr->getDataUri(), 'logos' => $logos])
             ->setPaper('a4', 'landscape')->output();
     }
 }

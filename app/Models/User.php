@@ -117,6 +117,11 @@ class User extends Authenticatable
         return $this->hasMany(Certificate::class, 'approved_by');
     }
 
+    public function issuedCertificates(): HasMany
+    {
+        return $this->hasMany(Certificate::class, 'issued_by');
+    }
+
     public function auditLogs(): HasMany
     {
         return $this->hasMany(AuditLog::class);

@@ -110,6 +110,11 @@ class Placement extends Model
         return $this->hasOne(Evaluation::class);
     }
 
+    public function certificateDraftRequest(): HasOne
+    {
+        return $this->hasOne(CertificateDraftRequest::class);
+    }
+
     public function certificate(): HasOne
     {
         return $this->hasOne(Certificate::class);

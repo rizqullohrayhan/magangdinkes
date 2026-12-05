@@ -25,3 +25,12 @@
 - Penempatan yang berubah menandai surat untuk ditinjau. Draft baru mengganti salinan sistem. PDF terbit diperbarui melalui unggah PDF dan alasan oleh SDMK. Nomor dan tanggal final mengikuti isian SDMK, sedangkan pemeriksaan tanda tangan dilakukan di luar SIMAGANG.
 - Setelah cek status dengan CAPTCHA berhasil, tautan PDF berlaku sepuluh menit. Peserta yang diterima dapat mengunduh PDF dari dasbor dengan akun sendiri.
 - Pada lingkungan lokal, demo pengajuan `INT-20261101-DEMO01` memiliki draft dan pengaturan contoh. Pengujian migrasi menggunakan basis data terisolasi.
+
+## R3 - Sertifikat diterbitkan oleh SDMK
+
+- SDMK adalah satu-satunya peran yang membuat draft, menerbitkan, mengganti PDF final, dan mencabut sertifikat. Pimpinan memakai dasbor dan daftar sertifikat baca-saja. Penandatanganan dan pemeriksaan tanda tangan berlangsung di luar SIMAGANG.
+- Pembuatan tunggal berjalan sinkron. Pembuatan massal memakai queue dan menyimpan status pekerjaan per penempatan. Alasan kegagalan tetap tampak sampai SDMK mencoba lagi.
+- Nomor dan tanggal terbit diinput SDMK. Tabel `certificate_sequences` deprecated dan dipertahankan untuk data historis. Data lama `requested` dan `approved` menjadi draft. Nomor lama yang sudah ada tetap tersimpan dan baru ditampilkan publik ketika sertifikat terbit atau dicabut. Draft hasil migrasi dibuatkan PDF dari daftar SDMK.
+- Sertifikat lama yang ditolak dapat diproses kembali pada baris yang sama. Pencabutan menutup akses unduhan final dan tetap dapat diperiksa melalui QR. Periode, bidang, dan nama tertera tersedia bagi publik saat sertifikat terbit atau dicabut.
+- PDF draft menyisakan titik-titik untuk nomor dan mempertahankan QR yang sama saat dibuat ulang dan diterbitkan. Logo PNG/JPEG dipakai jika tersedia di `public/images/logos`.
+- Ringkasan presensi membaca nilai status mentah pada hasil agregasi agar presensi hadir dihitung untuk ambang penerbitan.

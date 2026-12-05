@@ -24,6 +24,8 @@
             @foreach ($bulkActions as $action => $label)
                 @if ($action === 'accept')
                     <button type="button" class="btn btn-sm btn-primary" data-bulk-accept>{{ $label }}</button>
+                @elseif ($action === 'generate')
+                    <button type="button" class="btn btn-sm btn-primary" data-bulk-generate>{{ $label }}</button>
                 @else
                     <button type="button" class="btn btn-sm {{ $action === 'reject' ? 'btn-outline-danger' : 'btn-primary' }}" data-bulk-decision="{{ $action }}">{{ $label }}</button>
                 @endif

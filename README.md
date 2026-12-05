@@ -42,11 +42,17 @@ Seeder demo hanya dijalankan saat `APP_ENV=local`. Kata sandi semua akun demo ad
 | SDMK | `/sdmk`, `/sdmk/rekap-kehadiran`, `/sdmk/pengajuan-sertifikat`, `/sdmk/audit-log` |
 | Pembimbing | `/pembimbing` |
 | Peserta | `/peserta` dan `/peserta/sertifikat` |
-| Pimpinan | `/pimpinan` dan `/pimpinan/sertifikat` |
+| Pimpinan | `/pimpinan` dan `/pimpinan/daftar-sertifikat` (baca-saja) |
 
 Route SDMK, pembimbing, peserta, dan pimpinan dilindungi middleware autentikasi serta role. File privat diunduh melalui endpoint yang memeriksa Policy.
 
 Tautan lama di `/pembina` dialihkan permanen ke `/pembimbing`.
+
+## Penerbitan sertifikat
+
+SDMK membuat draft dari `/sdmk/pengajuan-sertifikat`. Draft satu peserta langsung tersedia dan pembuatan massal berjalan melalui queue. SDMK mengunduh draft, menandatanganinya di luar SIMAGANG, lalu mengunggah PDF final beserta nomor dan tanggal terbit. Peserta dapat mengunduh PDF terbit dari `/peserta/sertifikat`. QR menunjukkan status penerbitan atau pencabutan.
+
+Pada seeder lokal, Kevin Saputra memiliki contoh draft dan Anisa Wulandari memiliki contoh sertifikat terbit.
 
 ## Pengujian
 
