@@ -9,6 +9,21 @@
                 <label class="form-label" for="min_attendance_percent">Ambang kehadiran minimal (%)</label>
                 <input class="form-control" id="min_attendance_percent" type="number" name="min_attendance_percent" min="0" max="100" value="{{ old('min_attendance_percent', $minAttendancePercent) }}" required>
                 <label class="form-label" for="check_in_time">Jam masuk</label><input class="form-control" id="check_in_time" type="time" name="check_in_time" value="{{ old('check_in_time', $checkInTime) }}" required>
+                <label class="form-label" for="min_check_out_time">Jam pulang minimal (WIB)</label>
+                <input class="form-control" id="min_check_out_time" type="time" name="min_check_out_time"
+                    value="{{ old('min_check_out_time', $minCheckOutTime) }}" required>
+                @error('min_check_out_time')<p class="text-danger">{{ $message }}</p>@enderror
+                <label class="form-label" for="min_check_out_time_friday">Jam pulang minimal Jumat (WIB)</label>
+                <input class="form-control" id="min_check_out_time_friday" type="time" name="min_check_out_time_friday"
+                    value="{{ old('min_check_out_time_friday', $minCheckOutTimeFriday) }}">
+                <small>Kosongkan untuk memakai jam pulang minimal biasa.</small>
+                @error('min_check_out_time_friday')<p class="text-danger">{{ $message }}</p>@enderror
+                <label class="form-label d-block mt-2" for="attendance_photo_mode">Mode foto presensi</label>
+                <select class="form-select" id="attendance_photo_mode" name="attendance_photo_mode" required>
+                    <option value="live_camera" @selected(old('attendance_photo_mode', $attendancePhotoMode) === 'live_camera')>Kamera langsung</option>
+                    <option value="off" @selected(old('attendance_photo_mode', $attendancePhotoMode) === 'off')>Mode darurat tanpa foto</option>
+                </select>
+                @error('attendance_photo_mode')<p class="text-danger">{{ $message }}</p>@enderror
                 <label class="form-label" for="late_tolerance_minutes">Toleransi terlambat (menit)</label>
                 <input class="form-control" id="late_tolerance_minutes" type="number" name="late_tolerance_minutes" min="0" max="180" value="{{ old('late_tolerance_minutes', $lateToleranceMinutes) }}" required>
                 <label class="form-label" for="photo_retention_days">Masa simpan foto presensi (hari)</label>

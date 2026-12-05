@@ -17,7 +17,7 @@ class SupervisorOutsideRadiusDataTable extends ScopedDataTable
             return Attendance::query()->whereRaw('1 = 0');
         }
 
-        return Attendance::query()->select(['id', 'placement_id', 'date', 'check_in_at', 'check_in_distance_m', 'radius_snapshot_m', 'status', 'approval_status', 'note', 'check_in_photo', 'check_out_photo'])
+        return Attendance::query()->select(['id', 'placement_id', 'date', 'check_in_at', 'check_in_distance_m', 'radius_snapshot_m', 'status', 'approval_status', 'note', 'check_in_photo', 'check_out_photo', 'check_in_latitude', 'check_in_longitude', 'check_out_latitude', 'check_out_longitude'])
             ->where('status', 'outside_radius')->where('approval_status', 'pending')
             ->whereIn('placement_id', Placement::query()->active()->where('supervisor_id', $supervisorId)->select('id'))
             ->with(['placement.intern.user:id,name', 'placement.attendanceLocation:id,name']);

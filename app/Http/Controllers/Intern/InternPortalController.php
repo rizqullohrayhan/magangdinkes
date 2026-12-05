@@ -23,7 +23,11 @@ use App\Models\FinalReport;
 use App\Models\LeaveRequest;
 use App\Models\Placement;
 use App\Models\Task;
+use App\Services\AttendanceCaptureToken;
+use App\Services\AttendanceRules;
 use App\Services\InternPortalService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -50,7 +54,7 @@ class InternPortalController extends Controller
         abort_unless($this->placement()?->id === $placementId, 403);
     }
 
-    public function attendance(): View
+    public function attendance(AttendanceRules $rules): View
     {
         $placement = $this->placement();
         if ($placement === null) {
@@ -58,7 +62,24 @@ class InternPortalController extends Controller
         }
         Gate::authorize('viewAny', Attendance::class);
 
-        return view('in.attendance', ['placement' => $placement, 'today' => $placement->attendances()->forDate(now())->first()]);
+        $now = $rules->now();
+        $minimum = $rules->checkOutTime($now);
+
+        return view('in.attendance', [
+            'placement' => $placement, 'today' => $placement->attendances()->forDate($now)->first(),
+            'serverTime' => $now, 'checkOutMinimum' => $minimum, 'beforeCheckOut' => $now->format('H:i') < $minimum,
+            'requiresPhoto' => $rules->requiresPhoto(),
+        ]);
+    }
+
+    public function captureToken(Request $request, string $type, AttendanceCaptureToken $tokens, AttendanceRules $rules): JsonResponse
+    {
+        Gate::authorize('create', Attendance::class);
+        $placement = $this->placement();
+        abort_if($placement === null || ! $rules->requiresPhoto(), 403);
+
+        return response()->json(['token' => $tokens->issue($request->user()->id, $placement, $type, $rules->now())])
+            ->header('Cache-Control', 'no-store');
     }
 
     public function attendanceData(InternAttendanceDataTable $table)
@@ -69,24 +90,38 @@ class InternPortalController extends Controller
         return $table->response(request());
     }
 
-    public function checkIn(AttendanceRequest $request): RedirectResponse
+    public function checkIn(AttendanceRequest $request): RedirectResponse|JsonResponse
     {
         $placement = $this->placement();
         abort_if($placement === null, 403);
         Gate::authorize('create', Attendance::class);
-        $this->portal->checkIn($placement, $request->validated());
+        $this->portal->checkIn($placement, $request->user(), $request->validated());
 
-        return back()->with('status', 'Presensi masuk berhasil dicatat.');
+        $message = 'Presensi masuk berhasil dicatat.';
+        if ($request->expectsJson()) {
+            $request->session()->flash('status', $message);
+
+            return response()->json(['message' => $message]);
+        }
+
+        return back()->with('status', $message);
     }
 
-    public function checkOut(AttendanceRequest $request): RedirectResponse
+    public function checkOut(AttendanceRequest $request): RedirectResponse|JsonResponse
     {
         $placement = $this->placement();
         abort_if($placement === null, 403);
         Gate::authorize('create', Attendance::class);
-        $this->portal->checkOut($placement, $request->validated());
+        $this->portal->checkOut($placement, $request->user(), $request->validated());
 
-        return back()->with('status', 'Presensi pulang berhasil dicatat.');
+        $message = 'Presensi pulang berhasil dicatat.';
+        if ($request->expectsJson()) {
+            $request->session()->flash('status', $message);
+
+            return response()->json(['message' => $message]);
+        }
+
+        return back()->with('status', $message);
     }
 
     public function attendancePhoto(Attendance $attendance, string $type): StreamedResponse

@@ -31,8 +31,12 @@ class AttendanceReportTest extends TestCase
                 'end' => '2026-11-26',
             ]));
 
-        $response->assertOk()
-            ->assertSee($placement->intern->user->name);
+        $response->assertOk()->assertSee(route('hr.attendance-report.data'), false);
+        $this->getJson(route('hr.attendance-report.data', [
+            'period_start' => '2026-11-01', 'period_end' => '2026-11-26', 'length' => 1,
+        ]))->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.intern', $placement->intern->user->name)
+            ->assertJsonPath('data.0.present', 1);
     }
 
     public function test_hr_attendance_report_exports_a_summary_as_csv(): void

@@ -19,6 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\CameraJpeg;
 use Tests\TestCase;
 
 class InternPortalTest extends TestCase
@@ -51,8 +52,9 @@ class InternPortalTest extends TestCase
         Carbon::setTestNow('2026-11-26 08:00:00');
         Storage::fake('local');
         [$user, $placement] = $this->internWithPlacement();
+        $this->actingAs($user);
         $payload = $this->attendancePayload();
-        $this->actingAs($user)->post(route('in.attendance.check-in'), $payload)->assertRedirect();
+        $this->post(route('in.attendance.check-in'), $payload)->assertRedirect();
         $attendance = Attendance::query()->firstOrFail();
         $this->assertSame(AttendanceStatus::PRESENT, $attendance->status);
         $this->assertSame(ApprovalStatus::AUTO, $attendance->approval_status);
@@ -64,6 +66,7 @@ class InternPortalTest extends TestCase
 
     public function test_outside_radius_is_pending_and_attendance_photos_are_private_to_owner(): void
     {
+        Carbon::setTestNow('2026-11-26 08:00:00');
         Storage::fake('local');
         [$owner, $placement] = $this->internWithPlacement();
         [$other] = $this->internWithPlacement();
@@ -91,7 +94,7 @@ class InternPortalTest extends TestCase
         [$user] = $this->internWithPlacement();
         $this->actingAs($user)->post(route('in.attendance.check-in'), $this->attendancePayload())->assertRedirect();
         Carbon::setTestNow('2026-11-26 16:02:00');
-        $this->post(route('in.attendance.check-out'), $this->attendancePayload())->assertRedirect();
+        $this->post(route('in.attendance.check-out'), $this->attendancePayload(type: 'out'))->assertRedirect();
         $attendance = Attendance::query()->firstOrFail();
         $this->assertSame('2026-11-26 16:02:00', $attendance->check_out_at->toDateTimeString());
         Storage::disk('local')->assertExists($attendance->check_out_photo);
@@ -103,7 +106,7 @@ class InternPortalTest extends TestCase
         [$user] = $this->internWithPlacement();
         $this->from(route('in.attendance'))->actingAs($user)->post(route('in.attendance.check-in'), $this->attendancePayload())->assertSessionHasErrors('attendance');
         Carbon::setTestNow('2026-11-26 09:00:00');
-        $this->from(route('in.attendance'))->actingAs($user)->post(route('in.attendance.check-out'), $this->attendancePayload())->assertSessionHasErrors('attendance');
+        $this->from(route('in.attendance'))->actingAs($user)->post(route('in.attendance.check-out'), $this->attendancePayload(type: 'out'))->assertSessionHasErrors('attendance');
     }
 
     public function test_leave_overlap_is_rejected(): void
@@ -151,6 +154,7 @@ class InternPortalTest extends TestCase
 
     public function test_activity_log_is_scoped_and_only_editable_in_draft_or_rejected(): void
     {
+        Carbon::setTestNow('2026-11-26 10:00:00');
         [$user, $placement] = $this->internWithPlacement();
         $this->actingAs($user)->post(route('in.activity-logs.store'), ['date' => '2026-11-26', 'start_time' => '09:00', 'end_time' => '10:00', 'description' => 'Pencatatan data', 'submit' => 0])->assertRedirect();
         $this->assertDatabaseHas('activity_logs', ['placement_id' => $placement->id, 'status' => ActivityLogStatus::DRAFT->value]);
@@ -207,8 +211,13 @@ class InternPortalTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function attendancePayload(array $override = []): array
+    private function attendancePayload(array $override = [], string $type = 'in'): array
     {
-        return array_merge(['photo' => UploadedFile::fake()->image('presensi.jpg'), 'latitude' => -7.31987, 'longitude' => 112.7327], $override);
+        $token = $this->postJson(route('in.attendance.capture-token', $type))->assertOk()->json('token');
+
+        return $override + [
+            'capture_token' => $token, 'photo' => CameraJpeg::upload($type === 'in' ? 'original' : 'different'),
+            'latitude' => -7.31987, 'longitude' => 112.7327,
+        ];
     }
 }

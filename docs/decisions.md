@@ -34,3 +34,11 @@
 - Sertifikat lama yang ditolak dapat diproses kembali pada baris yang sama. Pencabutan menutup akses unduhan final dan tetap dapat diperiksa melalui QR. Periode, bidang, dan nama tertera tersedia bagi publik saat sertifikat terbit atau dicabut.
 - PDF draft menyisakan titik-titik untuk nomor dan mempertahankan QR yang sama saat dibuat ulang dan diterbitkan. Logo PNG/JPEG dipakai jika tersedia di `public/images/logos`.
 - Ringkasan presensi membaca nilai status mentah pada hasil agregasi agar presensi hadir dihitung untuk ambang penerbitan.
+
+## R4 - Kamera presensi dan jam pulang minimal
+
+- Presensi memakai kamera depan melalui HTTPS dan JPEG dari canvas. Token berlaku lima menit, sekali pakai, dan terikat ke pengguna, penempatan, tanggal WIB serta jenis presensi. Cache bersama diperlukan antarproses.
+- JPEG diverifikasi memakai Fileinfo, GD, dan EXIF. Batas berkas 2 MB dan lebar 1280 px. Sisi pendek minimal 120 px dan sisi panjang minimal 160 px. EXIF waktu asli memakai offset yang tersedia atau WIB jika offset kosong. Server menambahkan waktu WIB, nama dan koordinat sebelum menyimpan JPEG privat.
+- SHA-256 dan dHash 64 bit dihitung dari foto sebelum stempel. Ambang jarak Hamming default 6 dan dapat diatur lewat `ATTENDANCE_PHOTO_DHASH_THRESHOLD`. Perbandingan memakai foto masuk dan pulang dalam 30 hari terakhir pada penempatan yang sama. Foto lama yang masih tersedia dan belum punya hash diperiksa saat dibutuhkan. Foto dengan komposisi atau latar sangat mirip dapat salah terdeteksi. Kamera virtual dan pembuktian keaslian sumber kamera masuk Fase 2.
+- Mode darurat `off` tetap membutuhkan GPS. Nilai foto kosong didukung skema yang sudah ada. Pembimbing tetap dapat melihat koordinat dan membuka OpenStreetMap saat meninjau presensi luar radius.
+- Batas pulang awal 16:00 WIB. Jumat mengikuti batas umum ketika pengaturan Jumat kosong. Setelah melewati batas, peserta memuat ulang halaman agar tombol mengikuti waktu server terbaru. Koreksi Presensi tetap mengikuti proses persetujuan Pembimbing.

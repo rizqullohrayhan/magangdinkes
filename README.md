@@ -54,6 +54,12 @@ SDMK membuat draft dari `/sdmk/pengajuan-sertifikat`. Draft satu peserta langsun
 
 Pada seeder lokal, Kevin Saputra memiliki contoh draft dan Anisa Wulandari memiliki contoh sertifikat terbit.
 
+## Presensi
+
+Presensi dengan foto membutuhkan HTTPS, akses kamera depan dan GPS. Aktifkan ekstensi PHP GD dengan FreeType, EXIF, serta Fileinfo. Gunakan cache bersama seperti database atau Redis jika aplikasi berjalan pada beberapa proses atau server.
+
+Jam pulang minimal dapat diatur oleh SDMK. Peserta yang mengalami kendala kamera dapat mengajukan Koreksi Presensi. SDMK dapat memilih mode darurat tanpa foto dari halaman Pengaturan.
+
 ## Pengujian
 
 ```sh

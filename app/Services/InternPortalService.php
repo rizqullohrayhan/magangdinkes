@@ -19,10 +19,21 @@ use App\Models\TaskComment;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Throwable;
 use Illuminate\Validation\ValidationException;
 
 class InternPortalService
 {
+    public function __construct(
+        private readonly AttendanceRules $attendanceRules,
+        private readonly AttendanceCaptureToken $captureToken,
+        private readonly AttendancePhotoService $attendancePhotos,
+        private readonly SettingService $settings,
+        private readonly AuditLogger $audit,
+    ) {}
+
     public function activePlacement(User $user): ?Placement
     {
         return $user->intern?->placements()
@@ -32,70 +43,95 @@ class InternPortalService
             ->first();
     }
 
-    public function checkIn(Placement $placement, array $data): Attendance
+    public function checkIn(Placement $placement, User $actor, array $data): Attendance
     {
-        return DB::transaction(function () use ($placement, $data): Attendance {
-            $now = now();
-            $this->assertWorkingPlacementDay($placement, $now);
-            $attendance = Attendance::query()->where('placement_id', $placement->id)->whereDate('date', $now)->lockForUpdate()->first();
-            if ($attendance?->check_in_at !== null) {
-                throw ValidationException::withMessages(['attendance' => 'Presensi masuk hari ini sudah tercatat.']);
-            }
-
-            $location = $placement->attendanceLocation;
-            $distance = $this->distanceMeters((float) $location->latitude, (float) $location->longitude, (float) $data['latitude'], (float) $data['longitude']);
-            $inside = $distance <= (int) $location->radius_m;
-            $lateAt = Carbon::parse($now->toDateString().' '.app(SettingService::class)->getString('check_in_time', '08:00'))
-                ->addMinutes(app(SettingService::class)->getInt('late_tolerance_minutes', 15));
-            $status = ! $inside ? AttendanceStatus::OUTSIDERADIUS : ($now->gt($lateAt) ? AttendanceStatus::LATE : AttendanceStatus::PRESENT);
-            $path = $data['photo']->store('attendance/'.$placement->id, 'local');
-
-            if ($attendance === null) {
-                $attendance = new Attendance(['placement_id' => $placement->id, 'date' => $now->toDateString()]);
-            }
-            $attendance->fill([
-                'check_in_at' => $now,
-                'check_in_photo' => $path,
-                'check_in_latitude' => $data['latitude'],
-                'check_in_longitude' => $data['longitude'],
-                'check_in_distance_m' => $distance,
-                'radius_snapshot_m' => $location->radius_m,
-                'status' => $status,
-                'approval_status' => $inside ? ApprovalStatus::AUTO : ApprovalStatus::PENDING,
-            ])->save();
-
-            return $attendance;
-        });
+        return $this->recordAttendance($placement, $actor, $data, checkOut: false);
     }
 
-    public function checkOut(Placement $placement, array $data): Attendance
+    public function checkOut(Placement $placement, User $actor, array $data): Attendance
     {
-        return DB::transaction(function () use ($placement, $data): Attendance {
-            $now = now();
-            $this->assertWorkingPlacementDay($placement, $now);
-            $attendance = Attendance::query()->where('placement_id', $placement->id)->whereDate('date', $now)->lockForUpdate()->first();
-            if ($attendance === null || $attendance->check_in_at === null) {
-                throw ValidationException::withMessages(['attendance' => 'Presensi pulang memerlukan presensi masuk terlebih dahulu.']);
+        return $this->recordAttendance($placement, $actor, $data, checkOut: true);
+    }
+
+    private function recordAttendance(Placement $placement, User $actor, array $data, bool $checkOut): Attendance
+    {
+        $now = $this->attendanceRules->now();
+        $requiresPhoto = $this->attendanceRules->requiresPhoto();
+        if ($requiresPhoto) {
+            $this->captureToken->consume($data['capture_token'] ?? null, $actor->id, $placement, $checkOut ? 'out' : 'in', $now);
+        }
+        $field = $checkOut ? 'check_out' : 'check_in';
+        $path = null;
+
+        try {
+            return DB::transaction(function () use ($placement, $actor, $data, $checkOut, $requiresPhoto, $now, $field, &$path): Attendance {
+                $placement = Placement::query()->whereKey($placement->id)->active()
+                    ->whereHas('intern', fn ($intern) => $intern->where('user_id', $actor->id))
+                    ->with(['intern.user', 'attendanceLocation'])->lockForUpdate()->firstOrFail();
+                $this->assertWorkingPlacementDay($placement, $now);
+                $attendance = $placement->attendances()->forDate($now)->lockForUpdate()->first();
+
+                if ($checkOut && $attendance?->check_in_at === null) {
+                    throw ValidationException::withMessages(['attendance' => 'Presensi pulang memerlukan presensi masuk terlebih dahulu.']);
+                }
+                if ($attendance?->{$field.'_at'} !== null) {
+                    throw ValidationException::withMessages(['attendance' => $checkOut
+                        ? 'Presensi pulang hari ini sudah tercatat.' : 'Presensi masuk hari ini sudah tercatat.']);
+                }
+                if ($checkOut && $now->format('H:i') < ($minimum = $this->attendanceRules->checkOutTime($now))) {
+                    throw ValidationException::withMessages(['attendance' => "Presensi pulang baru dapat dilakukan mulai pukul {$minimum}"]);
+                }
+
+                $location = $placement->attendanceLocation;
+                $distance = $this->distanceMeters((float) $location->latitude, (float) $location->longitude, (float) $data['latitude'], (float) $data['longitude']);
+                $inside = $distance <= (int) $location->radius_m;
+                $values = [
+                    $field.'_at' => $now,
+                    $field.'_latitude' => $data['latitude'],
+                    $field.'_longitude' => $data['longitude'],
+                    $field.'_distance_m' => $distance,
+                ];
+
+                if ($requiresPhoto) {
+                    if (! isset($data['photo'])) {
+                        throw ValidationException::withMessages(['photo' => 'Ambil foto langsung dari kamera.']);
+                    }
+                    $photo = $this->attendancePhotos->prepare($data['photo'], $placement, $now, $data);
+                    $path = 'attendance/'.$placement->id.'/'.Str::uuid().'.jpg';
+                    if (! Storage::disk('local')->put($path, $photo['bytes'])) {
+                        throw ValidationException::withMessages(['photo' => 'Foto presensi tidak dapat disimpan. Ambil foto ulang.']);
+                    }
+                    $values += [$field.'_photo' => $path, $field.'_photo_sha256' => $photo['sha256'], $field.'_photo_dhash' => $photo['dhash']];
+                }
+
+                if (! $checkOut) {
+                    $lateAt = Carbon::parse($now->toDateString().' '.$this->settings->getString('check_in_time', '08:00'), 'Asia/Jakarta')
+                        ->addMinutes($this->settings->getInt('late_tolerance_minutes', 15));
+                    $values += [
+                        'radius_snapshot_m' => $location->radius_m,
+                        'status' => $inside ? ($now->gt($lateAt) ? AttendanceStatus::LATE : AttendanceStatus::PRESENT) : AttendanceStatus::OUTSIDERADIUS,
+                        'approval_status' => $inside ? ApprovalStatus::AUTO : ApprovalStatus::PENDING,
+                    ];
+                } elseif (! $inside) {
+                    $values += ['status' => AttendanceStatus::OUTSIDERADIUS, 'approval_status' => ApprovalStatus::PENDING];
+                }
+
+                $attendance ??= $placement->attendances()->make(['date' => $now->toDateString()]);
+                $attendance->fill($values)->save();
+
+                return $attendance;
+            });
+        } catch (Throwable $error) {
+            if ($path) {
+                Storage::disk('local')->delete($path);
             }
-            if ($attendance->check_out_at !== null) {
-                throw ValidationException::withMessages(['attendance' => 'Presensi pulang hari ini sudah tercatat.']);
+            if ($error instanceof ValidationException && ($error->errors()['photo'][0] ?? null) === AttendancePhotoService::DUPLICATE) {
+                $this->audit->log('attendance_photo_duplicate_rejected', 'attendances', null, null,
+                    ['placement_id' => $placement->id, 'date' => $now->toDateString(), 'type' => $field], $actor->id);
             }
 
-            $location = $placement->attendanceLocation;
-            $distance = $this->distanceMeters((float) $location->latitude, (float) $location->longitude, (float) $data['latitude'], (float) $data['longitude']);
-            $inside = $distance <= (int) $location->radius_m;
-            $path = $data['photo']->store('attendance/'.$placement->id, 'local');
-            $attendance->fill([
-                'check_out_at' => $now,
-                'check_out_photo' => $path,
-                'check_out_latitude' => $data['latitude'],
-                'check_out_longitude' => $data['longitude'],
-                'check_out_distance_m' => $distance,
-                ...(! $inside ? ['status' => AttendanceStatus::OUTSIDERADIUS, 'approval_status' => ApprovalStatus::PENDING] : []),
-            ])->save();
-
-            return $attendance;
-        });
+            throw $error;
+        }
     }
 
     public function submitLeave(Placement $placement, array $data): LeaveRequest

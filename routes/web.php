@@ -159,6 +159,8 @@ Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->grou
     Route::get('/surat-penerimaan/{letter}/unduh', [AcceptanceLetterDownloadController::class, 'final'])->name('acceptance-letters.final');
     Route::get('/presensi', [InternPortalController::class, 'attendance'])->name('attendance');
     Route::get('/presensi/data', [InternPortalController::class, 'attendanceData'])->name('attendance.data');
+    Route::post('/presensi/kamera/{type}', [InternPortalController::class, 'captureToken'])
+        ->whereIn('type', ['in', 'out'])->middleware('throttle:20,1')->name('attendance.capture-token');
     Route::post('/presensi/masuk', [InternPortalController::class, 'checkIn'])->name('attendance.check-in');
     Route::post('/presensi/pulang', [InternPortalController::class, 'checkOut'])->name('attendance.check-out');
     Route::get('/presensi/{attendance}/foto/{type}', [InternPortalController::class, 'attendancePhoto'])->name('attendance.photo');
