@@ -7,6 +7,8 @@ use App\Enums\PlacementStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hr\UpdatePlacementRequest;
 use App\Models\Placement;
+use App\Models\Subdivision;
+use App\Models\Supervisor;
 use App\Services\ApplicationWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +23,8 @@ class PlacementController extends Controller
 
         return view('hr.placements', [
             'statuses' => PlacementStatus::cases(),
+            'subdivisions' => Subdivision::query()->orderBy('name')->get(['id', 'name']),
+            'supervisors' => Supervisor::query()->with('user:id,name')->orderBy('id')->get(['id', 'user_id']),
             'optionsUrl' => route('hr.placement-options'),
         ]);
     }

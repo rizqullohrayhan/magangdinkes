@@ -34,6 +34,18 @@ class ApplicationController extends Controller
         ]);
     }
 
+    public function show(Request $request, Application $application): View
+    {
+        Gate::authorize('viewGroup', $application);
+
+        return view($request->boolean('ringkas') ? 'hr.partials.application-summary' : 'hr.application-detail', [
+            'application' => $application->load([
+                'preferredSubdivision', 'members.placement.subdivision', 'members.placement.supervisor.user',
+                'members.placement.attendanceLocation',
+            ]),
+        ]);
+    }
+
     public function data(Request $request, ApplicationDataTable $dataTable)
     {
         return $dataTable->response($request);
@@ -71,9 +83,11 @@ class ApplicationController extends Controller
 
         abort_unless(Storage::disk('local')->exists($application->cover_letter_path), 404);
 
+        $safeCode = preg_replace('/[^A-Za-z0-9_-]/', '-', $application->tracking_code);
+
         return Storage::disk('local')->download(
             $application->cover_letter_path,
-            "Surat-Pengantar-{$application->tracking_code}.pdf",
+            "Surat-Pengantar-{$safeCode}.pdf",
             ['Content-Type' => 'application/pdf']
         );
     }
@@ -97,6 +111,6 @@ class ApplicationController extends Controller
         Gate::authorize('verify', $application);
         $workflow->accept($application, $request->validated());
 
-        return back()->with('status', 'Pengajuan diterima dan penempatan berhasil dibuat. Email pengaturan kata sandi masuk antrean.');
+        return back()->with('status', 'Keputusan anggota disimpan. Email hasil verifikasi masuk antrean.');
     }
 }

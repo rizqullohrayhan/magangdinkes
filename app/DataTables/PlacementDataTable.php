@@ -11,11 +11,20 @@ class PlacementDataTable extends ScopedDataTable
 {
     public function query(Request $request): Builder
     {
-        $filters = $request->validate(['status' => ['nullable', 'in:active,completed,cancelled']]);
+        $filters = $request->validate([
+            'status' => ['nullable', 'in:active,completed,cancelled'],
+            'application_code' => ['nullable', 'string', 'max:60'],
+            'subdivision_id' => ['nullable', 'integer'],
+            'supervisor_id' => ['nullable', 'integer'],
+        ]);
 
         return Placement::query()->select(['id', 'application_id', 'intern_id', 'subdivision_id', 'supervisor_id', 'attendance_location_id', 'start_date', 'end_date', 'status', 'created_at'])
             ->with(['intern.user:id,name,email', 'subdivision.division:id,name', 'supervisor.user:id,name', 'attendanceLocation:id,name', 'application:id,tracking_code'])
-            ->when($filters['status'] ?? null, fn (Builder $q, string $status) => $q->where('status', $status));
+            ->when($filters['status'] ?? null, fn (Builder $q, string $status) => $q->where('status', $status))
+            ->when($filters['application_code'] ?? null, fn (Builder $q, string $code) => $q
+                ->whereHas('application', fn (Builder $application) => $application->where('tracking_code', $code)))
+            ->when($filters['subdivision_id'] ?? null, fn (Builder $q, $id) => $q->where('subdivision_id', $id))
+            ->when($filters['supervisor_id'] ?? null, fn (Builder $q, $id) => $q->where('supervisor_id', $id));
     }
 
     protected function configure(EloquentDataTable $table): EloquentDataTable

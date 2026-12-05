@@ -58,7 +58,7 @@ class PhaseThreeApplicationWorkflowTest extends TestCase
             ...$this->applicationInput($subdivision, ['email' => $application->email]),
             'captcha' => '9', 'data_consent' => '1',
             'cover_letter' => UploadedFile::fake()->create('surat-duplikat.pdf', 100, 'application/pdf'),
-        ])->assertSessionHasErrors('email');
+        ])->assertSessionHasErrors('members.0.email');
         $this->assertDatabaseCount('applications', 1);
     }
 
@@ -211,7 +211,7 @@ class PhaseThreeApplicationWorkflowTest extends TestCase
     /** @return array<string, mixed> */
     private function applicationInput(Subdivision $subdivision, array $overrides = []): array
     {
-        return array_merge([
+        $data = array_merge([
             'full_name' => 'Pemohon SIMAGANG',
             'email' => 'pemohon.'.fake()->unique()->numerify('######').'@example.test',
             'phone' => '081234567890',
@@ -224,6 +224,15 @@ class PhaseThreeApplicationWorkflowTest extends TestCase
             'requested_start_date' => now()->addDays(1)->toDateString(),
             'requested_end_date' => now()->addDays(20)->toDateString(),
         ], $overrides);
+        $keys = ['full_name', 'email', 'phone', 'student_number', 'major', 'education_level'];
+
+        return \Illuminate\Support\Arr::except($data, $keys) + [
+            'members' => [\Illuminate\Support\Arr::only($data, $keys)],
+            'cover_letter_number' => '01/DEMO',
+            'cover_letter_date' => now()->toDateString(),
+            'cover_letter_signer_position' => 'Ketua Program Studi',
+            'cover_letter_place' => 'Surabaya',
+        ];
     }
 
     /** @return array{subdivision_id:int, supervisor_id:int, attendance_location_id:int, start_date:string, end_date:string} */

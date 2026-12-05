@@ -197,8 +197,9 @@ class MasterDataService
 
     private function deleteQuota(Model $record): void
     {
-        $this->quotas->assertQuotaNotBelowUsage($record->setAttribute('quota', 0));
-        $record->delete();
+        $quota = SubdivisionQuota::query()->lockForUpdate()->findOrFail($record->id);
+        $this->quotas->assertQuotaNotBelowUsage($quota->setAttribute('quota', 0));
+        $quota->delete();
     }
 
     private function deleteInstitution(Model $record): void

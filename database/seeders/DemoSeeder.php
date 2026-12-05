@@ -298,6 +298,7 @@ class DemoSeeder extends Seeder
             $placements[$spec['email']] = Placement::query()->updateOrCreate(
                 ['application_id' => $application->id],
                 [
+                    'application_member_id' => $application->members()->where('is_leader', true)->value('id'),
                     'intern_id' => $intern->id,
                     'subdivision_id' => $spec['subdivision']->id,
                     'supervisor_id' => $supervisor->id,
@@ -330,7 +331,7 @@ class DemoSeeder extends Seeder
             ]
         );
 
-        Application::query()->firstOrCreate(
+        $demoGroup = Application::query()->firstOrCreate(
             ['tracking_code' => 'INT-20261125-SUBM02'],
             [
                 'full_name' => 'Dewi Kartika Sari',
@@ -346,9 +347,42 @@ class DemoSeeder extends Seeder
                 'requested_start_date' => now()->addWeeks(3)->toDateString(),
                 'requested_end_date' => now()->addMonths(3)->toDateString(),
                 'cover_letter_path' => 'applications/int-20261125-subm02.pdf',
+                'cover_letter_number' => '042/PKL/DEMO',
+                'cover_letter_date' => now()->subDay()->toDateString(),
+                'cover_letter_signer_position' => 'Ketua Program Studi',
+                'cover_letter_place' => 'Surabaya',
                 'status' => ApplicationStatus::SUBMITTED,
             ]
         );
+
+        if ($demoGroup->status === ApplicationStatus::SUBMITTED) {
+            if ($demoGroup->cover_letter_number === null) {
+                $demoGroup->update([
+                    'cover_letter_number' => '042/PKL/DEMO',
+                    'cover_letter_date' => now()->subDay()->toDateString(),
+                    'cover_letter_signer_position' => 'Ketua Program Studi',
+                    'cover_letter_place' => 'Surabaya',
+                ]);
+            }
+
+            foreach (['Ayu Fitriani', 'Fajar Pratama', 'Nisa Rahmawati'] as $index => $name) {
+                $demoGroup->members()->firstOrCreate(
+                    ['email' => 'kelompok.'.($index + 1).'@example.test'],
+                    [
+                        'full_name' => $name,
+                        'student_number' => '10231113305'.($index + 1),
+                        'phone' => '08135500011'.($index + 1),
+                        'major' => 'Gizi',
+                        'education_level' => EducationLevel::BACHELOR,
+                        'status' => ApplicationStatus::SUBMITTED,
+                    ],
+                );
+            }
+            if (! Storage::disk('local')->exists($demoGroup->cover_letter_path)) {
+                $letter = \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<h1>Surat Pengantar Magang</h1><p>Dokumen contoh SIMAGANG. Nomor 042/PKL/DEMO.</p>')->output();
+                Storage::disk('local')->put($demoGroup->cover_letter_path, $letter);
+            }
+        }
 
         Application::query()->firstOrCreate(
             ['tracking_code' => 'INT-20261120-REJC01'],

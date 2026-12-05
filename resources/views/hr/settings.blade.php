@@ -4,7 +4,7 @@
     <x-page-title title="Pengaturan" />
     <div class="row row-cols-1 row-cols-md-2 g-3">
         <div class="card">
-            <h3>Aturan Presensi</h3>
+            <h3>Aturan Presensi dan Pengajuan</h3>
             <form method="POST" action="{{ route('hr.settings.update') }}">@csrf @method('PUT')
                 <label class="form-label" for="min_attendance_percent">Ambang kehadiran minimal (%)</label>
                 <input class="form-control" id="min_attendance_percent" type="number" name="min_attendance_percent" min="0" max="100" value="{{ old('min_attendance_percent', $minAttendancePercent) }}" required>
@@ -15,6 +15,8 @@
                 <input class="form-control" id="photo_retention_days" type="number" name="photo_retention_days" min="30" max="3650" value="{{ old('photo_retention_days', $photoRetentionDays) }}" required>
                 <label class="form-label" for="working_days">Hari kerja (1=Senin hingga 7=Minggu)</label>
                 <input class="form-control" id="working_days" type="text" name="working_days" value="{{ old('working_days', $workingDays) }}" required>
+                <label class="form-label" for="application_max_members">Maksimal anggota per pengajuan</label>
+                <input class="form-control" id="application_max_members" type="number" name="application_max_members" min="1" max="100" value="{{ old('application_max_members', $applicationMaxMembers) }}" required>
                 <div class="mt-3">
                     <button class="btn btn-primary">Simpan</button>
                 </div>

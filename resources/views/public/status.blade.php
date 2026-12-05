@@ -21,17 +21,14 @@
         @if ($result)
             <div class="mt-4">
                 <div class="mb-3"><span class="text-secondary">Kode:</span> <strong>{{ $result['tracking_code'] }}</strong></div>
-                <x-badge :label="$result['status']" :type="$result['color']" />
-                @if ($result['rejection_reason'])
-                    <div class="alert alert-danger mt-3"><strong>Alasan penolakan:</strong> {{ $result['rejection_reason'] }}</div>
-                @endif
+                <x-badge :label="$result['status']" :color="$result['color']" />
+                <p class="mt-3 mb-0">Anggota diterima: {{ $result['accepted_count'] }} | Ditolak: {{ $result['rejected_count'] }}</p>
                 <h3 class="h5 mt-4">Riwayat pengajuan</h3>
                 <ol class="list-group list-group-numbered">
                     @foreach ($result['histories'] as $history)
                         <li class="list-group-item">
                             <strong>{{ $history['status'] }}</strong>
                             <span class="text-secondary">{{ $history['created_at']?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</span>
-                            @if ($history['note']) <div>{{ $history['note'] }}</div> @endif
                         </li>
                     @endforeach
                 </ol>

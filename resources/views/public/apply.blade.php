@@ -8,24 +8,21 @@
         <p>Lengkapi data diri dan periode magang yang diminta.</p>
         <form method="POST" action="{{ route('apply.submit') }}" enctype="multipart/form-data" data-quota-options="{{ route('public.quota-options') }}">
             @csrf
-            <label class="form-label required" for="full_name">Nama lengkap</label>
-            <input class="form-control" id="full_name" name="full_name" value="{{ old('full_name') }}" required>
-            <label class="form-label required" for="email">Email</label>
-            <input class="form-control" id="email" name="email" type="email" value="{{ old('email') }}" required>
-            <label class="form-label required" for="phone">Nomor telepon</label>
-            <input class="form-control" id="phone" name="phone" type="tel" value="{{ old('phone') }}" required>
-            <label class="form-label required" for="student_number">NIM/NIS</label>
-            <input class="form-control" id="student_number" name="student_number" value="{{ old('student_number') }}" required>
-            <label class="form-label required" for="major">Jurusan/Program studi</label>
-            <input class="form-control" id="major" name="major" value="{{ old('major') }}" required>
-            <label class="form-label required" for="education_level">Jenjang pendidikan</label>
-            <select class="form-select" id="education_level" name="education_level" required>
-                <option value="">Pilih jenjang</option>
-                @foreach (\App\Enums\EducationLevel::cases() as $level)
-                    <option value="{{ $level->value }}" @selected(old('education_level') === $level->value)>{{ $level->label() }}</option>
-                @endforeach
-            </select>
-            <label class="form-label required" for="address">Alamat domisili</label>
+            <fieldset class="mb-3" data-application-members data-max="{{ $maxMembers }}">
+                <legend class="h5">Anggota</legend>
+                <p class="small">Anggota pertama adalah ketua dan penanggung jawab. Maksimal {{ $maxMembers }} anggota.</p>
+                @error('members') <p class="text-danger">{{ $message }}</p> @enderror
+                <div data-member-list>
+                    @foreach ((array) old('members', [[]]) ?: [[]] as $index => $member)
+                        @include('public.partials.application-member', ['index' => $index, 'member' => (array) $member])
+                    @endforeach
+                </div>
+                <template data-member-template>
+                    @include('public.partials.application-member', ['index' => '__INDEX__', 'member' => []])
+                </template>
+                <button type="button" class="btn btn-outline-primary mt-2" data-add-member>Tambah anggota</button>
+            </fieldset>
+            <label class="form-label required" for="address">Alamat domisili ketua</label>
             <textarea class="form-control" id="address" name="address" rows="3" required>{{ old('address') }}</textarea>
             <label class="form-label" for="institution_id">Institusi</label>
             <select class="form-select" id="institution_id" name="institution_id">
@@ -63,11 +60,27 @@
                 @endforeach
             </select>
             <small class="text-secondary">Sub-bidang penuh tetap dapat dipilih. SDMK dapat menawarkan penempatan pada sub-bidang lain.</small>
+            <fieldset class="mt-3">
+                <legend class="h5">Data Surat Pengantar</legend>
+                @foreach ([
+                    'cover_letter_number' => 'Nomor surat',
+                    'cover_letter_date' => 'Tanggal surat',
+                    'cover_letter_signer_position' => 'Jabatan penanda tangan',
+                    'cover_letter_place' => 'Lokasi surat',
+                ] as $field => $label)
+                    <label class="form-label required" for="{{ $field }}">{{ $label }}</label>
+                    <input class="form-control @error($field) is-invalid @enderror" id="{{ $field }}" name="{{ $field }}"
+                        type="{{ $field === 'cover_letter_date' ? 'date' : 'text' }}"
+                        @if ($field === 'cover_letter_date') max="{{ now()->toDateString() }}" @else maxlength="255" @endif
+                        value="{{ old($field) }}" required>
+                    @error($field) <div class="invalid-feedback">{{ $message }}</div> @enderror
+                @endforeach
+            </fieldset>
             <label class="form-label required mt-3" for="cover_letter">Surat pengantar (PDF, maksimal 2 MB)</label>
             <input class="form-control" id="cover_letter" type="file" name="cover_letter" accept="application/pdf,.pdf" required>
             <label class="form-check mt-3">
                 <input class="form-check-input" type="checkbox" name="data_consent" value="1" @checked(old('data_consent')) required>
-                <span class="form-check-label">Saya menyetujui pemrosesan data pribadi untuk keperluan pengelolaan program magang.</span>
+                <span class="form-check-label">Saya menyetujui pemrosesan data pribadi seluruh anggota untuk keperluan pengelolaan program magang.</span>
             </label>
             <x-captcha />
             <button class="btn btn-primary w-100 d-inline-flex justify-content-center mt-3">Kirim pengajuan</button>

@@ -6,6 +6,7 @@ use App\Enums\ApplicationStatus;
 use App\Enums\PlacementStatus;
 use App\Enums\UserRole;
 use App\Models\Application;
+use App\Models\ApplicationMember;
 use App\Models\AttendanceLocation;
 use App\Models\Institution;
 use App\Models\Intern;
@@ -13,10 +14,12 @@ use App\Models\Placement;
 use App\Models\Subdivision;
 use App\Models\Supervisor;
 use App\Models\User;
-use App\Notifications\ApplicationAcceptedNotification;
+use App\Notifications\ApplicationGroupSummaryNotification;
+use App\Notifications\QueuedResetPasswordNotification;
 use App\Notifications\ApplicationRejectedNotification;
 use App\Notifications\ApplicationSubmittedNotification;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -35,19 +38,32 @@ class ApplicationWorkflowService
     public function submit(array $data, UploadedFile $coverLetter): Application
     {
         $path = $coverLetter->store('application-letters', 'local');
+        if ($path === false) {
+            throw ValidationException::withMessages(['cover_letter' => 'Surat pengantar gagal disimpan. Silakan unggah kembali.']);
+        }
 
         try {
-            return DB::transaction(function () use ($data, $path): Application {
-                $duplicate = Application::query()
-                    ->submitted()
-                    ->whereRaw('LOWER(email) = ?', [Str::lower($data['email'])])
-                    ->lockForUpdate()
-                    ->exists();
+            $application = DB::transaction(function () use ($data, $path): Application {
+                $members = collect($data['members'])->map(function (array $member): array {
+                    $member['email'] = Str::lower($member['email']);
 
-                if ($duplicate) {
-                    throw ValidationException::withMessages([
-                        'email' => 'Email masih memiliki pengajuan yang menunggu verifikasi.',
-                    ]);
+                    return $member;
+                });
+                $pendingEmails = ApplicationMember::query()
+                    ->where('status', ApplicationStatus::SUBMITTED)
+                    ->whereIn(DB::raw('LOWER(email)'), $members->pluck('email'))
+                    ->orderBy('email')
+                    ->lockForUpdate()
+                    ->pluck('email')
+                    ->map(fn (string $email) => Str::lower($email));
+                $errors = [];
+                foreach ($members as $index => $member) {
+                    if ($pendingEmails->contains($member['email'])) {
+                        $errors["members.{$index}.email"] = 'Email masih memiliki pengajuan yang menunggu verifikasi.';
+                    }
+                }
+                if ($errors !== []) {
+                    throw ValidationException::withMessages($errors);
                 }
 
                 $institution = ! empty($data['institution_id'])
@@ -64,12 +80,8 @@ class ApplicationWorkflowService
                 }
 
                 $application = Application::query()->create([
-                    'full_name' => $data['full_name'],
-                    'email' => Str::lower($data['email']),
-                    'phone' => $data['phone'],
-                    'student_number' => $data['student_number'],
-                    'major' => $data['major'],
-                    'education_level' => $data['education_level'],
+                    ...$members->first(),
+                    ...Arr::only($data, ['cover_letter_number', 'cover_letter_date', 'cover_letter_signer_position', 'cover_letter_place']),
                     'address' => $data['address'],
                     'institution_id' => $institution?->id,
                     'institution_name' => $institution?->name ?? $data['institution_name'],
@@ -80,12 +92,15 @@ class ApplicationWorkflowService
                     'status' => ApplicationStatus::SUBMITTED,
                 ]);
 
+                $application->members()->createMany($members->skip(1)->map(fn (array $member) => $member + ['status' => ApplicationStatus::SUBMITTED])->all());
+                foreach ($application->members()->get() as $record) {
+                    $this->auditLogger->log('application_member_submitted', 'application_members', $record->id,
+                        null, ['application_id' => $application->id, 'status' => ApplicationStatus::SUBMITTED->value]);
+                }
+
                 $application->histories()->latest('id')->firstOrFail()->update([
                     'note' => 'Pengajuan dikirim dan persetujuan pemrosesan data pribadi diberikan.',
                 ]);
-
-                Notification::route('mail', $application->email)
-                    ->notify(new ApplicationSubmittedNotification($application->tracking_code, $application->full_name));
 
                 return $application;
             });
@@ -93,6 +108,11 @@ class ApplicationWorkflowService
             Storage::disk('local')->delete($path);
             throw $exception;
         }
+
+        Notification::route('mail', $application->email)
+            ->notify(new ApplicationSubmittedNotification($application->tracking_code, $application->full_name));
+
+        return $application;
     }
 
     public function reject(Application $application, string $reason): Application
@@ -118,6 +138,10 @@ class ApplicationWorkflowService
                 ['status' => ApplicationStatus::REJECTED->value, 'reason' => $reason],
                 auth()->id());
 
+            foreach ($application->members()->get() as $member) {
+                $this->decideMember($member, ApplicationStatus::REJECTED, $reason);
+            }
+
             Notification::route('mail', $application->email)
                 ->notify(new ApplicationRejectedNotification($application->tracking_code, $reason));
 
@@ -125,101 +149,147 @@ class ApplicationWorkflowService
         });
     }
 
-    /** @param array{subdivision_id:int, supervisor_id:int, attendance_location_id:int, start_date:string, end_date:string} $data
-     * @return array{application: Application, placement: Placement, intern: Intern}
-     */
-    public function accept(Application $application, array $data): array
+    public function accept(Application $application, array $data): void
     {
-        return DB::transaction(function () use ($application, $data): array {
+        DB::transaction(function () use ($application, $data): void {
             $application = Application::query()->lockForUpdate()->findOrFail($application->id);
             $this->ensurePending($application);
-            $this->validatePlacementResources($data);
-            $this->quotas->assertAvailable($data['subdivision_id'], $data['start_date'], $data['end_date']);
+            $members = $application->members()->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $groupForm = array_key_exists('members', $data);
+            $decisions = $groupForm ? $data['members'] : $members->map(fn () => $data + ['accepted' => true])->all();
 
-            if (User::query()->where('email', $application->email)->exists()) {
-                throw ValidationException::withMessages([
-                    'email' => 'Email pemohon sudah terdaftar pada akun SIMAGANG lain.',
-                ]);
+            if (array_diff_key($members->all(), $decisions) || array_diff_key($decisions, $members->all())) {
+                throw ValidationException::withMessages(['members' => 'Keputusan harus diisi untuk setiap anggota pengajuan.']);
             }
 
-            $passwordRaw = Str::random(10);
+            ksort($decisions, SORT_NUMERIC);
+            $accepted = array_filter($decisions, fn (array $row) => (bool) $row['accepted']);
+            $lockedQuotas = $this->quotas->lockForSubdivisions(array_column($accepted, 'subdivision_id'));
+            $planned = [];
+            $errors = [];
+            $resources = $this->placementResources($accepted);
+            $emails = $members->only(array_keys($accepted))->pluck('email')->map(fn (string $email) => Str::lower($email));
+            $existingEmails = User::query()->whereIn(DB::raw('LOWER(email)'), $emails)
+                ->pluck('email')->map(fn (string $email) => Str::lower($email));
 
-            $user = User::query()->create([
-                'name' => $application->full_name,
-                'email' => $application->email,
-                'password' => $passwordRaw,
-                'role' => UserRole::INTERN,
-                'is_active' => true,
-            ]);
+            foreach ($accepted as $id => $row) {
+                try {
+                    $this->validatePlacementResources($row, $resources);
+                    if ($existingEmails->contains(Str::lower($members[$id]->email))) {
+                        throw ValidationException::withMessages(['email' => 'Email anggota sudah terdaftar pada akun SIMAGANG lain.']);
+                    }
+                    $this->quotas->reserve($row, $lockedQuotas, $planned);
+                } catch (ValidationException $exception) {
+                    foreach ($exception->errors() as $field => $messages) {
+                        $errors[$groupForm ? "members.{$id}.{$field}" : $field] = $messages;
+                    }
+                }
+            }
+
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
 
             $consentAt = $application->histories()->oldest('created_at')->value('created_at') ?? now();
-            $intern = Intern::query()->create([
-                'user_id' => $user->id,
-                'institution_id' => $application->institution_id,
-                'institution_name' => $application->institution_name,
-                'student_number' => $application->student_number,
-                'major' => $application->major,
-                'education_level' => $application->education_level,
-                'phone' => $application->phone,
-                'address' => $application->address,
-                'consented_at' => $consentAt,
-            ]);
+            $summary = [];
+            $leaderInternId = null;
+            foreach ($members as $id => $member) {
+                if (! isset($accepted[$id])) {
+                    $this->decideMember($member, ApplicationStatus::REJECTED, $decisions[$id]['rejection_reason']);
+                    $summary[] = ['name' => $member->full_name, 'placement' => null];
 
+                    continue;
+                }
+
+                $user = User::query()->create([
+                    'name' => $member->full_name,
+                    'email' => $member->email,
+                    'password' => Str::random(48),
+                    'role' => UserRole::INTERN,
+                    'is_active' => true,
+                ]);
+                $intern = Intern::query()->create([
+                    ...$member->only(['major', 'education_level', 'phone']),
+                    'student_number' => $member->student_number ?? '',
+                    ...$application->only(['institution_id', 'institution_name', 'address']),
+                    'user_id' => $user->id,
+                    'consented_at' => $consentAt,
+                ]);
+                $placement = $application->placements()->create([
+                    ...Arr::only($accepted[$id], ['subdivision_id', 'supervisor_id', 'attendance_location_id', 'start_date', 'end_date']),
+                    'application_member_id' => $member->id,
+                    'intern_id' => $intern->id,
+                    'status' => PlacementStatus::ACTIVE,
+                ]);
+                $this->decideMember($member, ApplicationStatus::ACCEPTED, null, $placement);
+                if ($member->is_leader) {
+                    $leaderInternId = $intern->id;
+                }
+
+                $summary[] = [
+                    'name' => $member->full_name,
+                    'placement' => $resources['subdivisions'][$placement->subdivision_id]->name.' | '.$resources['supervisors'][$placement->supervisor_id]->user->name.' | '
+                        .$resources['locations'][$placement->attendance_location_id]->name.' | '.$placement->start_date->format('d/m/Y').' sampai '.$placement->end_date->format('d/m/Y'),
+                ];
+                $user->notify((new QueuedResetPasswordNotification(Password::createToken($user)))->afterCommit());
+            }
+
+            $status = $accepted === [] ? ApplicationStatus::REJECTED : ApplicationStatus::ACCEPTED;
+            $reason = $accepted === [] ? 'Seluruh anggota ditolak.' : null;
             $application->update([
-                'intern_id' => $intern->id,
-                'status' => ApplicationStatus::ACCEPTED,
+                'intern_id' => $leaderInternId,
+                'status' => $status,
                 'verified_by' => auth()->id(),
                 'verified_at' => now(),
-                'rejection_reason' => null,
+                'rejection_reason' => $reason,
             ]);
             $application->histories()->create([
-                'status' => ApplicationStatus::ACCEPTED,
-                'note' => 'Pengajuan diterima dan penempatan dibuat.',
+                'status' => $status,
+                'rejection_reason' => $reason,
+                'note' => 'Verifikasi anggota selesai.',
             ]);
-
-            $placement = Placement::query()->create([
-                'application_id' => $application->id,
-                'intern_id' => $intern->id,
-                'subdivision_id' => $data['subdivision_id'],
-                'supervisor_id' => $data['supervisor_id'],
-                'attendance_location_id' => $data['attendance_location_id'],
-                'start_date' => $data['start_date'],
-                'end_date' => $data['end_date'],
-                'status' => PlacementStatus::ACTIVE,
-            ]);
-
-            // $token = Password::createToken($user);
-            Notification::route('mail', $user->email)
-                ->notify(new ApplicationAcceptedNotification($application->tracking_code, $user->email, $user->name, $placement->subdivision, $passwordRaw));
-            // $user->sendPasswordResetNotification($token);
-
-            $this->auditLogger->log('application_accepted', 'applications', $application->id,
+            $this->auditLogger->log($status === ApplicationStatus::ACCEPTED ? 'application_accepted' : 'application_rejected', 'applications', $application->id,
                 ['status' => ApplicationStatus::SUBMITTED->value],
-                ['status' => ApplicationStatus::ACCEPTED->value, 'intern_id' => $intern->id, 'placement_id' => $placement->id],
+                ['status' => $status->value, 'accepted_count' => count($accepted), 'rejected_count' => count($members) - count($accepted)],
                 auth()->id());
 
-            return [
-                'application' => $application->fresh(['histories', 'intern']),
-                'placement' => $placement->fresh(['subdivision', 'supervisor.user', 'attendanceLocation']),
-                'intern' => $intern->fresh(),
-            ];
-        });
+            Notification::route('mail', $application->email)
+                ->notify(new ApplicationGroupSummaryNotification($application->tracking_code, $summary));
+        }, 3);
+    }
+
+    private function decideMember(ApplicationMember $member, ApplicationStatus $status, ?string $reason, ?Placement $placement = null): void
+    {
+        $member->update([
+            'status' => $status,
+            'rejection_reason' => $reason,
+            'intern_id' => $placement?->intern_id,
+        ]);
+        $this->auditLogger->log('application_member_verified', 'application_members', $member->id,
+            ['status' => ApplicationStatus::SUBMITTED->value],
+            [
+                'application_id' => $member->application_id,
+                'status' => $status->value,
+                'subdivision_id' => $placement?->subdivision_id,
+                'placement_id' => $placement?->id,
+                'reason' => $reason,
+            ], auth()->id());
     }
 
     public function updatePlacement(Placement $placement, array $data): Placement
     {
         return DB::transaction(function () use ($placement, $data): Placement {
+            $lockedQuotas = $this->quotas->lockForSubdivisions([$data['subdivision_id']]);
             $placement = Placement::query()->lockForUpdate()->findOrFail($placement->id);
-            $this->validatePlacementResources($data);
+            $this->validatePlacementResources($data, $this->placementResources([$data]));
 
-            if ($placement->status === PlacementStatus::ACTIVE) {
-                $this->quotas->assertAvailable($data['subdivision_id'], $data['start_date'], $data['end_date'], $placement->id);
-            }
+            $planned = [];
+            $this->quotas->reserve($data, $lockedQuotas, $planned, $placement->id);
 
             $placement->update($data);
 
             return $placement->fresh(['application', 'intern.user', 'subdivision.division', 'supervisor.user', 'attendanceLocation']);
-        });
+        }, 3);
     }
 
     public function cancelPlacement(Placement $placement): Placement
@@ -232,12 +302,23 @@ class ApplicationWorkflowService
         });
     }
 
-    /** @param array<string, mixed> $data */
-    private function validatePlacementResources(array $data): void
+    private function placementResources(array $rows): array
     {
-        $subdivision = Subdivision::query()->active()->find($data['subdivision_id']);
-        $supervisor = Supervisor::query()->find($data['supervisor_id']);
-        $location = AttendanceLocation::query()->active()->find($data['attendance_location_id']);
+        return [
+            'subdivisions' => Subdivision::query()->active()->whereHas('division', fn ($query) => $query->active())
+                ->whereKey(array_column($rows, 'subdivision_id'))->get()->keyBy('id'),
+            'supervisors' => Supervisor::query()->whereHas('user', fn ($query) => $query->active())
+                ->whereKey(array_column($rows, 'supervisor_id'))->with('user')->get()->keyBy('id'),
+            'locations' => AttendanceLocation::query()->active()
+                ->whereKey(array_column($rows, 'attendance_location_id'))->get()->keyBy('id'),
+        ];
+    }
+
+    private function validatePlacementResources(array $data, array $resources): void
+    {
+        $subdivision = $resources['subdivisions']->get($data['subdivision_id']);
+        $supervisor = $resources['supervisors']->get($data['supervisor_id']);
+        $location = $resources['locations']->get($data['attendance_location_id']);
 
         if ($subdivision === null || $supervisor === null || $supervisor->subdivision_id !== $subdivision->id) {
             throw ValidationException::withMessages(['supervisor_id' => __('terms.supervisor').' harus aktif dan bertugas di sub-bidang penempatan.']);

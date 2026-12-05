@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Models\Application;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -50,7 +51,7 @@ class SupervisorTerminologyTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $user->id, 'role' => 'supervisor']);
     }
 
-    public function test_dashboard_demo_picker_menu_and_placement_modal_use_the_new_label(): void
+    public function test_dashboard_demo_picker_menu_and_placement_form_use_the_new_label(): void
     {
         $this->app['env'] = 'local';
         config(['app.demo_roles' => true]);
@@ -66,7 +67,10 @@ class SupervisorTerminologyTest extends TestCase
             ->get(route('hr.applications'))
             ->assertOk()
             ->assertSee('href="'.route('hr.master.supervisors.index').'" class="nav-link ">Pembimbing</a>', false)
-            ->assertSee('for="accept-supervisor">Pembimbing</label>', false)
+            ->assertSee('for="bulk-supervisor">Pembimbing</label>', false);
+
+        $this->get(route('hr.applications.show', Application::factory()->create()))
+            ->assertOk()
             ->assertSee('data-supervisor-placeholder="Pilih pembimbing"', false);
     }
 

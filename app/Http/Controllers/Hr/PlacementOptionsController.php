@@ -27,11 +27,11 @@ class PlacementOptionsController extends Controller
 
         $subdivisionIds = $subdivisions->modelKeys();
         $supervisors = Supervisor::query()->whereIn('subdivision_id', $subdivisionIds)
-            ->with('user:id,name')->orderBy('id')->get(['id', 'user_id', 'subdivision_id'])->groupBy('subdivision_id');
+            ->whereHas('user', fn ($query) => $query->active())->with('user:id,name')->orderBy('id')->get(['id', 'user_id', 'subdivision_id'])->groupBy('subdivision_id');
         $locations = AttendanceLocation::query()->active()
             ->where(fn ($query) => $query->whereNull('subdivision_id')->orWhereIn('subdivision_id', $subdivisionIds))
             ->orderBy('name')->get(['id', 'name', 'subdivision_id']);
-        $sharedLocations = $locations->whereNull('subdivision_id')->map(fn (AttendanceLocation $location): array => ['id' => $location->id, 'name' => $location->name]);
+        $sharedLocations = $locations->whereNull('subdivision_id')->toBase()->map(fn (AttendanceLocation $location): array => ['id' => $location->id, 'name' => $location->name]);
 
         $options = $subdivisions->map(function ($subdivision) use ($supervisors, $locations, $sharedLocations): array {
             return [
@@ -39,6 +39,7 @@ class PlacementOptionsController extends Controller
                 'name' => $subdivision->name,
                 'division' => $subdivision->division->name,
                 'remaining' => $subdivision->period_remaining,
+                'quota_windows' => $subdivision->quota_windows,
                 'has_quota' => $subdivision->has_period_quota,
                 'supervisors' => ($supervisors->get($subdivision->id) ?? collect())
                     ->map(fn (Supervisor $supervisor): array => ['id' => $supervisor->id, 'name' => $supervisor->user->name])->values()->all(),

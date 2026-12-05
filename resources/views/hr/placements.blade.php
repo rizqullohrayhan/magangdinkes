@@ -13,9 +13,27 @@
                 @endforeach
             </select>
         </div>
-        <div class="col-md-8">
+        <div class="col-md-4">
             <label for="placement-search">Cari peserta atau kode pengajuan</label>
             <input id="placement-search" class="form-control" type="search">
+        </div>
+        <div class="col-md-4">
+            <label for="placement-application">Kode pengajuan</label>
+            <input id="placement-application" name="application_code" class="form-control" type="search">
+        </div>
+        <div class="col-md-4">
+            <label for="placement-subdivision">Sub-bidang</label>
+            <select id="placement-subdivision" name="subdivision_id" class="form-select">
+                <option value="">Semua sub-bidang</option>
+                @foreach ($subdivisions as $subdivision)<option value="{{ $subdivision->id }}">{{ $subdivision->name }}</option>@endforeach
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label for="placement-supervisor">{{ __('terms.supervisor') }}</label>
+            <select id="placement-supervisor" name="supervisor_id" class="form-select">
+                <option value="">Semua</option>
+                @foreach ($supervisors as $supervisor)<option value="{{ $supervisor->id }}">{{ $supervisor->user?->name }}</option>@endforeach
+            </select>
         </div>
     </div>
 </div>
@@ -33,7 +51,8 @@
 ])
 <div class="card p-3">
     <x-datatable id="placements-table" :columns="$columns" :ajax="route('hr.placements.data')"
-        search-input="#placement-search" status-filter="#placement-status" mode="server" />
+        search-input="#placement-search" status-filter="#placement-status" mode="server"
+        :filter-inputs="['#placement-application', '#placement-subdivision', '#placement-supervisor']" />
 </div>
 <div class="modal fade" id="edit-placement-modal" tabindex="-1" aria-labelledby="edit-placement-title" aria-hidden="true">
     <div class="modal-dialog modal-lg">
@@ -44,6 +63,7 @@
                 <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
+                <p class="text-danger" data-placement-options-error role="alert" hidden>Pilihan penempatan gagal dimuat.</p>
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label for="edit-start">Tanggal mulai</label>
@@ -63,35 +83,28 @@
             </div>
             <div class="modal-footer">
                 <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Batal</button>
-                <button class="btn btn-primary">Simpan perubahan</button>
+                <button type="submit" class="btn btn-primary" disabled>Simpan perubahan</button>
             </div>
         </form>
     </div>
 </div>
 @endsection
 @push('scripts')
-    <script>
-        document.addEventListener('click', event => { 
-            const button = event.target.closest('[data-placement-action="edit"]'); 
+<script>
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-placement-action="edit"]');
+        if (!button) return;
 
-            if (!button) return; 
-
-            const form = document.getElementById('edit-placement-form'); 
-
-            form.action = form.dataset.actionTemplate.replace('__ID__', button.dataset.placementId); 
-
-            form.dataset.defaultSubdivision = button.dataset.subdivision; 
-
-            form.dataset.placementId = button.dataset.placementId; 
-
-            form.dataset.defaultSupervisor = button.dataset.supervisor; 
-
-            form.dataset.defaultLocation = button.dataset.location; 
-
-            form.querySelector('[name=start_date]').value = button.dataset.start; 
-            form.querySelector('[name=end_date]').value = button.dataset.end; 
-            form.querySelector('[name=start_date]').dispatchEvent(new Event('change')); 
-
-            window.bootstrap.Modal.getOrCreateInstance(document.getElementById('edit-placement-modal')).show(); });
-    </script>
+        const form = document.getElementById('edit-placement-form');
+        form.action = form.dataset.actionTemplate.replace('__ID__', button.dataset.placementId);
+        form.dataset.placementId = button.dataset.placementId;
+        form.dataset.defaultSubdivision = button.dataset.subdivision;
+        form.dataset.defaultSupervisor = button.dataset.supervisor;
+        form.dataset.defaultLocation = button.dataset.location;
+        form.elements.start_date.value = button.dataset.start;
+        form.elements.end_date.value = button.dataset.end;
+        form.elements.start_date.dispatchEvent(new Event('change'));
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('edit-placement-modal')).show();
+    });
+</script>
 @endpush

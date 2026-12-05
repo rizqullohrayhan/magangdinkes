@@ -12,6 +12,36 @@
     btn.closest('.cap').querySelector('.capq').textContent = (await r.json()).q; btn.closest('.cap').querySelector('input').value = '';
   }));
 
+  $$('[data-application-members]').forEach(section => {
+    const list = $('[data-member-list]', section);
+    const add = $('[data-add-member]', section);
+    const template = $('[data-member-template]', section);
+    const update = () => {
+      const rows = $$('[data-member-row]', list);
+      add.disabled = rows.length >= Number(section.dataset.max);
+      rows.forEach((row, index) => {
+        $('[data-member-title]', row).textContent = index === 0 ? 'Ketua / Penanggung Jawab' : `Anggota ${index + 1}`;
+        $('[data-remove-member]', row).hidden = index === 0;
+        $$('[name]', row).forEach(field => {
+          field.name = field.name.replace(/^members\[[^\]]+\]/, `members[${index}]`);
+        });
+      });
+    };
+    add.addEventListener('click', () => {
+      list.append(template.content.cloneNode(true));
+      update();
+      $('[data-member-row]:last-child input', list)?.focus();
+    });
+    list.addEventListener('click', event => {
+      const button = event.target.closest('[data-remove-member]');
+      if (button && !button.hidden) {
+        button.closest('[data-member-row]').remove();
+        update();
+      }
+    });
+    update();
+  });
+
   // Public application quota options follow the requested dates. A full subdivision remains selectable by applicants.
   $$('form[data-quota-options]').forEach(form => {
     const start = $('[name=requested_start_date]', form), end = $('[name=requested_end_date]', form), subdivision = $('[name=preferred_subdivision_id]', form);
@@ -37,47 +67,61 @@
     start?.addEventListener('change', refresh); end?.addEventListener('change', refresh);
   });
 
-  // HR acceptance/edit forms keep choices aligned with the subdivision and quota for the selected period.
+  // Placement edits refresh the available resources for the selected dates.
   $$('form[data-placement-options]').forEach(form => {
     const start = $('[name=start_date]', form), end = $('[name=end_date]', form), subdivision = $('[name=subdivision_id]', form);
     const supervisor = $('[name=supervisor_id]', form), location = $('[name=attendance_location_id]', form);
-    const fillRelated = entry => {
+    const submit = $('[type=submit]', form), error = $('[data-placement-options-error]', form);
+    let entries = [];
+    let revision = 0;
+    const fillRelated = (supervisorId, locationId) => {
+      const entry = entries.find(item => String(item.id) === subdivision.value);
       supervisor.replaceChildren(new Option(form.dataset.supervisorPlaceholder, ''));
       location.replaceChildren(new Option('Pilih lokasi presensi', ''));
       entry?.supervisors.forEach(item => supervisor.add(new Option(item.name, item.id)));
       entry?.locations.forEach(item => location.add(new Option(item.name, item.id)));
-      if (form.dataset.defaultSupervisor) supervisor.value = form.dataset.defaultSupervisor;
-      if (form.dataset.defaultLocation) location.value = form.dataset.defaultLocation;
+      supervisor.value = supervisorId ?? '';
+      location.value = locationId ?? '';
     };
     const refresh = async () => {
-      if (!start?.value || !end?.value || end.value <= start.value) return;
+      const current = ++revision;
+      const selected = form.dataset.defaultSubdivision ?? subdivision.value;
+      const supervisorId = form.dataset.defaultSupervisor ?? supervisor.value;
+      const locationId = form.dataset.defaultLocation ?? location.value;
+      submit.disabled = true;
+      error.hidden = true;
+      if (!start.value || !end.value || end.value <= start.value) return;
       const url = new URL(form.dataset.placementOptions, window.location.origin);
-      url.searchParams.set('start_date', start.value); url.searchParams.set('end_date', end.value);
-      if (form.dataset.placementId) url.searchParams.set('placement_id', form.dataset.placementId);
-      const response = await fetch(url, { headers: { Accept: 'application/json' } });
-      if (!response.ok) return;
-      const entries = (await response.json()).subdivisions, wanted = subdivision.value || form.dataset.defaultSubdivision;
-      subdivision.replaceChildren(new Option('Pilih sub-bidang', ''));
-      entries.forEach(entry => {
-        const label = entry.has_quota ? (entry.remaining > 0 ? `sisa ${entry.remaining}` : 'kuota penuh') : 'kuota belum tersedia';
-        const option = new Option(`${entry.division} · ${entry.name} (${label})`, entry.id);
-        option.disabled = !entry.has_quota || entry.remaining < 1;
-        subdivision.add(option);
-      });
-      const selected = entries.find(entry => String(entry.id) === String(wanted) && entry.has_quota && entry.remaining > 0)
-        || entries.find(entry => entry.has_quota && entry.remaining > 0);
-      if (selected) subdivision.value = selected.id;
-      fillRelated(entries.find(entry => String(entry.id) === subdivision.value));
+      url.searchParams.set('start_date', start.value);
+      url.searchParams.set('end_date', end.value);
+      url.searchParams.set('placement_id', form.dataset.placementId);
+      try {
+        const response = await fetch(url, { headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error('Gagal memuat pilihan penempatan');
+        const data = await response.json();
+        if (current !== revision) return;
+        entries = data.subdivisions;
+        subdivision.replaceChildren(new Option('Pilih sub-bidang', ''));
+        entries.forEach(entry => {
+          const label = entry.has_quota ? `sisa ${entry.remaining}` : 'kuota belum tersedia';
+          const option = new Option(`${entry.division} / ${entry.name} (${label})`, entry.id);
+          option.disabled = !entry.has_quota || entry.remaining < 1;
+          subdivision.add(option);
+        });
+        const keep = [...subdivision.options].some(option => option.value === selected && !option.disabled);
+        subdivision.value = keep ? selected : '';
+        fillRelated(supervisorId, locationId);
+        delete form.dataset.defaultSubdivision;
+        delete form.dataset.defaultSupervisor;
+        delete form.dataset.defaultLocation;
+        submit.disabled = false;
+      } catch {
+        if (current === revision) error.hidden = false;
+      }
     };
-    start?.addEventListener('change', refresh); end?.addEventListener('change', refresh);
-    subdivision?.addEventListener('change', async () => {
-      const url = new URL(form.dataset.placementOptions, window.location.origin);
-      url.searchParams.set('start_date', start.value); url.searchParams.set('end_date', end.value);
-      if (form.dataset.placementId) url.searchParams.set('placement_id', form.dataset.placementId);
-      const response = await fetch(url, { headers: { Accept: 'application/json' } });
-      if (response.ok) fillRelated((await response.json()).subdivisions.find(entry => String(entry.id) === subdivision.value));
-    });
-    refresh();
+    start.addEventListener('change', refresh);
+    end.addEventListener('change', refresh);
+    subdivision.addEventListener('change', () => fillRelated(supervisor.value, location.value));
   });
 
   const institution = $('#institution_id'), institutionName = $('#institution_name');

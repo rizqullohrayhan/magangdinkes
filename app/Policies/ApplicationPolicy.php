@@ -21,9 +21,14 @@ class ApplicationPolicy
     {
         return match ($user->role) {
             UserRole::HR_ADMIN, UserRole::EXECUTIVE => true,
-            UserRole::INTERN => $user->intern !== null && $application->intern_id === $user->intern->id,
+            UserRole::INTERN => $user->intern !== null && $application->members()->where('intern_id', $user->intern->id)->exists(),
             default => false,
         };
+    }
+
+    public function viewGroup(User $user, Application $application): bool
+    {
+        return $user->role === UserRole::HR_ADMIN;
     }
 
     public function verify(User $user, Application $application): bool

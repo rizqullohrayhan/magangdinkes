@@ -17,6 +17,7 @@ class SettingController extends Controller
             'checkInTime' => $settings->getString('check_in_time', '08:00'),
             'lateToleranceMinutes' => $settings->getInt('late_tolerance_minutes', 15),
             'photoRetentionDays' => $settings->getInt('photo_retention_days', 365),
+            'applicationMaxMembers' => $settings->getInt('application_max_members', 15),
             'workingDays' => $settings->getString('working_days', '1,2,3,4,5'),
         ]);
     }
@@ -28,6 +29,7 @@ class SettingController extends Controller
             'check_in_time' => ['required', 'date_format:H:i'],
             'late_tolerance_minutes' => ['required', 'integer', 'min:0', 'max:180'],
             'photo_retention_days' => ['required', 'integer', 'min:30', 'max:3650'],
+            'application_max_members' => ['sometimes', 'required', 'integer', 'min:1', 'max:100'],
             'working_days' => ['required', 'string', 'max:20'],
         ]);
 

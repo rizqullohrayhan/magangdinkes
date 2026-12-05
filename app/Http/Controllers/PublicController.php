@@ -13,6 +13,7 @@ use App\Models\Placement;
 use App\Models\Subdivision;
 use App\Services\ApplicationWorkflowService;
 use App\Services\CaptchaService;
+use App\Services\SettingService;
 use App\Services\SubdivisionQuotaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +33,7 @@ class PublicController extends Controller
         ]);
     }
 
-    public function applicationForm(SubdivisionQuotaService $quotas): View
+    public function applicationForm(SubdivisionQuotaService $quotas, SettingService $settings): View
     {
         $start = now()->toDateString();
         $end = now()->addMonths(3)->toDateString();
@@ -40,6 +41,7 @@ class PublicController extends Controller
         return view('public.apply', [
             'institutions' => Institution::query()->orderBy('name')->get(),
             'subdivisions' => $this->groupQuotaOptions($quotas->options($start, $end)),
+            'maxMembers' => $settings->getInt('application_max_members', 15),
             'startDate' => $start,
             'endDate' => $end,
         ]);
@@ -64,6 +66,10 @@ class PublicController extends Controller
         $application = Application::query()
             ->where('tracking_code', $request->validated('tracking_code'))
             ->with('histories')
+            ->withCount([
+                'members as accepted_count' => fn ($query) => $query->where('status', ApplicationStatus::ACCEPTED),
+                'members as rejected_count' => fn ($query) => $query->where('status', ApplicationStatus::REJECTED),
+            ])
             ->first();
 
         if ($application === null) {
@@ -75,13 +81,11 @@ class PublicController extends Controller
                 'tracking_code' => $application->tracking_code,
                 'status' => $application->status->label(),
                 'color' => $application->status->color(),
-                'rejection_reason' => $application->status === ApplicationStatus::REJECTED
-                    ? $application->rejection_reason
-                    : null,
+                'accepted_count' => $application->accepted_count,
+                'rejected_count' => $application->rejected_count,
                 'histories' => $application->histories->sortBy('created_at')->map(fn ($history): array => [
                     'status' => $history->status->label(),
                     'created_at' => $history->created_at,
-                    'note' => $history->note,
                 ])->values(),
             ],
         ]);
@@ -109,7 +113,7 @@ class PublicController extends Controller
         return back()->withInput($request->only('number'))->with('cert', $certificate ? [
             'number' => $certificate->number, 'name' => $certificate->printed_name,
             'field' => $certificate->placement?->subdivision?->division?->name,
-            'period' => $certificate->placement?->start_date?->translatedFormat('j M Y').' – '.$certificate->placement?->end_date?->translatedFormat('j M Y'),
+            'period' => $certificate->placement?->start_date?->translatedFormat('j M Y').' Ã¢â‚¬â€œ '.$certificate->placement?->end_date?->translatedFormat('j M Y'),
             'status' => $certificate->status === CertificateStatus::ISSUED ? 'sah' : 'dicabut',
         ] : ['valid' => false]);
     }
@@ -126,7 +130,7 @@ class PublicController extends Controller
 
         return view('public.verify-result', ['cert' => $c ? ['number' => $c->number, 'name' => $c->printed_name,
             'field' => $c->placement?->subdivision?->division?->name,
-            'period' => $c->placement?->start_date?->translatedFormat('j M Y').' – '.$c->placement?->end_date?->translatedFormat('j M Y'),
+            'period' => $c->placement?->start_date?->translatedFormat('j M Y').' Ã¢â‚¬â€œ '.$c->placement?->end_date?->translatedFormat('j M Y'),
             'status' => $c->status === CertificateStatus::ISSUED ? 'sah' : 'dicabut'] : null]);
     }
 

@@ -21,6 +21,7 @@ class Placement extends Model
 
     protected $fillable = [
         'application_id',
+        'application_member_id',
         'intern_id',
         'subdivision_id',
         'supervisor_id',
@@ -42,6 +43,11 @@ class Placement extends Model
     public function application(): BelongsTo
     {
         return $this->belongsTo(Application::class);
+    }
+
+    public function applicationMember(): BelongsTo
+    {
+        return $this->belongsTo(ApplicationMember::class);
     }
 
     public function intern(): BelongsTo

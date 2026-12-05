@@ -32,33 +32,21 @@ class SubdivisionQuotaService
         string $start,
         string $end,
         ?int $excludePlacementId = null,
-        bool $lock = false,
     ): int {
-        $quota = $this->quotaForPeriod($subdivisionId, $start, $end, $lock);
+        $subdivision = $this->options($start, $end, $excludePlacementId, $subdivisionId)->first();
 
-        if ($quota === null) {
-            return 0;
-        }
-
-        $filled = Placement::query()
-            ->active()
-            ->where('subdivision_id', $subdivisionId)
-            ->whereDate('start_date', '<=', $quota->period_end->toDateString())
-            ->whereDate('end_date', '>=', $quota->period_start->toDateString())
-            ->when($excludePlacementId, fn ($query) => $query->where('id', '!=', $excludePlacementId))
-            ->count();
-
-        return max(0, $quota->quota - $filled);
+        return (int) $subdivision?->period_remaining;
     }
 
     /** @return Collection<int, Subdivision> */
-    public function options(string $start, string $end, ?int $excludePlacementId = null): Collection
+    public function options(string $start, string $end, ?int $excludePlacementId = null, ?int $subdivisionId = null): Collection
     {
         $subdivisions = Subdivision::query()
             ->active()
+            ->when($subdivisionId, fn ($query) => $query->whereKey($subdivisionId))
             ->whereHas('division', fn ($query) => $query->active())
             ->with(['division', 'quotas' => fn ($query) => $query
-                ->whereDate('period_start', '<=', $start)
+                ->whereDate('period_start', '<=', $end)
                 ->whereDate('period_end', '>=', $start)
                 ->orderBy('period_start')])
             ->orderBy('name')
@@ -69,10 +57,12 @@ class SubdivisionQuotaService
 
         if ($quotaIds->isNotEmpty()) {
             $filledByQuota = DB::table('subdivision_quotas as quotas')
-                ->leftJoin('placements', function ($join) use ($excludePlacementId): void {
+                ->leftJoin('placements', function ($join) use ($excludePlacementId, $start, $end): void {
                     $join->on('placements.subdivision_id', '=', 'quotas.subdivision_id')
                         ->where('placements.status', PlacementStatus::ACTIVE->value)
                         ->whereNull('placements.deleted_at')
+                        ->whereDate('placements.start_date', '<=', $end)
+                        ->whereDate('placements.end_date', '>=', $start)
                         ->whereColumn('placements.start_date', '<=', 'quotas.period_end')
                         ->whereColumn('placements.end_date', '>=', 'quotas.period_start');
 
@@ -86,59 +76,103 @@ class SubdivisionQuotaService
                 ->pluck('filled', 'id');
         }
 
-        return $subdivisions->map(function (Subdivision $subdivision) use ($filledByQuota): Subdivision {
-            $quota = $subdivision->quotas->first();
-            $filled = $quota === null ? 0 : (int) $filledByQuota->get($quota->id, 0);
+        return $subdivisions->map(function (Subdivision $subdivision) use ($filledByQuota, $start): Subdivision {
+            $quota = $subdivision->quotas->first(fn (SubdivisionQuota $period) => $period->period_start->toDateString() <= $start);
+            $windows = $subdivision->quotas->map(fn (SubdivisionQuota $period): array => [
+                'start' => $period->period_start->toDateString(),
+                'end' => $period->period_end->toDateString(),
+                'remaining' => max(0, $period->quota - (int) $filledByQuota->get($period->id, 0)),
+            ]);
 
             $subdivision->setAttribute('period_quota', $quota?->quota ?? 0);
-            $subdivision->setAttribute('period_filled', $filled);
-            $subdivision->setAttribute('period_remaining', max(0, ($quota?->quota ?? 0) - $filled));
+            $subdivision->setAttribute('period_filled', $quota ? (int) $filledByQuota->get($quota->id, 0) : 0);
+            $subdivision->setAttribute('period_remaining', $quota ? $windows->min('remaining') : 0);
             $subdivision->setAttribute('has_period_quota', $quota !== null);
+            $subdivision->setAttribute('quota_windows', $windows->values()->all());
             $subdivision->setRelation('selectedQuota', $quota);
 
             return $subdivision;
         });
     }
 
-    public function assertAvailable(int $subdivisionId, string $start, string $end, ?int $excludePlacementId = null): SubdivisionQuota
+    public function lockForSubdivisions(array $subdivisionIds): Collection
     {
-        $quota = $this->quotaForPeriod($subdivisionId, $start, $end, lock: true);
+        $ids = SubdivisionQuota::query()->whereIn('subdivision_id', $subdivisionIds)->orderBy('id')->pluck('id');
 
-        if ($quota === null) {
+        return new Collection($ids->map(fn ($id) => SubdivisionQuota::query()->lockForUpdate()->find($id))->filter()->all());
+    }
+
+    /**
+     * Check each quota window touched by the placement. A quota must exist on its start date.
+     *
+     * @param array<int, array{subdivision_id: int, start_date: string, end_date: string}> $planned
+     */
+    public function reserve(array $row, Collection $lockedQuotas, array &$planned, ?int $excludePlacementId = null): void
+    {
+        $start = $row['start_date'];
+        $end = $row['end_date'];
+        $periods = $lockedQuotas->filter(fn (SubdivisionQuota $quota) =>
+            $quota->subdivision_id === (int) $row['subdivision_id']
+            && $quota->period_start->toDateString() <= $end
+            && $quota->period_end->toDateString() >= $start);
+
+        if (! $periods->contains(fn (SubdivisionQuota $quota) => $quota->period_start->toDateString() <= $start)) {
             throw ValidationException::withMessages([
-                'subdivision_id' => 'Kuota sub-bidang tidak mencakup periode penempatan yang dipilih.',
+                'subdivision_id' => 'Kuota sub-bidang tidak mencakup tanggal mulai penempatan (sisa 0).',
             ]);
         }
 
-        $filled = Placement::query()
-            ->active()
-            ->where('subdivision_id', $subdivisionId)
-            ->whereDate('start_date', '<=', $quota->period_end->toDateString())
-            ->whereDate('end_date', '>=', $quota->period_start->toDateString())
-            ->when($excludePlacementId, fn ($query) => $query->where('id', '!=', $excludePlacementId))
-            ->count();
+        foreach ($periods as $quota) {
+            $windowStart = max($start, $quota->period_start->toDateString());
+            $windowEnd = min($end, $quota->period_end->toDateString());
+            // A locking read sees placements committed by the previous holder of the quota lock.
+            $filled = Placement::query()->active()
+                ->where('subdivision_id', $quota->subdivision_id)
+                ->whereDate('start_date', '<=', $windowEnd)
+                ->whereDate('end_date', '>=', $windowStart)
+                ->when($excludePlacementId, fn ($query) => $query->whereKeyNot($excludePlacementId))
+                ->lockForUpdate()->get(['id'])->count();
+            $inForm = count(array_filter($planned, fn (array $other) =>
+                (int) $other['subdivision_id'] === $quota->subdivision_id
+                && $other['start_date'] <= $windowEnd
+                && $other['end_date'] >= $windowStart));
 
-        if ($filled >= $quota->quota) {
-            throw ValidationException::withMessages([
-                'subdivision_id' => 'Kuota sub-bidang tersebut sudah penuh untuk periode ini.',
-            ]);
+            if ($filled + $inForm >= $quota->quota) {
+                throw ValidationException::withMessages([
+                    'subdivision_id' => 'Kuota sub-bidang penuh untuk periode ini (sisa 0).',
+                ]);
+            }
         }
 
-        return $quota;
+        $planned[] = $row;
     }
 
     public function assertQuotaNotBelowUsage(SubdivisionQuota $quota): void
     {
-        $filled = Placement::query()
-            ->active()
+        $placements = Placement::query()->active()
             ->where('subdivision_id', $quota->subdivision_id)
             ->whereDate('start_date', '<=', $quota->period_end->toDateString())
             ->whereDate('end_date', '>=', $quota->period_start->toDateString())
-            ->count();
+            ->lockForUpdate()->get(['start_date', 'end_date']);
+
+        $changes = [];
+        foreach ($placements as $placement) {
+            $start = $placement->start_date->toDateString();
+            $afterEnd = $placement->end_date->copy()->addDay()->toDateString();
+            $changes[$start] = ($changes[$start] ?? 0) + 1;
+            $changes[$afterEnd] = ($changes[$afterEnd] ?? 0) - 1;
+        }
+        ksort($changes);
+        $active = 0;
+        $filled = 0;
+        foreach ($changes as $change) {
+            $active += $change;
+            $filled = max($filled, $active);
+        }
 
         if ($quota->quota < $filled) {
             throw ValidationException::withMessages([
-                'quota' => "Kuota tidak boleh kurang dari {$filled} penempatan aktif yang sudah tercatat.",
+                'quota' => "Kuota tidak boleh kurang dari {$filled} penempatan aktif yang beririsan.",
             ]);
         }
     }

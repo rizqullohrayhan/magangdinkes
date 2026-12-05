@@ -35,6 +35,10 @@ class Application extends Model
         'requested_start_date',
         'requested_end_date',
         'cover_letter_path',
+        'cover_letter_number',
+        'cover_letter_date',
+        'cover_letter_signer_position',
+        'cover_letter_place',
         'tracking_code',
         'status',
         'rejection_reason',
@@ -50,6 +54,7 @@ class Application extends Model
             'requested_end_date' => 'date',
             'status' => ApplicationStatus::class,
             'verified_at' => 'datetime',
+            'cover_letter_date' => 'date',
         ];
     }
 
@@ -76,6 +81,10 @@ class Application extends Model
         });
 
         static::created(function (Application $application): void {
+            $application->members()->create($application->only([
+                'full_name', 'email', 'phone', 'student_number', 'major', 'education_level', 'intern_id', 'rejection_reason',
+            ]) + ['is_leader' => true, 'status' => $application->status ?? ApplicationStatus::SUBMITTED]);
+
             $application->histories()->create([
                 'status' => $application->status ?? ApplicationStatus::SUBMITTED,
                 'rejection_reason' => $application->rejection_reason,
@@ -114,9 +123,32 @@ class Application extends Model
         return $this->hasMany(ApplicationStatusHistory::class);
     }
 
+    public function members(): HasMany
+    {
+        return $this->hasMany(ApplicationMember::class);
+    }
+
+    public function placements(): HasMany
+    {
+        return $this->hasMany(Placement::class);
+    }
+
+    public function scopeSearch(Builder $query, string $search): Builder
+    {
+        $pattern = "%{$search}%";
+
+        return $query->where(fn (Builder $group) => $group
+            ->where('institution_name', 'like', $pattern)
+            ->orWhere('tracking_code', 'like', $pattern)
+            ->orWhereHas('members', fn (Builder $members) => $members
+                ->where('full_name', 'like', $pattern)
+                ->orWhere('student_number', 'like', $pattern)
+                ->orWhere('email', 'like', $pattern)));
+    }
+
     public function placement(): HasOne
     {
-        return $this->hasOne(Placement::class);
+        return $this->hasOne(Placement::class)->oldestOfMany();
     }
 
     public function scopeStatus(Builder $query, ApplicationStatus $status): Builder

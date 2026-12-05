@@ -43,7 +43,7 @@ class BulkDecisionService
             $notFound = [];
         } else {
             $ids = array_values(array_unique(array_map('intval', $data['ids'] ?? [])));
-            $records = (clone $query)->whereIn('id', $ids)->get()->keyBy('id');
+            $records = (clone $query)->whereIn('id', $ids)->orderBy('id')->get()->keyBy('id');
             $truncated = false;
             $notFound = array_values(array_diff($ids, $records->keys()->map(fn ($id) => (int) $id)->all()));
         }
@@ -101,7 +101,7 @@ class BulkDecisionService
             $missing = [];
         } else {
             $ids = array_values(array_unique(array_map('intval', $data['ids'] ?? [])));
-            $records = (clone $query)->whereIn('id', $ids)->get()->keyBy('id');
+            $records = (clone $query)->whereIn('id', $ids)->orderBy('id')->get()->keyBy('id');
             $truncated = false;
             $missing = array_values(array_diff($ids, $records->keys()->map(fn ($id) => (int) $id)->all()));
         }
@@ -110,19 +110,14 @@ class BulkDecisionService
         $useRequested = filter_var($data['use_requested_period'] ?? true, FILTER_VALIDATE_BOOLEAN);
         foreach ($records as $application) {
             try {
-                DB::transaction(function () use ($data, $application, $useRequested): void {
-                    $record = Application::query()->where('status', ApplicationStatus::SUBMITTED)->whereKey($application->id)->lockForUpdate()->firstOrFail();
-                    Gate::authorize('verify', $record);
-                    $start = $useRequested ? $record->requested_start_date->toDateString() : $data['start_date'];
-                    $end = $useRequested ? $record->requested_end_date->toDateString() : $data['end_date'];
-                    $this->applications->accept($record, [
-                        'subdivision_id' => $record->preferred_subdivision_id,
-                        'supervisor_id' => $data['supervisor_id'],
-                        'attendance_location_id' => $data['attendance_location_id'],
-                        'start_date' => $start,
-                        'end_date' => $end,
-                    ]);
-                });
+                Gate::authorize('verify', $application);
+                $this->applications->accept($application, [
+                    'subdivision_id' => $application->preferred_subdivision_id,
+                    'supervisor_id' => $data['supervisor_id'],
+                    'attendance_location_id' => $data['attendance_location_id'],
+                    'start_date' => $useRequested ? $application->requested_start_date->toDateString() : $data['start_date'],
+                    'end_date' => $useRequested ? $application->requested_end_date->toDateString() : $data['end_date'],
+                ]);
                 $success++;
             } catch (Throwable $exception) {
                 $reason = $exception instanceof ValidationException
@@ -155,11 +150,7 @@ class BulkDecisionService
         if ($module === 'applications') {
             $query->when(($filter['status'] ?? '') !== '', fn (Builder $q) => $q->where('status', $filter['status']));
             if ($search !== '') {
-                $query->where(fn (Builder $q) => $q->where('full_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('student_number', 'like', "%{$search}%")
-                    ->orWhere('institution_name', 'like', "%{$search}%")
-                    ->orWhere('tracking_code', 'like', "%{$search}%"));
+                $query->search($search);
             }
 
             return;

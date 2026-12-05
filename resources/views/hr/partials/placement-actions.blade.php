@@ -2,3 +2,5 @@
 @if ($placement->status === \App\Enums\PlacementStatus::ACTIVE)
     <form class="d-inline" method="POST" action="{{ route('hr.placements.cancel', $placement) }}" onsubmit="return confirm('Batalkan penempatan ini?')">@csrf<button class="btn btn-outline-danger btn-sm">Batalkan</button></form>
 @endif
+
+<a class="btn btn-outline-secondary btn-sm" href="{{ route('hr.applications.show', $placement->application_id) }}">Lihat kelompok</a>

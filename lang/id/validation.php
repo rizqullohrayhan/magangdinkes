@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'array' => 'Kolom :attribute harus berupa daftar data.',
+    'list' => 'Kolom :attribute harus berupa daftar berurutan.',
     'accepted' => ':attribute harus disetujui.',
     'after_or_equal' => ':attribute harus sama atau setelah :date.',
     'boolean' => 'Kolom :attribute harus bernilai ya atau tidak.',

@@ -38,8 +38,8 @@ class BulkAcceptApplicationRequest extends FormRequest
             'supervisor_id' => ['required', 'integer', Rule::exists('supervisors', 'id')->whereNull('deleted_at')],
             'attendance_location_id' => ['required', 'integer', Rule::exists('attendance_locations', 'id')->where('is_active', true)->whereNull('deleted_at')],
             'use_requested_period' => ['required', 'boolean'],
-            'start_date' => [Rule::requiredIf(fn () => ! $this->boolean('use_requested_period')), 'nullable', 'date'],
-            'end_date' => [Rule::requiredIf(fn () => ! $this->boolean('use_requested_period')), 'nullable', 'date', 'after:start_date'],
+            'start_date' => [Rule::requiredIf(fn () => ! $this->boolean('use_requested_period')), 'nullable', 'date_format:Y-m-d'],
+            'end_date' => [Rule::requiredIf(fn () => ! $this->boolean('use_requested_period')), 'nullable', 'date_format:Y-m-d', 'after:start_date'],
         ];
     }
 

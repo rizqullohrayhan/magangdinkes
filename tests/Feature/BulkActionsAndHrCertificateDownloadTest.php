@@ -23,7 +23,7 @@ use App\Models\Subdivision;
 use App\Models\SubdivisionQuota;
 use App\Models\Supervisor;
 use App\Models\User;
-use App\Notifications\ApplicationAcceptedNotification;
+use App\Notifications\ApplicationGroupSummaryNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -229,7 +229,7 @@ class BulkActionsAndHrCertificateDownloadTest extends TestCase
         $this->assertSame(PlacementStatus::ACTIVE, $first->placement->status);
         $this->assertSame(1, Placement::query()->where('subdivision_id', $subdivision->id)->count());
         $this->assertSame('Kuota penuh.', $response->getSession()->get('bulk_skipped')[0]['reason']);
-        Notification::assertSentOnDemand(ApplicationAcceptedNotification::class);
+        Notification::assertSentOnDemand(ApplicationGroupSummaryNotification::class);
         $this->assertDatabaseHas('audit_logs', ['action' => 'application_accepted', 'record_id' => $first->id]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'bulk_applications_accept', 'user_id' => $admin->id]);
     }
