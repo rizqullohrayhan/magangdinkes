@@ -25,6 +25,7 @@ use App\Models\Placement;
 use App\Models\Task;
 use App\Services\AttendanceCaptureToken;
 use App\Services\AttendanceRules;
+use App\Services\FinalReportProductService;
 use App\Services\InternPortalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -259,7 +260,7 @@ class InternPortalController extends Controller
 
         return view('in.tasks', [
             'placement' => $placement,
-            'tasks' => $placement->tasks()->with(['project', 'comments.user'])->orderBy('due_date')->get(),
+            'tasks' => $placement->tasks()->with(['project', 'comments.user', 'links'])->orderBy('due_date')->get(),
             'statuses' => collect(TaskStatus::cases()),
         ]);
     }
@@ -278,15 +279,21 @@ class InternPortalController extends Controller
         return back()->with('status', 'Tugas berhasil diperbarui.')->with('open_task', $task->id);
     }
 
-    public function finalReport(): View
+    public function finalReport(FinalReportProductService $products): View
     {
-        $placement = $this->placement();
+        $activePlacement = $this->placement();
+        $placement = $activePlacement ?? request()->user()->intern?->placements()->completed()->latest('end_date')->first();
         if ($placement === null) {
             return $this->emptyPlacement();
         }
         $reports = $placement->finalReports()->with('reviewer')->orderByDesc('version')->paginate(15);
 
-        return view('in.final-report', ['placement' => $placement, 'reports' => $reports, 'canUpload' => $reports->isEmpty() || $reports->first()->status === FinalReportStatus::REVISION]);
+        return view('in.final-report', [
+            'placement' => $placement, 'reports' => $reports,
+            'canUpload' => $activePlacement !== null && ($reports->isEmpty() || $reports->first()->status === FinalReportStatus::REVISION),
+            'products' => $placement->finalReportProducts()->get(),
+            'canEditProducts' => $activePlacement !== null && $products->canEdit($placement),
+        ]);
     }
 
     public function uploadFinalReport(StoreFinalReportRequest $request): RedirectResponse
@@ -301,7 +308,6 @@ class InternPortalController extends Controller
 
     public function downloadFinalReport(FinalReport $report): StreamedResponse
     {
-        $this->assertCurrentPlacement((int) $report->placement_id);
         Gate::authorize('view', $report);
         abort_unless(Storage::disk('local')->exists($report->file_path), 404);
 

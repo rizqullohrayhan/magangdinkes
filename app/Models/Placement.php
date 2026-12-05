@@ -100,6 +100,11 @@ class Placement extends Model
         return $this->hasMany(ActivityLog::class);
     }
 
+    public function finalReportProducts(): HasMany
+    {
+        return $this->hasMany(FinalReportProduct::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function finalReports(): HasMany
     {
         return $this->hasMany(FinalReport::class);

@@ -150,6 +150,10 @@ class CertificateWorkflowService
     private function assertEligible(Placement $placement): void
     {
         $latest = $placement->finalReports->sortByDesc('version')->first();
+        if (config('final_reports.require_final_products', false) && ! $placement->finalReportProducts()->exists()) {
+            throw ValidationException::withMessages(['certificate' => 'Tambahkan minimal satu hasil produk untuk memenuhi syarat sertifikat.']);
+        }
+
         $summary = $this->attendance->forPlacements(collect([$placement]))->get($placement->id);
         if ($placement->status === PlacementStatus::CANCELLED || $placement->evaluation?->locked_at === null
             || $latest?->status !== FinalReportStatus::APPROVED

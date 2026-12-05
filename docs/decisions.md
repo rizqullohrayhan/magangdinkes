@@ -42,3 +42,10 @@
 - SHA-256 dan dHash 64 bit dihitung dari foto sebelum stempel. Ambang jarak Hamming default 6 dan dapat diatur lewat `ATTENDANCE_PHOTO_DHASH_THRESHOLD`. Perbandingan memakai foto masuk dan pulang dalam 30 hari terakhir pada penempatan yang sama. Foto lama yang masih tersedia dan belum punya hash diperiksa saat dibutuhkan. Foto dengan komposisi atau latar sangat mirip dapat salah terdeteksi. Kamera virtual dan pembuktian keaslian sumber kamera masuk Fase 2.
 - Mode darurat `off` tetap membutuhkan GPS. Nilai foto kosong didukung skema yang sudah ada. Pembimbing tetap dapat melihat koordinat dan membuka OpenStreetMap saat meninjau presensi luar radius.
 - Batas pulang awal 16:00 WIB. Jumat mengikuti batas umum ketika pengaturan Jumat kosong. Setelah melewati batas, peserta memuat ulang halaman agar tombol mengikuti waktu server terbaru. Koreksi Presensi tetap mengikuti proses persetujuan Pembimbing.
+
+## R5 - Tautan tracking dan hasil produk
+
+- Tautan tracking project dan tautan tugas memakai HTTP atau HTTPS. Maksimal 10 tautan per tugas. Peserta yang ditugaskan dan Pembimbing yang memiliki akses tugas dapat menambahkan tautan. Penghapusan hanya oleh pembuat tautan.
+- Maksimal 20 produk aktif per penempatan, terurut menurut penambahan. Produk tetap tersedia saat versi laporan berubah. Persetujuan laporan mengunci semua perubahan produk. Penempatan selesai menyediakan akses baca-saja.
+- Berkas produk bersifat privat dan diunduh oleh peserta pemilik atau Pembimbing yang ditugaskan. Penghapusan lunak menutup akses unduh dan mempertahankan berkas untuk riwayat. Berkas yang diganti dihapus setelah transaksi berhasil.
+- `FINAL_PRODUCT_MAX_FILE_MB` mengatur batas ukuran per berkas (default 20 MB). Batas PHP dan web server harus mendukung ukuran total pengiriman. `REQUIRE_FINAL_PRODUCTS` default `false`. Jika aktif, sertifikat memerlukan minimal satu produk aktif.

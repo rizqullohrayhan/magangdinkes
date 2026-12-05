@@ -23,6 +23,7 @@ class Project extends Model
         'created_by',
         'renstra_item_id',
         'name',
+        'tracking_url',
         'description',
         'start_date',
         'due_date',

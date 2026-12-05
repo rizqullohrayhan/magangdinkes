@@ -98,15 +98,17 @@ class SupervisorPortalService
 
     public function finalReports(User $user)
     {
-        return FinalReport::query()->with(['placement.intern.user'])
-            ->whereIn('placement_id', $this->activePlacements($user)->select('id'))
+        return FinalReport::query()->with(['placement.intern.user', 'placement.finalReportProducts'])
+            ->whereHas('placement', fn (Builder $query) => $query
+                ->where('supervisor_id', $this->supervisor($user)->id)
+                ->whereIn('status', [PlacementStatus::ACTIVE, PlacementStatus::COMPLETED]))
             ->whereRaw('version = (select MAX(latest_reports.version) from final_reports as latest_reports where latest_reports.placement_id = final_reports.placement_id)')
             ->orderByDesc('created_at')->get();
     }
 
     public function taskBoard(User $user)
     {
-        return Task::query()->with(['project', 'assignee.intern.user', 'comments.user'])
+        return Task::query()->with(['project', 'assignee.intern.user', 'comments.user', 'links'])
             ->whereIn('assigned_to', $this->activePlacements($user)->select('id'))
             ->orderBy('due_date')->get();
     }
@@ -256,19 +258,18 @@ class SupervisorPortalService
     public function decideFinalReport(User $user, FinalReport $report, string $decision, ?string $revisionNote): FinalReport
     {
         return DB::transaction(function () use ($user, $report, $decision, $revisionNote): FinalReport {
-            $record = FinalReport::query()->with('placement')->whereKey($report->id)->lockForUpdate()->firstOrFail();
-            $placement = $record->placement;
+            $placement = Placement::query()->lockForUpdate()->findOrFail($report->placement_id);
             abort_unless($placement && $placement->status === PlacementStatus::ACTIVE
                 && (int) $placement->supervisor_id === (int) $this->supervisor($user)->id, 403);
             $latest = $placement->finalReports()->orderByDesc('version')->lockForUpdate()->first();
-            abort_unless($latest?->id === $record->id && $record->status === FinalReportStatus::SUBMITTED, 403);
-            $record->update([
+            abort_unless($latest?->id === $report->id && $latest->status === FinalReportStatus::SUBMITTED, 403);
+            $latest->update([
                 'status' => $decision === 'approve' ? FinalReportStatus::APPROVED : FinalReportStatus::REVISION,
                 'revision_note' => $decision === 'revision' ? $revisionNote : null,
                 'reviewed_by' => $user->id, 'reviewed_at' => now(),
             ]);
 
-            return $record->fresh();
+            return $latest->fresh();
         });
     }
 
@@ -301,18 +302,21 @@ class SupervisorPortalService
 
     public function createProject(User $user, array $data): Project
     {
-        return Project::query()->create([
+        return DB::transaction(fn () => Project::query()->create([
             ...$data, 'subdivision_id' => $this->supervisor($user)->subdivision_id,
             'created_by' => $user->id, 'status' => $data['status'] ?? ProjectStatus::ONGOING,
-        ]);
+        ]));
     }
 
     public function updateProject(User $user, Project $project, array $data): Project
     {
-        $this->assertOwnProject($user, $project);
-        $project->update(collect($data)->only(['name', 'description', 'start_date', 'due_date', 'status', 'renstra_item_id'])->all());
+        return DB::transaction(function () use ($user, $project, $data): Project {
+            $project = Project::query()->lockForUpdate()->findOrFail($project->id);
+            $this->assertOwnProject($user, $project);
+            $project->update(collect($data)->only(['name', 'description', 'start_date', 'due_date', 'status', 'renstra_item_id', 'tracking_url'])->all());
 
-        return $project->fresh();
+            return $project;
+        });
     }
 
     public function deleteProject(User $user, Project $project): void

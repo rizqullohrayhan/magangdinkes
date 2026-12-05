@@ -41,10 +41,13 @@
                                         @if($overdue)<span class="badge text-bg-danger">Terlambat</span>@endif
                                         <span class="progress mt-2" role="progressbar" aria-label="Progres {{ $task->title }}" aria-valuenow="{{ $task->progress }}" aria-valuemin="0" aria-valuemax="100" style="height:6px"><span class="progress-bar" style="width:{{ $task->progress }}%"></span></span>
                                         <span class="small">Progres {{ $task->progress }}%</span>
+                                    <span class="d-block small text-muted">{{ $task->links->count() }} tautan</span>
                                     </button>
                                 </h4>
                                 <div class="collapse {{ $taskOpen ? 'show' : '' }}" id="{{ $taskPanelId }}" data-task-card-collapse>
                                     <p class="mt-3">{{ $task->description }}</p>
+                                @include('partials.project-tracking', ['project' => $task->project])
+                                @include('partials.task-links', ['task' => $task, 'routePrefix' => 'in', 'taskOpen' => $taskOpen])
                                     @if($task->status !== \App\Enums\TaskStatus::DONE)
                                         <form method="POST" action="{{ route('in.tasks.update', $task) }}">
                                             @csrf

@@ -655,6 +655,14 @@ class DemoSeeder extends Seeder
             ]
         );
 
+        if (! $projectSdm->tracking_url) {
+            $projectSdm->update(['tracking_url' => 'https://example.test/simagang/tracking']);
+        }
+        $task1->links()->firstOrCreate(
+            ['url' => 'https://example.test/simagang/referensi', 'added_by' => $hendraUser->id],
+            ['label' => 'Referensi tugas demo'],
+        );
+
         $task2 = Task::query()->updateOrCreate(
             [
                 'project_id' => $projectSdm->id,
@@ -862,6 +870,11 @@ class DemoSeeder extends Seeder
                 ]
             );
         }
+
+        $rayhanPlacement->finalReportProducts()->firstOrCreate(
+            ['title' => 'Contoh hasil produk'],
+            ['type' => 'link', 'url' => 'https://example.test/simagang/hasil-produk', 'sort_order' => 1],
+        );
 
         $currentYear = (int) now()->year;
         $anisaCertificate = Certificate::query()->firstOrCreate(

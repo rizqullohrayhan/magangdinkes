@@ -4,6 +4,7 @@ namespace App\Http\Requests\Supervisor;
 
 use App\Enums\ProjectStatus;
 use App\Models\Project;
+use App\Rules\HttpLink;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,6 +22,7 @@ class ProjectRequest extends FormRequest
         $currentRenstraItemId = $project instanceof Project ? $project->renstra_item_id : null;
 
         return [
+            'tracking_url' => ['nullable', 'string', 'max:2048', new HttpLink],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:10000'],
             'start_date' => ['nullable', 'date'],

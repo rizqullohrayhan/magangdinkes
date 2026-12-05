@@ -7,6 +7,7 @@ use App\DataTables\SupervisorCorrectionDataTable;
 use App\DataTables\SupervisorLeaveDataTable;
 use App\DataTables\SupervisorOutsideRadiusDataTable;
 use App\Enums\Priority;
+use App\Enums\PlacementStatus;
 use App\Enums\ProjectStatus;
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
@@ -160,7 +161,7 @@ class SupervisorPortalController extends Controller
     public function finalReportFile(FinalReport $report): StreamedResponse
     {
         Gate::authorize('review', $report);
-        abort_unless($this->portal->activePlacements(request()->user())->whereKey($report->placement_id)->exists(), 403);
+        abort_unless(in_array($report->placement?->status, [PlacementStatus::ACTIVE, PlacementStatus::COMPLETED], true), 403);
         abort_unless(Storage::disk('local')->exists($report->file_path), 404);
 
         return Storage::disk('local')->download($report->file_path, "laporan-v{$report->version}.pdf");

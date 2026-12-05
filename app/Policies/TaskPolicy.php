@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\UserRole;
 use App\Models\Task;
+use App\Models\TaskLink;
 use App\Models\User;
 
 class TaskPolicy
@@ -37,6 +38,16 @@ class TaskPolicy
             UserRole::INTERN => $user->intern !== null && $task->assignee?->intern_id === $user->intern->id,
             default => false,
         };
+    }
+
+    public function addLink(User $user, Task $task): bool
+    {
+        return in_array($user->role, [UserRole::INTERN, UserRole::SUPERVISOR], true) && $this->view($user, $task);
+    }
+
+    public function removeLink(User $user, Task $task, TaskLink $link): bool
+    {
+        return $link->task_id === $task->id && $link->added_by === $user->id && $this->addLink($user, $task);
     }
 
     public function delete(User $user, Task $task): bool

@@ -62,6 +62,11 @@ class Task extends Model
         return $this->belongsTo(Placement::class, 'assigned_to');
     }
 
+    public function links(): HasMany
+    {
+        return $this->hasMany(TaskLink::class)->orderBy('id');
+    }
+
     public function comments(): HasMany
     {
         return $this->hasMany(TaskComment::class);
