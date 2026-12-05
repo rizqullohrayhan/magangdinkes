@@ -12,6 +12,12 @@
         <x-stat-card :icon="$s[0]" :label="$s[1]" :value="$s[2]" :sub="$s[3]" :tone="$s[4]" />
     @endforeach
 </div>
+@foreach ($acceptanceLetters as $letter)
+    <div class="card p-3 mt-3">
+        <div>{{ $letter->application->tracking_code }}</div>
+        <div><a class="btn btn-outline-primary mt-2" href="{{ route('in.acceptance-letters.final', $letter) }}">Unduh surat penerimaan</a></div>
+    </div>
+@endforeach
 @if ($role === 'intern' && $internSummary)
     @if (!$internSummary['placement'])
         <div class="alert alert-info mt-3">

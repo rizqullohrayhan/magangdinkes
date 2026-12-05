@@ -1,17 +1,20 @@
 <?php
 
+use App\Http\Controllers\AcceptanceLetterDownloadController;
 use App\Http\Controllers\Auth\DemoImpersonationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\BulkActionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Executive\CertificateController as ExecutiveCertificateController;
+use App\Http\Controllers\Hr\AcceptanceLetterController;
 use App\Http\Controllers\Hr\ApplicationController;
 use App\Http\Controllers\Hr\AttendanceReportController;
 use App\Http\Controllers\Hr\AuditLogController;
 use App\Http\Controllers\Hr\CertificateController as HrCertificateController;
 use App\Http\Controllers\Hr\EvaluationController;
 use App\Http\Controllers\Hr\GeocodeController;
+use App\Http\Controllers\Hr\LetterTemplateController;
 use App\Http\Controllers\Hr\MasterDataController;
 use App\Http\Controllers\Hr\PlacementController;
 use App\Http\Controllers\Hr\PlacementOptionsController;
@@ -35,6 +38,8 @@ Route::post('/atur-ulang-password', [PasswordResetController::class, 'resetPassw
 
 Route::get('/ajukan-magang', [PublicController::class, 'applicationForm'])->name('apply');
 Route::post('/ajukan-magang', [PublicController::class, 'apply'])->middleware('throttle:public-forms')->name('apply.submit');
+Route::get('/surat-penerimaan/{letter}/unduh', [AcceptanceLetterDownloadController::class, 'publicFinal'])
+    ->middleware(['signed', 'throttle:public-forms'])->name('acceptance-letters.public-download');
 Route::get('/cek-status', [PublicController::class, 'statusForm'])->name('status');
 Route::post('/cek-status', [PublicController::class, 'status'])->middleware('throttle:public-forms')->name('status.submit');
 Route::get('/verifikasi-sertifikat/{verification_code}', [PublicController::class, 'verifyCertificateCode'])->middleware('throttle:certificate-verification')->name('certificate.verify.code');
@@ -75,6 +80,17 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::get('/pengajuan-sertifikat', [HrCertificateController::class, 'index'])->name('certificate-requests');
     Route::post('/pengajuan-sertifikat/{placement}', [HrCertificateController::class, 'request'])->name('certificates.request');
     Route::post('/sertifikat/{certificate}/cabut', [HrCertificateController::class, 'revoke'])->name('certificates.revoke');
+    Route::get('/surat-penerimaan', [AcceptanceLetterController::class, 'index'])->name('acceptance-letters.index');
+    Route::get('/surat-penerimaan/data', [AcceptanceLetterController::class, 'data'])->name('acceptance-letters.data');
+    Route::post('/surat-penerimaan/pengajuan/{application}/draft', [AcceptanceLetterController::class, 'generate'])->name('acceptance-letters.generate');
+    Route::get('/surat-penerimaan/{letter}/draft', [AcceptanceLetterDownloadController::class, 'draft'])->name('acceptance-letters.draft');
+    Route::get('/surat-penerimaan/{letter}/final', [AcceptanceLetterDownloadController::class, 'final'])->name('acceptance-letters.final');
+    Route::get('/surat-penerimaan/{letter}/unggah', [AcceptanceLetterController::class, 'issueForm'])->name('acceptance-letters.issue-form');
+    Route::post('/surat-penerimaan/{letter}/unggah', [AcceptanceLetterController::class, 'issue'])->name('acceptance-letters.issue');
+    Route::get('/template-surat', [LetterTemplateController::class, 'index'])->name('letter-templates.index');
+    Route::post('/template-surat', [LetterTemplateController::class, 'store'])->name('letter-templates.store');
+    Route::delete('/template-surat/aktif', [LetterTemplateController::class, 'restore'])->name('letter-templates.restore');
+    Route::put('/pengaturan/surat', [SettingController::class, 'updateLetters'])->name('settings.letters');
     Route::get('/pengaturan', [SettingController::class, 'index'])->name('settings');
     Route::put('/pengaturan', [SettingController::class, 'update'])->name('settings.update');
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-logs');
@@ -135,6 +151,7 @@ Route::prefix('pembimbing')->name('sv.')->middleware(['auth', 'role:supervisor']
 
 Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
+    Route::get('/surat-penerimaan/{letter}/unduh', [AcceptanceLetterDownloadController::class, 'final'])->name('acceptance-letters.final');
     Route::get('/presensi', [InternPortalController::class, 'attendance'])->name('attendance');
     Route::get('/presensi/data', [InternPortalController::class, 'attendanceData'])->name('attendance.data');
     Route::post('/presensi/masuk', [InternPortalController::class, 'checkIn'])->name('attendance.check-in');

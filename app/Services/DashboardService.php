@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Enums\ApplicationStatus;
 use App\Enums\ApprovalStatus;
 use App\Enums\AttendanceStatus;
+use App\Enums\LetterStatus;
 use App\Enums\TaskStatus;
 use App\Enums\UserRole;
+use App\Models\AcceptanceLetter;
 use App\Models\ActivityLog;
 use App\Models\Application;
 use App\Models\Attendance;
@@ -47,6 +50,12 @@ class DashboardService
                 ? $this->divisionQuotas()
                 : [],
             'internSummary' => $internSummary,
+            'acceptanceLetters' => $role === UserRole::INTERN && $user->intern
+                ? AcceptanceLetter::query()->where('status', LetterStatus::ISSUED)
+                    ->whereHas('application.members', fn ($member) => $member->where('intern_id', $user->intern->id)
+                        ->where('status', ApplicationStatus::ACCEPTED))
+                    ->with('application:id,tracking_code')->latest('issued_at')->get()
+                : collect(),
         ];
     }
 

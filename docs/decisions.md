@@ -16,3 +16,12 @@
 - Kapasitas dihitung pada irisan tanggal yang inklusif dengan penempatan aktif dan baris lain yang diterima. Harus ada kuota yang berlaku saat penempatan dimulai. Setiap jendela kuota yang tersentuh ikut diperiksa. Kunci baris kuota diambil sesuai urutan ID.
 - Status pengajuan diterima bila minimal satu anggota diterima. Hasil publik menampilkan status, jumlah keputusan, dan riwayat tanpa catatan bebas. Ketua menerima ringkasan melalui email dan setiap peserta yang diterima mendapat tautan pengaturan kata sandi.
 - Demo lokal tersedia dengan kode pelacakan `INT-20261125-SUBM02`. Pengujian konkurensi memakai skema MySQL terisolasi yang sudah dimigrasi melalui `SIMAGANG_RACE_DATABASE`. Suite standar tetap dapat dijalankan dengan SQLite. Rollback skema ditolak saat sudah ada pengajuan dengan lebih dari satu anggota.
+
+## R2 - Surat penerimaan
+
+- Template Word resmi menjadi bawaan dan disimpan tanpa perubahan. PHPWord mengisi data pengajuan dan menggandakan baris tabel. Nomor urut selalu berupa titik-titik. Jenjang diploma menggunakan label enum jika jenjang D1 sampai D4 tidak tercantum di isian program studi.
+- Job antrean mulai setelah transaksi verifikasi berhasil. Jika pengaturan kontak atau penanda tangan belum lengkap, SDMK dapat melengkapinya dan membuat draft dari daftar surat. Metadata pengantar lama yang belum tersedia dibiarkan kosong di Word. Penempatan yang telah dibatalkan dikeluarkan saat draft dibuat ulang.
+- Template unggahan disimpan sebagai versi privat. Mengaktifkan kembali bawaan mempertahankan riwayat unggahan. Placeholder tambahan yang tidak dikenal diberi peringatan dan tetap berada di draft.
+- Penempatan yang berubah menandai surat untuk ditinjau. Draft baru mengganti salinan sistem. PDF terbit diperbarui melalui unggah PDF dan alasan oleh SDMK. Nomor dan tanggal final mengikuti isian SDMK, sedangkan pemeriksaan tanda tangan dilakukan di luar SIMAGANG.
+- Setelah cek status dengan CAPTCHA berhasil, tautan PDF berlaku sepuluh menit. Peserta yang diterima dapat mengunduh PDF dari dasbor dengan akun sendiri.
+- Pada lingkungan lokal, demo pengajuan `INT-20261101-DEMO01` memiliki draft dan pengaturan contoh. Pengujian migrasi menggunakan basis data terisolasi.

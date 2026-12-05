@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ApplicationStatus;
 use App\Enums\PlacementStatus;
 use App\Enums\UserRole;
+use App\Jobs\GenerateAcceptanceLetter;
 use App\Models\Application;
 use App\Models\ApplicationMember;
 use App\Models\AttendanceLocation;
@@ -255,6 +256,9 @@ class ApplicationWorkflowService
 
             Notification::route('mail', $application->email)
                 ->notify(new ApplicationGroupSummaryNotification($application->tracking_code, $summary));
+            if ($status === ApplicationStatus::ACCEPTED) {
+                GenerateAcceptanceLetter::dispatch($application->id, auth()->id())->afterCommit();
+            }
         }, 3);
     }
 
@@ -279,6 +283,7 @@ class ApplicationWorkflowService
     public function updatePlacement(Placement $placement, array $data): Placement
     {
         return DB::transaction(function () use ($placement, $data): Placement {
+            $application = Application::query()->lockForUpdate()->findOrFail($placement->application_id);
             $lockedQuotas = $this->quotas->lockForSubdivisions([$data['subdivision_id']]);
             $placement = Placement::query()->lockForUpdate()->findOrFail($placement->id);
             $this->validatePlacementResources($data, $this->placementResources([$data]));
@@ -287,6 +292,9 @@ class ApplicationWorkflowService
             $this->quotas->reserve($data, $lockedQuotas, $planned, $placement->id);
 
             $placement->update($data);
+            if ($placement->wasChanged(['subdivision_id', 'supervisor_id', 'start_date', 'end_date'])) {
+                $this->flagLetterStale($application);
+            }
 
             return $placement->fresh(['application', 'intern.user', 'subdivision.division', 'supervisor.user', 'attendanceLocation']);
         }, 3);
@@ -295,11 +303,25 @@ class ApplicationWorkflowService
     public function cancelPlacement(Placement $placement): Placement
     {
         return DB::transaction(function () use ($placement): Placement {
+            $application = Application::query()->lockForUpdate()->findOrFail($placement->application_id);
             $placement = Placement::query()->lockForUpdate()->findOrFail($placement->id);
             $placement->update(['status' => PlacementStatus::CANCELLED]);
+            if ($placement->wasChanged('status')) {
+                $this->flagLetterStale($application);
+            }
 
             return $placement;
         });
+    }
+
+    private function flagLetterStale(Application $application): void
+    {
+        $letter = $application->acceptanceLetter()->first();
+        if ($letter && ! $letter->is_draft_stale) {
+            $letter->update(['is_draft_stale' => true]);
+            $this->auditLogger->log('acceptance_letter_stale', 'acceptance_letters', $letter->id,
+                ['is_draft_stale' => false], ['is_draft_stale' => true]);
+        }
     }
 
     private function placementResources(array $rows): array

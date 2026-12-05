@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Hr;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Hr\UpdateLetterSettingsRequest;
+use App\Services\AcceptanceLetterService;
 use App\Services\SettingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,8 +20,17 @@ class SettingController extends Controller
             'lateToleranceMinutes' => $settings->getInt('late_tolerance_minutes', 15),
             'photoRetentionDays' => $settings->getInt('photo_retention_days', 365),
             'applicationMaxMembers' => $settings->getInt('application_max_members', 15),
+            'letterFields' => AcceptanceLetterService::CONTACT_FIELDS,
+            'letterValues' => $settings->all(),
             'workingDays' => $settings->getString('working_days', '1,2,3,4,5'),
         ]);
+    }
+
+    public function updateLetters(UpdateLetterSettingsRequest $request, SettingService $settings): RedirectResponse
+    {
+        $settings->setMany($request->validated());
+
+        return back()->with('status', 'Pengaturan surat penerimaan berhasil disimpan.');
     }
 
     public function update(Request $request, SettingService $settings): RedirectResponse

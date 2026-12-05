@@ -146,6 +146,11 @@ class Application extends Model
                 ->orWhere('email', 'like', $pattern)));
     }
 
+    public function acceptanceLetter(): HasOne
+    {
+        return $this->hasOne(AcceptanceLetter::class);
+    }
+
     public function placement(): HasOne
     {
         return $this->hasOne(Placement::class)->oldestOfMany();

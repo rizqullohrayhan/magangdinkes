@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ApplicationStatus;
 use App\Enums\CertificateStatus;
+use App\Enums\LetterStatus;
 use App\Http\Requests\Public\LookupApplicationRequest;
 use App\Http\Requests\Public\StoreApplicationRequest;
 use App\Models\Application;
@@ -18,6 +19,7 @@ use App\Services\SubdivisionQuotaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 
 class PublicController extends Controller
@@ -65,7 +67,7 @@ class PublicController extends Controller
     {
         $application = Application::query()
             ->where('tracking_code', $request->validated('tracking_code'))
-            ->with('histories')
+            ->with(['histories', 'acceptanceLetter' => fn ($letter) => $letter->where('status', LetterStatus::ISSUED)])
             ->withCount([
                 'members as accepted_count' => fn ($query) => $query->where('status', ApplicationStatus::ACCEPTED),
                 'members as rejected_count' => fn ($query) => $query->where('status', ApplicationStatus::REJECTED),
@@ -83,6 +85,9 @@ class PublicController extends Controller
                 'color' => $application->status->color(),
                 'accepted_count' => $application->accepted_count,
                 'rejected_count' => $application->rejected_count,
+                'letter_url' => $application->acceptanceLetter
+                    ? URL::temporarySignedRoute('acceptance-letters.public-download', now()->addMinutes(10), ['letter' => $application->acceptanceLetter->id])
+                    : null,
                 'histories' => $application->histories->sortBy('created_at')->map(fn ($history): array => [
                     'status' => $history->status->label(),
                     'created_at' => $history->created_at,
@@ -113,7 +118,7 @@ class PublicController extends Controller
         return back()->withInput($request->only('number'))->with('cert', $certificate ? [
             'number' => $certificate->number, 'name' => $certificate->printed_name,
             'field' => $certificate->placement?->subdivision?->division?->name,
-            'period' => $certificate->placement?->start_date?->translatedFormat('j M Y').' Ã¢â‚¬â€œ '.$certificate->placement?->end_date?->translatedFormat('j M Y'),
+            'period' => $certificate->placement?->start_date?->translatedFormat('j M Y').' ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“ '.$certificate->placement?->end_date?->translatedFormat('j M Y'),
             'status' => $certificate->status === CertificateStatus::ISSUED ? 'sah' : 'dicabut',
         ] : ['valid' => false]);
     }
@@ -130,7 +135,7 @@ class PublicController extends Controller
 
         return view('public.verify-result', ['cert' => $c ? ['number' => $c->number, 'name' => $c->printed_name,
             'field' => $c->placement?->subdivision?->division?->name,
-            'period' => $c->placement?->start_date?->translatedFormat('j M Y').' Ã¢â‚¬â€œ '.$c->placement?->end_date?->translatedFormat('j M Y'),
+            'period' => $c->placement?->start_date?->translatedFormat('j M Y').' ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“ '.$c->placement?->end_date?->translatedFormat('j M Y'),
             'status' => $c->status === CertificateStatus::ISSUED ? 'sah' : 'dicabut'] : null]);
     }
 

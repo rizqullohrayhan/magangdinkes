@@ -38,7 +38,9 @@ use App\Models\Supervisor;
 use App\Models\Task;
 use App\Models\TaskComment;
 use App\Models\User;
+use App\Services\AcceptanceLetterService;
 use App\Services\CertificatePdfService;
+use App\Services\SettingService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -896,6 +898,21 @@ class DemoSeeder extends Seeder
                 'requested_at' => now()->subDay(),
             ]
         );
+
+        $settings = app(SettingService::class);
+        $letterDemo = [
+            'letter_signer_name' => 'dr. Nirmala Putri (Demo)',
+            'letter_signer_rank' => 'Penata Tingkat I (Demo)',
+            'letter_signer_nip' => '000000000000000000',
+            'letter_contact_name' => 'SDMK SIMAGANG (Demo)',
+            'letter_contact_phone' => '031-0000000',
+        ];
+        foreach ($letterDemo as $key => $value) {
+            if (blank($settings->getString($key))) {
+                $settings->set($key, $value);
+            }
+        }
+        app(AcceptanceLetterService::class)->generate($rayhanPlacement->application_id, $hrAdmin->id);
 
         // 11. Contoh AuditLog
         AuditLog::query()->firstOrCreate(

@@ -5,7 +5,8 @@ return ['hr_admin' => [
     ['Beranda', 'hr.dashboard'],
     ['Pengajuan', [
         ['Verifikasi Pengajuan', 'hr.applications'],
-        ['Penempatan', 'hr.placements']
+        ['Penempatan', 'hr.placements'],
+        ['Surat Penerimaan', 'hr.acceptance-letters.index']
     ]],
     ['Master Data', [
         ['Bidang', 'hr.master.divisions.index'],
@@ -23,6 +24,7 @@ return ['hr_admin' => [
     ]],
     ['Pengaturan', [
         ['Pengaturan Umum', 'hr.settings'],
+        ['Template Surat', 'hr.letter-templates.index'],
         ['Audit Log', 'hr.audit-logs'],
         ['Penilaian Terkunci', 'hr.evaluations']
     ]]
