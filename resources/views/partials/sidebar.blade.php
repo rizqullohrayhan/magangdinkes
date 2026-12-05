@@ -9,7 +9,7 @@
                 <button class="grp btn btn-link text-start" type="button" aria-expanded="{{ $open ? 'true' : 'false' }}"><span class="l">▣<span class="txt">{{ $item[0] }}</span></span><span class="chev">⌄</span></button>
                 <div class="sub collapse {{ $open ? 'show' : '' }}">
                     @foreach ($item[1] as $c)
-                        <a href="{{ route($c[1]) }}" class="nav-link {{ request()->routeIs($c[1]) ? 'active' : '' }}">{{ $c[0] }}</a>
+                        <a href="{{ route($c[1]) }}" class="nav-link {{ request()->routeIs($c[1]) ? 'active' : '' }}">{{ __($c[0]) }}</a>
                     @endforeach
                 </div>
             @endif

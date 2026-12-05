@@ -36,7 +36,7 @@
             <div class="modal-header"><h2 class="modal-title fs-5" id="application-bulk-accept-title">Terima &amp; Tempatkan pengajuan terpilih</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
             <div class="modal-body">
                 <p>Setiap pemohon memakai sub-bidang pilihannya. Kuota penuh akan dilewati dan dilaporkan.</p>
-                <label class="form-label" for="bulk-supervisor">Pembina</label><select class="form-select" id="bulk-supervisor" name="supervisor_id" required>@foreach($bulkSupervisors as $supervisor)<option value="{{ $supervisor->id }}">{{ $supervisor->user->name }} ({{ $supervisor->subdivision?->name ?? '—' }})</option>@endforeach</select>
+                <label class="form-label" for="bulk-supervisor">{{ __('terms.supervisor') }}</label><select class="form-select" id="bulk-supervisor" name="supervisor_id" required>@foreach($bulkSupervisors as $supervisor)<option value="{{ $supervisor->id }}">{{ $supervisor->user->name }} ({{ $supervisor->subdivision?->name ?? '—' }})</option>@endforeach</select>
                 <label class="form-label mt-3" for="bulk-location">Lokasi presensi</label><select class="form-select" id="bulk-location" name="attendance_location_id" required>@foreach($bulkLocations as $location)<option value="{{ $location->id }}">{{ $location->name }}@if($location->subdivision) ({{ $location->subdivision->name }})@endif</option>@endforeach</select>
                 <input type="hidden" name="use_requested_period" value="1">
                 <div class="form-check mt-3"><input class="form-check-input" type="checkbox" value="0" id="bulk-custom-period" data-toggle-bulk-period><label class="form-check-label" for="bulk-custom-period">Gunakan satu periode untuk semua pengajuan</label></div>
@@ -49,14 +49,14 @@
 
 <div class="modal fade" id="accept-application-modal" tabindex="-1" aria-labelledby="accept-application-title" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
-        <form class="modal-content" id="accept-application-form" method="POST" data-placement-options="{{ route('hr.placement-options') }}" data-action-template="{{ url('/sdmk/pengajuan/__ID__/terima') }}">
+        <form class="modal-content" id="accept-application-form" method="POST" data-supervisor-placeholder="{{ 'Pilih '.__('terms.supervisor_lower') }}" data-placement-options="{{ route('hr.placement-options') }}" data-action-template="{{ url('/sdmk/pengajuan/__ID__/terima') }}">
             @csrf
             <div class="modal-header"><h2 class="modal-title fs-5" id="accept-application-title">Terima dan atur penempatan</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
             <div class="modal-body">
                 <p>Pemohon dapat ditempatkan di sub-bidang lain jika pilihan awal penuh.</p>
                 <div class="row g-3"><div class="col-md-6"><label class="form-label" for="accept-start">Tanggal mulai</label><input class="form-control" id="accept-start" name="start_date" type="date" required></div><div class="col-md-6"><label class="form-label" for="accept-end">Tanggal selesai</label><input class="form-control" id="accept-end" name="end_date" type="date" required></div></div>
                 <label class="form-label mt-3" for="accept-subdivision">Sub-bidang penempatan</label><select class="form-select" id="accept-subdivision" name="subdivision_id" required></select>
-                <label class="form-label mt-3" for="accept-supervisor">Pembina</label><select class="form-select" id="accept-supervisor" name="supervisor_id" required></select>
+                <label class="form-label mt-3" for="accept-supervisor">{{ __('terms.supervisor') }}</label><select class="form-select" id="accept-supervisor" name="supervisor_id" required></select>
                 <label class="form-label mt-3" for="accept-location">Lokasi presensi</label><select class="form-select" id="accept-location" name="attendance_location_id" required></select>
             </div>
             <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary">Terima dan buat penempatan</button></div>

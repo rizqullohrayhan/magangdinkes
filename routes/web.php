@@ -21,6 +21,7 @@ use App\Http\Controllers\Intern\InternPortalController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\Supervisor\SupervisorPortalController;
 use App\Support\Captcha;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicController::class, 'landing'])->name('landing');
@@ -82,7 +83,14 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::post('/penilaian/{evaluation}/buka-kunci', [EvaluationController::class, 'unlock'])->name('evaluations.unlock');
 });
 
-Route::prefix('pembina')->name('sv.')->middleware(['auth', 'role:supervisor'])->group(function (): void {
+Route::get('/pembina/{any?}', function (Request $request) {
+    $suffix = substr($request->getPathInfo(), strlen('/pembina'));
+    $query = $request->server('QUERY_STRING');
+
+    return redirect('/pembimbing'.$suffix.($query ? '?'.$query : ''), 301);
+})->where('any', '.*');
+
+Route::prefix('pembimbing')->name('sv.')->middleware(['auth', 'role:supervisor'])->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/peserta', [SupervisorPortalController::class, 'interns'])->name('interns');
     Route::get('/persetujuan/presensi-luar-radius', [SupervisorPortalController::class, 'outsideRadius'])->name('approvals.outside-radius');

@@ -2,14 +2,14 @@
 @section('title', 'Beranda')
 @section('content')
     @php
-        $features = [['📍', 'Presensi Berbasis Lokasi', 'Foto, lokasi, dan waktu server dengan radius per lokasi.', 'primary'], ['📝', 'Log Aktivitas Harian', 'Catat kegiatan dan pembina memvalidasinya.', 'success'], ['📌', 'Project & Tugas', 'Papan kanban bersama pembina.', 'info'], ['📄', 'Laporan Akhir', 'Unggah, riwayat versi, catatan revisi.', 'warning'], ['⭐', 'Penilaian Berbobot', 'Komponen nilai transparan, bisa dikunci.', 'primary'], ['🎓', 'Sertifikat dengan QR', 'PDF resmi dengan QR verifikasi publik.', 'success']];
+        $features = [['📍', 'Presensi Berbasis Lokasi', 'Foto, lokasi, dan waktu server dengan radius per lokasi.', 'primary'], ['📝', 'Log Aktivitas Harian', 'Catat kegiatan dan '.__('terms.supervisor_lower').' memvalidasinya.', 'success'], ['📌', 'Project & Tugas', 'Papan kanban bersama '.__('terms.supervisor_lower').'.', 'info'], ['📄', 'Laporan Akhir', 'Unggah, riwayat versi, catatan revisi.', 'warning'], ['⭐', 'Penilaian Berbobot', 'Komponen nilai transparan, bisa dikunci.', 'primary'], ['🎓', 'Sertifikat dengan QR', 'PDF resmi dengan QR verifikasi publik.', 'success']];
         $steps = [
             ['Pengajuan',       'Isi form dan unggah surat pengantar.'],
             ['Verifikasi SDMK', 'SDMK memeriksa berkas dan ketersediaan kuota.'],
-            ['Penempatan',      'Ditempatkan di sub-bidang dengan pembina dan lokasi presensi.'],
+            ['Penempatan',      'Ditempatkan di sub-bidang dengan '.__('terms.supervisor_lower').' dan lokasi presensi.'],
             ['Magang Berjalan', 'Presensi, log aktivitas, dan pengerjaan tugas harian.'],
-            ['Laporan Akhir',   'Unggah laporan; revisi bila diminta pembina.'],
-            ['Penilaian',       'Pembina menilai berdasarkan komponen berbobot.'],
+            ['Laporan Akhir',   'Unggah laporan; revisi bila diminta '.__('terms.supervisor_lower').'.'],
+            ['Penilaian',       __('terms.supervisor').' menilai berdasarkan komponen berbobot.'],
             ['Sertifikat',      'Disetujui pimpinan, diunduh dengan QR verifikasi.'],
         ];
     @endphp

@@ -194,7 +194,7 @@ class InternPortalService
             $placement = Placement::query()->whereKey($placement->id)->lockForUpdate()->firstOrFail();
             $latest = $placement->finalReports()->orderByDesc('version')->lockForUpdate()->first();
             if ($latest !== null && $latest->status !== FinalReportStatus::REVISION) {
-                throw ValidationException::withMessages(['file' => 'Laporan baru dapat diunggah setelah pembina meminta revisi.']);
+                throw ValidationException::withMessages(['file' => 'Laporan baru dapat diunggah setelah '.__('terms.supervisor_lower').' meminta revisi.']);
             }
             $version = ($latest?->version ?? 0) + 1;
             $path = $data['file']->store('final-reports/'.$placement->id, 'local');

@@ -49,7 +49,7 @@ class BulkAcceptApplicationRequest extends FormRequest
             'ids.required' => 'Pilih minimal satu pengajuan.',
             'ids.min' => 'Pilih minimal satu pengajuan.',
             'ids.max' => 'Maksimal 200 pengajuan dapat diproses dalam satu aksi.',
-            'supervisor_id.required' => 'Pilih pembina untuk penempatan.',
+            'supervisor_id.required' => 'Pilih '.__('terms.supervisor_lower').' untuk penempatan.',
             'attendance_location_id.required' => 'Pilih lokasi presensi.',
             'start_date.required' => 'Tanggal mulai wajib diisi.',
             'end_date.required' => 'Tanggal selesai wajib diisi.',

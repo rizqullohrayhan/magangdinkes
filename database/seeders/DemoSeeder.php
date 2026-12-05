@@ -80,7 +80,7 @@ class DemoSeeder extends Seeder
 
         $mainLocation = AttendanceLocation::query()->where('name', 'Kantor Dinkes Jatim')->firstOrFail();
 
-        // 2. Tiga pembina lapangan (termasuk 1 akun demo utama peran supervisor)
+        // 2. Tiga pembimbing lapangan (termasuk 1 akun demo utama peran supervisor)
         $supervisorSpecs = [
             [
                 'email' => 'pembina@dinkes.test',
@@ -95,7 +95,7 @@ class DemoSeeder extends Seeder
                 'name' => 'Ns. Ratna Kusuma, S.Kep',
                 'subdivision' => $subSurvim,
                 'nip' => '198609212011012008',
-                'position' => 'Pembina Surveilans dan Imunisasi',
+                'position' => __('terms.supervisor').' Surveilans dan Imunisasi',
                 'phone' => '081234560002',
             ],
             [

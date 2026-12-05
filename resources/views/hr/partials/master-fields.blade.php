@@ -27,7 +27,7 @@
         <label class="form-label mt-2">Kontak</label><input class="form-control" name="contact" value="{{ $value('contact') }}">
         @break
     @case('supervisors')
-        <label class="form-label">Nama pembina</label><input class="form-control" name="name" value="{{ $value('name', $record?->user?->name) }}" required>
+        <label class="form-label">Nama {{ __('terms.supervisor_lower') }}</label><input class="form-control" name="name" value="{{ $value('name', $record?->user?->name) }}" required>
         <label class="form-label mt-2">Email akun</label><input class="form-control" name="email" type="email" value="{{ $value('email', $record?->user?->email) }}" required>
         <label class="form-label mt-2">Sub-bidang</label><select class="form-select" name="subdivision_id"><option value="">Belum ditetapkan</option>@foreach($subdivisions as $subdivision)<option value="{{ $subdivision->id }}" @selected((string)$value('subdivision_id') === (string)$subdivision->id)>{{ $subdivision->division->name }} · {{ $subdivision->name }}</option>@endforeach</select>
         <label class="form-label mt-2">NIP</label><input class="form-control" name="employee_number" value="{{ $value('employee_number') }}">

@@ -3,7 +3,7 @@
 @section('content')
     <x-page-title title="Penilaian Terkunci"
         sub="Pembukaan kunci hanya dilakukan SDMK dengan alasan yang dicatat pada audit log." />
-    <div class="card"><x-datatable id="hr-evaluations-table" :columns="[['title' => 'Peserta'], ['title' => 'Pembina'], ['title' => 'Nilai akhir'], ['title' => 'Dikunci'], ['title' => 'Buka kunci']]" mode="client">
+    <div class="card"><x-datatable id="hr-evaluations-table" :columns="[['title' => 'Peserta'], ['title' => __('terms.supervisor')], ['title' => 'Nilai akhir'], ['title' => 'Dikunci'], ['title' => 'Buka kunci']]" mode="client">
             <tbody>
                 @forelse($evaluations as $evaluation)
                     <tr>

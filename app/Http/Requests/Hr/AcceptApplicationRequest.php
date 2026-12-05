@@ -31,7 +31,7 @@ class AcceptApplicationRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'subdivision_id' => 'sub-bidang penempatan', 'supervisor_id' => 'pembina',
+            'subdivision_id' => 'sub-bidang penempatan', 'supervisor_id' => __('terms.supervisor_lower'),
             'attendance_location_id' => 'lokasi presensi', 'start_date' => 'tanggal mulai', 'end_date' => 'tanggal selesai',
         ];
     }

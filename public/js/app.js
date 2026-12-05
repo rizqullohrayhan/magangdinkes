@@ -42,7 +42,7 @@
     const start = $('[name=start_date]', form), end = $('[name=end_date]', form), subdivision = $('[name=subdivision_id]', form);
     const supervisor = $('[name=supervisor_id]', form), location = $('[name=attendance_location_id]', form);
     const fillRelated = entry => {
-      supervisor.replaceChildren(new Option('Pilih pembina', ''));
+      supervisor.replaceChildren(new Option(form.dataset.supervisorPlaceholder, ''));
       location.replaceChildren(new Option('Pilih lokasi presensi', ''));
       entry?.supervisors.forEach(item => supervisor.add(new Option(item.name, item.id)));
       entry?.locations.forEach(item => location.add(new Option(item.name, item.id)));

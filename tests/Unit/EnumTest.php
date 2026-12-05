@@ -16,7 +16,7 @@ use App\Enums\Priority;
 use App\Enums\ProjectStatus;
 use App\Enums\TaskStatus;
 use App\Enums\UserRole;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class EnumTest extends TestCase
 {

@@ -13,7 +13,7 @@ enum UserRole: string
     {
         return match ($this) {
             self::HR_ADMIN => 'SDMK',
-            self::SUPERVISOR => 'Pembina',
+            self::SUPERVISOR => __('terms.supervisor'),
             self::INTERN => 'Peserta',
             self::EXECUTIVE => 'Pimpinan',
         };

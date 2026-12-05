@@ -57,7 +57,7 @@ class DashboardService
     {
         return match ($role) {
             UserRole::HR_ADMIN => ['Panel SDMK', 'Kelola Magang ', 'Dinkes Jatim', 'Verifikasi pengajuan, atur penempatan, dan pantau kuota bidang.'],
-            UserRole::SUPERVISOR => ['Panel Pembina', 'Bimbing Peserta ', 'Lebih Terarah', 'Validasi presensi dan log, kelola project, lalu beri penilaian.'],
+            UserRole::SUPERVISOR => ['Panel '.__('terms.supervisor'), 'Bimbing Peserta ', 'Lebih Terarah', 'Validasi presensi dan log, kelola project, lalu beri penilaian.'],
             UserRole::INTERN => ['Panel Peserta', 'Selamat Datang, ', explode(' ', $user->name)[0], 'Lakukan presensi, catat aktivitas, dan pantau tugas magang Anda.'],
             UserRole::EXECUTIVE => ['Panel Pimpinan', 'Ringkasan ', 'Magang', 'Pantau ringkasan program dan setujui sertifikat peserta.'],
         };

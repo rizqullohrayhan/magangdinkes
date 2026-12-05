@@ -12,7 +12,7 @@ return ['hr_admin' => [
         ['Sub-bidang', 'hr.master.subdivisions.index'],
         ['Kuota Sub-bidang', 'hr.master.quotas.index'],
         ['Institusi', 'hr.master.institutions.index'],
-        ['Pembina', 'hr.master.supervisors.index'],
+        ['terms.supervisor', 'hr.master.supervisors.index'],
         ['Lokasi Presensi', 'hr.master.locations.index'],
         ['Komponen Nilai', 'hr.master.grade-components.index'],
         ['Renstra', 'hr.master.renstra.index']

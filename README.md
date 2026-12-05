@@ -29,7 +29,7 @@ Seeder demo hanya dijalankan saat `APP_ENV=local`. Kata sandi semua akun demo ad
 | Peran | Email |
 |---|---|
 | SDMK | `sdmk@dinkes.test` |
-| Pembina | `pembina@dinkes.test` |
+| Pembimbing | `pembina@dinkes.test` |
 | Peserta | `peserta@dinkes.test` |
 | Pimpinan | `pimpinan@dinkes.test` |
 
@@ -40,11 +40,13 @@ Seeder demo hanya dijalankan saat `APP_ENV=local`. Kata sandi semua akun demo ad
 | Landing dan pengajuan publik | `/`, `/ajukan-magang`, `/cek-status` |
 | Verifikasi sertifikat | `/verifikasi-sertifikat` dan QR `/verifikasi-sertifikat/{verification_code}` |
 | SDMK | `/sdmk`, `/sdmk/rekap-kehadiran`, `/sdmk/pengajuan-sertifikat`, `/sdmk/audit-log` |
-| Pembina | `/pembina` |
+| Pembimbing | `/pembimbing` |
 | Peserta | `/peserta` dan `/peserta/sertifikat` |
 | Pimpinan | `/pimpinan` dan `/pimpinan/sertifikat` |
 
-Route SDMK, pembina, peserta, dan pimpinan dilindungi middleware autentikasi serta role. File privat diunduh melalui endpoint yang memeriksa Policy.
+Route SDMK, pembimbing, peserta, dan pimpinan dilindungi middleware autentikasi serta role. File privat diunduh melalui endpoint yang memeriksa Policy.
+
+Tautan lama di `/pembina` dialihkan permanen ke `/pembimbing`.
 
 ## Pengujian
 
@@ -53,4 +55,4 @@ php artisan migrate:fresh --seed
 php artisan test
 ```
 
-Suite mencakup keamanan peran, alur aplikasi dan portal peserta/pembina, enum, serta rumus rekap kehadiran.
+Suite mencakup keamanan peran, alur aplikasi dan portal peserta/pembimbing, enum, serta rumus rekap kehadiran.

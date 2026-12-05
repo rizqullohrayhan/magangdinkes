@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Tugas Saya')
 @section('content')
-    <x-page-title title="Tugas Saya" sub="Perbarui progres dan kirim tugas untuk ditinjau pembina. Status selesai hanya dapat ditetapkan pembina." />
+    <x-page-title title="Tugas Saya" :sub="'Perbarui progres dan kirim tugas untuk ditinjau '.__('terms.supervisor_lower').'. Status selesai hanya dapat ditetapkan '.__('terms.supervisor_lower').'.'" />
     @php
         $openTaskId = (string) session('open_task', '');
         $doneTasks = $tasks->where('status', \App\Enums\TaskStatus::DONE);

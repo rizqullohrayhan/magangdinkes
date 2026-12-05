@@ -240,7 +240,7 @@ class ApplicationWorkflowService
         $location = AttendanceLocation::query()->active()->find($data['attendance_location_id']);
 
         if ($subdivision === null || $supervisor === null || $supervisor->subdivision_id !== $subdivision->id) {
-            throw ValidationException::withMessages(['supervisor_id' => 'Pembina harus aktif dan bertugas di sub-bidang penempatan.']);
+            throw ValidationException::withMessages(['supervisor_id' => __('terms.supervisor').' harus aktif dan bertugas di sub-bidang penempatan.']);
         }
 
         if ($location === null || ($location->subdivision_id !== null && $location->subdivision_id !== $subdivision->id)) {

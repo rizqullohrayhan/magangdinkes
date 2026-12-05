@@ -212,7 +212,7 @@ class MasterDataService
     private function deleteSupervisor(Model $record): void
     {
         if ($record->placements()->withTrashed()->exists()) {
-            throw ValidationException::withMessages(['record' => 'Pembina yang memiliki penempatan tidak dapat dihapus.']);
+            throw ValidationException::withMessages(['record' => __('terms.supervisor').' yang memiliki penempatan tidak dapat dihapus.']);
         }
         $record->user->update(['is_active' => false]);
         $record->delete();
@@ -242,7 +242,7 @@ class MasterDataService
     {
         return match ($resource) {
             'divisions' => 'Bidang', 'subdivisions' => 'Sub-bidang', 'quotas' => 'Kuota Sub-bidang',
-            'institutions' => 'Institusi', 'supervisors' => 'Pembina', 'locations' => 'Lokasi Presensi',
+            'institutions' => 'Institusi', 'supervisors' => __('terms.supervisor'), 'locations' => 'Lokasi Presensi',
             'grade-components' => 'Komponen Nilai', 'renstra' => 'Renstra',
         };
     }

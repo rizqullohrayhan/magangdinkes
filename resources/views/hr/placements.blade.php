@@ -24,7 +24,7 @@
     ['data' => 'tracking_code', 'name' => 'tracking_code', 'title' => 'Kode', 'searchable' => true, 'orderable' => false],
     ['data' => 'division_name', 'name' => 'division_name', 'title' => 'Bidang', 'searchable' => false, 'orderable' => false],
     ['data' => 'subdivision_name', 'name' => 'subdivision_name', 'title' => 'Sub-bidang', 'searchable' => false, 'orderable' => false],
-    ['data' => 'supervisor_name', 'name' => 'supervisor_name', 'title' => 'Pembina', 'searchable' => false, 'orderable' => false],
+    ['data' => 'supervisor_name', 'name' => 'supervisor_name', 'title' => __('terms.supervisor'), 'searchable' => false, 'orderable' => false],
     ['data' => 'location_name', 'name' => 'location_name', 'title' => 'Lokasi', 'searchable' => false, 'orderable' => false],
     ['data' => 'start_date', 'name' => 'start_date', 'title' => 'Mulai', 'searchable' => false, 'orderable' => true],
     ['data' => 'end_date', 'name' => 'end_date', 'title' => 'Selesai', 'searchable' => false, 'orderable' => true],
@@ -37,7 +37,7 @@
 </div>
 <div class="modal fade" id="edit-placement-modal" tabindex="-1" aria-labelledby="edit-placement-title" aria-hidden="true">
     <div class="modal-dialog modal-lg">
-        <form class="modal-content" id="edit-placement-form" method="POST" data-placement-options="{{ $optionsUrl }}" data-action-template="{{ url('/sdmk/penempatan/__ID__') }}">
+        <form class="modal-content" id="edit-placement-form" method="POST" data-supervisor-placeholder="{{ 'Pilih '.__('terms.supervisor_lower') }}" data-placement-options="{{ $optionsUrl }}" data-action-template="{{ url('/sdmk/penempatan/__ID__') }}">
             @csrf @method('PUT')
             <div class="modal-header">
                 <h2 class="modal-title fs-5" id="edit-placement-title">Ubah penempatan</h2>
@@ -56,7 +56,7 @@
                 </div>
                 <label class="form-label mt-3" for="edit-subdivision">Sub-bidang</label>
                 <select class="form-select" id="edit-subdivision" name="subdivision_id" required></select>
-                <label class="form-label mt-3" for="edit-supervisor">Pembina</label>
+                <label class="form-label mt-3" for="edit-supervisor">{{ __('terms.supervisor') }}</label>
                 <select class="form-select" id="edit-supervisor" name="supervisor_id" required></select>
                 <label class="form-label mt-3" for="edit-location">Lokasi presensi</label>
                 <select class="form-select" id="edit-location" name="attendance_location_id" required></select>

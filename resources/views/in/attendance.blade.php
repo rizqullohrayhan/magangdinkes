@@ -8,7 +8,7 @@
         <p>Radius lokasi: <strong>{{ $placement->attendanceLocation->radius_m }} m</strong></p>
         @if($today)
             <div class="mb-2"><x-badge :label="$today->status->label()" :color="$today->status->color()" />
-                @if($today->approval_status === \App\Enums\ApprovalStatus::PENDING)<x-badge label="Menunggu persetujuan pembina" color="warning" />@endif
+                @if($today->approval_status === \App\Enums\ApprovalStatus::PENDING)<x-badge :label="'Menunggu persetujuan '.__('terms.supervisor_lower')" color="warning" />@endif
             </div>
             <p>Masuk: {{ $today->check_in_at?->format('H:i') ?? 'â€”' }} ({{ $today->check_in_distance_m ?? 'â€”' }} m)</p>
             <p>Pulang: {{ $today->check_out_at?->format('H:i') ?? 'â€”' }} ({{ $today->check_out_distance_m ?? 'â€”' }} m)</p>
