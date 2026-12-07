@@ -78,6 +78,8 @@
 
 ## Halaman Profil
 
+- Divisi/Subdivisi peserta diambil dari placement berstatus aktif. Jika tidak ada, profil memakai placement dengan tanggal mulai paling baru. Akun lain memakai penugasan dari data pembimbing jika tersedia. Akun tanpa penugasan menampilkan tanda pisah.
+
 - Nama dan email berasal dari `users`. NIM/NIS, kampus, jurusan, dan jenjang berasal dari profil peserta. Semua identitas tersebut hanya dapat dilihat melalui halaman profil.
 - Nomor HP tetap bersumber dari `interns.phone` bagi peserta dan `supervisors.phone` bagi Pembimbing. Kolom baru `users.phone` dipakai oleh SDMK dan pimpinan. Kontak darurat baru disimpan di `interns` bersama alamat yang sudah ada.
 - Foto hanya bisa diunggah, diunduh, atau dihapus oleh pemilik akun. Batasnya 2 MiB dan 2048 piksel per sisi. Referensi ada di `users.profile_photo_path` dan berkas disimpan di direktori privat `profile-photos`.

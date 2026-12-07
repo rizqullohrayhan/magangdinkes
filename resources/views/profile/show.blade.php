@@ -11,6 +11,8 @@
             <dl class="mb-0">
                 <dt>Nama lengkap</dt><dd>{{ $user->name }}</dd>
                 <dt>Email login</dt><dd>{{ $user->email }}</dd>
+                <dt>{{ __('profile.division_subdivision') }}</dt>
+                <dd>{{ $subdivision?->division?->name ?? '—' }} / {{ $subdivision?->name ?? '—' }}</dd>
                 <dt>Peran</dt>
                 <dd>{{ $user->role === \App\Enums\UserRole::SUPERVISOR ? __('terms.supervisor') : $user->role->label() }}</dd>
                 @if ($user->role === \App\Enums\UserRole::INTERN)

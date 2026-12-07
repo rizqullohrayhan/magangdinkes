@@ -25,7 +25,7 @@ class ProfileController extends Controller
     public function __construct(private ProfileService $profiles) {}
 
     /**
-     * Render the owner's identity and editable fields.
+     * Render the owner's identity, organizational assignment and editable fields.
      *
      * @param ShowProfileRequest $request
      * @return View
@@ -38,6 +38,7 @@ class ProfileController extends Controller
         return view('profile.show', [
             'user' => $user,
             'contact' => $this->profiles->contact($user),
+            'subdivision' => $this->profiles->subdivision($user),
             'profileRoute' => str_replace('.show', '', $request->route()->getName()),
         ]);
     }

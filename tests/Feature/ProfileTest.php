@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PlacementStatus;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\Intern;
+use App\Models\Placement;
 use App\Models\Supervisor;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,6 +23,31 @@ use Tests\TestCase;
 class ProfileTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * Verify the profile prefers an active placement and falls back to the latest placement.
+     *
+     * @return void
+     */
+    public function test_intern_profile_shows_active_or_latest_placement_subdivision(): void
+    {
+        $intern = Intern::factory()->create();
+        $active = Placement::factory()->for($intern)->active()->create();
+        $latest = Placement::factory()->for($intern)->completed()->create([
+            'start_date' => today()->subDays(7),
+        ]);
+
+        $this->actingAs($intern->user)->get(route('in.profile.show'))
+            ->assertOk()
+            ->assertSee($active->subdivision->division->name.' / '.$active->subdivision->name)
+            ->assertDontSee($latest->subdivision->division->name.' / '.$latest->subdivision->name);
+
+        $active->update(['status' => PlacementStatus::COMPLETED]);
+
+        $this->get(route('in.profile.show'))
+            ->assertOk()
+            ->assertSee($latest->subdivision->division->name.' / '.$latest->subdivision->name);
+    }
 
     /**
      * Provide all supported profile route groups and roles.
@@ -58,8 +85,13 @@ class ProfileTest extends TestCase
         $studentNumber = $record->student_number;
         $oldPhone = $record->phone;
 
+        $assignment = $record instanceof Supervisor
+            ? $record->subdivision->division->name.' / '.$record->subdivision->name
+            : '— / —';
+
         $this->actingAs($user)->get(route($prefix.'.profile.show', ['user' => $other->id]))
             ->assertOk()->assertSee($user->name)->assertDontSee($other->name)
+            ->assertSee('Divisi/Subdivisi')->assertSee($assignment)
             ->assertSee('Hubungi SDMK untuk mengubah data ini');
         $this->assertFalse(Gate::allows('access-profile', $other));
         $this->get(route(($prefix === 'hr' ? 'in' : 'hr').'.profile.show'))->assertForbidden();

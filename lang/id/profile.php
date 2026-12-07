@@ -3,6 +3,7 @@
 return [
     'title' => 'Profil',
     'identity' => 'Identitas',
+    'division_subdivision' => 'Divisi/Subdivisi',
     'identity_help' => 'Hubungi SDMK untuk mengubah data ini',
     'contact' => 'Kontak',
     'contact_saved' => 'Data kontak berhasil diperbarui.',

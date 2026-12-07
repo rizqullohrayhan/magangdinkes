@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\PlacementStatus;
 use App\Enums\UserRole;
+use App\Models\Subdivision;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
@@ -37,6 +39,27 @@ class ProfileService
             UserRole::SUPERVISOR => $user->supervisor,
             default => $user,
         };
+    }
+
+    /**
+     * Resolve the profile subdivision and its division without changing the assignment.
+     * Prefer the intern's active placement, then the most recently started placement.
+     *
+     * @param User $user Authenticated profile owner.
+     * @return Subdivision|null The assigned subdivision when available.
+     */
+    public function subdivision(User $user): ?Subdivision
+    {
+        if ($user->role !== UserRole::INTERN) {
+            return $user->loadMissing('supervisor.subdivision.division')->supervisor?->subdivision;
+        }
+
+        return $user->intern?->placements()
+            ->with('subdivision.division')
+            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [PlacementStatus::ACTIVE->value])
+            ->latest('start_date')
+            ->latest('id')
+            ->first()?->subdivision;
     }
 
     /**
