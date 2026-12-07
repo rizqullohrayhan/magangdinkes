@@ -83,7 +83,7 @@ class ApplicationWorkflowService
                 $application = Application::query()->create([
                     ...$members->first(),
                     ...Arr::only($data, ['cover_letter_number', 'cover_letter_date', 'cover_letter_signer_position', 'cover_letter_place']),
-                    'address' => $data['address'],
+                    // 'address' => $data['address'],
                     'institution_id' => $institution?->id,
                     'institution_name' => $institution?->name ?? $data['institution_name'],
                     'preferred_subdivision_id' => $data['preferred_subdivision_id'],

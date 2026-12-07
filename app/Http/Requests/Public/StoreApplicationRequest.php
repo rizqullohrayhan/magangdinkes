@@ -32,7 +32,7 @@ class StoreApplicationRequest extends FormRequest
             'cover_letter_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'cover_letter_signer_position' => ['required', 'string', 'max:255'],
             'cover_letter_place' => ['required', 'string', 'max:255'],
-            'address' => ['required', 'string', 'max:255'],
+            'address' => ['nullable', 'string', 'max:255'],
             'institution_id' => ['nullable', 'integer', Rule::exists('institutions', 'id')->whereNull('deleted_at')],
             'institution_name' => ['nullable', 'required_without:institution_id', 'string', 'max:255'],
             'preferred_subdivision_id' => ['required', 'integer', Rule::exists('subdivisions', 'id')->whereNull('deleted_at')],

@@ -22,8 +22,8 @@
                 </template>
                 <button type="button" class="btn btn-outline-primary mt-2" data-add-member>Tambah anggota</button>
             </fieldset>
-            <label class="form-label required" for="address">Alamat domisili ketua</label>
-            <textarea class="form-control" id="address" name="address" rows="3" required>{{ old('address') }}</textarea>
+            {{-- <label class="form-label required" for="address">Alamat domisili ketua</label>
+            <textarea class="form-control" id="address" name="address" rows="3" required>{{ old('address') }}</textarea> --}}
             <label class="form-label" for="institution_id">Institusi</label>
             <select class="form-select" id="institution_id" name="institution_id">
                 <option value="">Institusi lain</option>

@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('student_number')->nullable();
             $table->string('major');
             $table->enum('education_level', ['high_school', 'diploma', 'bachelor', 'master', 'doctorate']);
-            $table->string('address');
+            $table->string('address')->nullable();
             $table->string('institution_name');
             $table->foreignId('institution_id')->nullable()->constrained('institutions')->nullOnDelete();
             $table->foreignId('preferred_division_id')->nullable()->constrained('divisions')->nullOnDelete();
