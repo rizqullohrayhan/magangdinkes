@@ -7,9 +7,14 @@ use App\Models\FinalReportProduct;
 use App\Models\Placement;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/** @extends Factory<FinalReportProduct> */
+/**
+ * Builds fixtures for a file or link deliverable attached to a placement.
+ *
+ * @extends Factory<FinalReportProduct>
+ */
 class FinalReportProductFactory extends Factory
 {
+    /** Return the default attributes for a file or link deliverable attached to a placement. */
     public function definition(): array
     {
         return [

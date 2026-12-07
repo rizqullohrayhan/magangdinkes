@@ -8,10 +8,13 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds fixtures for a task comment and its author.
+ *
  * @extends Factory<TaskComment>
  */
 class TaskCommentFactory extends Factory
 {
+    /** Return the default attributes for a task comment and its author. */
     public function definition(): array
     {
         return [

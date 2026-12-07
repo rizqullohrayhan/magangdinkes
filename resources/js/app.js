@@ -25,14 +25,25 @@ $.ajaxSetup({
     },
 });
 
+/**
+ * Escape a literal value for the anchored DataTables status expression.
+ *
+ * @param {string} value Text to encode or assign.
+ * @returns {string} Text with regex metacharacters escaped.
+ */
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/**
+ * Initialize a [data-datatable] table with configured columns, filters, pagination and optional selection.
+ *
+ * @param {HTMLTableElement} table DataTables host carrying the configured data attributes.
+ */
 const initializeDataTable = (table) => {
     const mode = table.dataset.mode ?? 'client';
     const columns = JSON.parse(table.dataset.dtColumns ?? '[]');
     const headerRow = table.tHead?.rows[0];
     const selectionColumn = headerRow
-        ? Array.from(headerRow.cells).findIndex((cell) => cell.hasAttribute('data-selection-column'))
+        ? Array.from(headerRow.cells).findIndex(/** Find the [data-selection-column] header that reserves the checkbox position. */ (cell) => cell.hasAttribute('data-selection-column'))
         : -1;
     const selectable = selectionColumn !== -1;
     const wrapper = table.closest('[data-datatable-wrapper]') || table.closest('.table-responsive')?.parentElement;
@@ -63,7 +74,7 @@ const initializeDataTable = (table) => {
             ajax: {
                 url: table.dataset.dtAjax,
                 type: 'GET',
-                data: (request) => {
+                data: /** Copy the current status, search and named filter inputs into the outgoing Ajax request. */ (request) => {
                     if (table.dataset.statusFilter) {
                         request.status = document.querySelector(table.dataset.statusFilter)?.value ?? '';
                     }
@@ -72,7 +83,7 @@ const initializeDataTable = (table) => {
                         request.search.value = document.querySelector(table.dataset.selectionSearchInput)?.value ?? request.search.value ?? '';
                     }
                     if (table.dataset.filterInputs) {
-                        JSON.parse(table.dataset.filterInputs).forEach((selector) => {
+                        JSON.parse(table.dataset.filterInputs).forEach(/** Copy a configured named filter input into the table request. */ (selector) => {
                             const input = document.querySelector(selector);
                             if (input?.name) request[input.name] = input.value;
                         });
@@ -96,16 +107,17 @@ const initializeDataTable = (table) => {
         if (wrapper) wrapper._bulkTable = table;
         table._bulkWrapper = wrapper;
         table._bulkState = { ids: new Set(), selectAll: false, total: 0, currentIds: [] };
+        /** Synchronize row checkboxes, header state, selection count and bulk controls with the current page. */
         const sync = () => {
             const state = table._bulkState;
-            table.querySelectorAll('[data-row-select]').forEach((checkbox) => {
+            table.querySelectorAll('[data-row-select]').forEach(/** Update a row checkbox from explicit IDs or filtered select-all state. */ (checkbox) => {
                 checkbox.checked = state.selectAll || state.ids.has(String(checkbox.value));
             });
             const eligible = [...table.querySelectorAll('[data-row-select]:not(:disabled)')];
-            state.currentIds = eligible.map((checkbox) => String(checkbox.value));
-            const selectedHere = eligible.filter((checkbox) => checkbox.checked).length;
+            state.currentIds = eligible.map(/** Collect the selectable row ID as a string. */ (checkbox) => String(checkbox.value));
+            const selectedHere = eligible.filter(/** Count eligible page rows whose checkbox is selected. */ (checkbox) => checkbox.checked).length;
             const headers = (wrapper || table).querySelectorAll('[data-select-page]');
-            headers.forEach((header) => {
+            headers.forEach(/** Set the select-page header's checked, mixed and disabled states. */ (header) => {
                 header.checked = eligible.length > 0 && selectedHere === eligible.length;
                 header.indeterminate = selectedHere > 0 && selectedHere < eligible.length;
                 header.disabled = eligible.length === 0;
@@ -119,17 +131,17 @@ const initializeDataTable = (table) => {
             const allVisible = eligible.length > 0 && selectedHere === eligible.length;
             chooseAll.hidden = !allVisible || state.selectAll || state.total <= eligible.length || state.ids.size >= state.total;
             chooseAll.textContent = `Pilih semua ${state.total} data yang cocok dengan filter`;
-            toolbar.querySelectorAll('[data-bulk-decision],[data-bulk-accept]').forEach((button) => {
+            toolbar.querySelectorAll('[data-bulk-decision],[data-bulk-accept]').forEach(/** Update the label of a bulk decision or acceptance button with the selected count. */ (button) => {
                 button.dataset.baseLabel ||= button.textContent.replace(/ \(\d+\)$/, '');
                 button.textContent = `${button.dataset.baseLabel} (${count})`;
             });
         };
         table._bulkSync = sync;
         dataTable.on('draw', sync);
-        dataTable.on('xhr', (_event, _settings, json) => {
+        dataTable.on('xhr', /** On DataTables xhr, cache the selectable total or filtered row count. */ (_event, _settings, json) => {
             table._bulkState.total = Number(json?.selectableTotal ?? json?.recordsFiltered ?? 0);
         });
-        dataTable.on('search', () => {
+        dataTable.on('search', /** On DataTables search change, clear filtered select-all and reconcile the displayed selections. */ () => {
             const value = dataTable.search();
             if (table._bulkState.search !== value) {
                 table._bulkState.search = value;
@@ -142,11 +154,11 @@ const initializeDataTable = (table) => {
 
     if (table.dataset.searchInput) {
         const input = document.querySelector(table.dataset.searchInput);
-        input?.addEventListener('input', () => dataTable.search(input.value).draw());
+        input?.addEventListener('input', /** On search input, apply its text and redraw the table. */ () => dataTable.search(input.value).draw());
     }
 
     if (table.dataset.statusFilter) {
-        document.querySelector(table.dataset.statusFilter)?.addEventListener('change', () => {
+        document.querySelector(table.dataset.statusFilter)?.addEventListener('change', /** On status change, clear selections and reload server data or apply an exact client-side status filter. */ () => {
             if (table._bulkState) { table._bulkState.ids.clear(); table._bulkState.selectAll = false; table._bulkSync(); }
             if (mode === 'server') dataTable.ajax.reload();
             else if (table.dataset.statusColumn !== undefined) {
@@ -159,8 +171,8 @@ const initializeDataTable = (table) => {
     }
 
     if (table.dataset.filterInputs) {
-        JSON.parse(table.dataset.filterInputs).forEach((selector) => {
-            document.querySelector(selector)?.addEventListener('change', () => {
+        JSON.parse(table.dataset.filterInputs).forEach(/** Find a configured filter control and attach its change handler. */ (selector) => {
+            document.querySelector(selector)?.addEventListener('change', /** On filter change, reset selection and refresh the table for its current mode. */ () => {
                 if (table._bulkState) { table._bulkState.ids.clear(); table._bulkState.selectAll = false; table._bulkSync(); }
                 if (mode === 'server') dataTable.ajax.reload(); else dataTable.draw();
             });
@@ -168,11 +180,11 @@ const initializeDataTable = (table) => {
     }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', /** On DOMContentLoaded, initialize all [data-datatable] tables. */ () => {
     document.querySelectorAll('table[data-datatable]').forEach(initializeDataTable);
 });
 
-document.addEventListener('click', (event) => {
+document.addEventListener('click', /** Handle delegated clicks for selection, bulk modals, select-page headers and task collapse controls. */ (event) => {
     const clear = event.target.closest('[data-clear-selection]');
     if (clear) {
         const table = clear.closest('[data-datatable-wrapper]')?._bulkTable;
@@ -232,7 +244,7 @@ document.addEventListener('click', (event) => {
     if (checkbox) {
         const table = checkbox.closest('[data-datatable-wrapper]')?._bulkTable || checkbox.closest('table');
         if (table?._bulkState) {
-            table.querySelectorAll('[data-row-select]:not(:disabled)').forEach((row) => {
+            table.querySelectorAll('[data-row-select]:not(:disabled)').forEach(/** Apply the header checkbox to an eligible row and update the stored explicit IDs. */ (row) => {
                 row.checked = checkbox.checked;
                 if (checkbox.checked) table._bulkState.ids.add(String(row.value)); else table._bulkState.ids.delete(String(row.value));
             });
@@ -244,28 +256,28 @@ document.addEventListener('click', (event) => {
     if (!button || !window.bootstrap?.Collapse) return;
 
     const shouldOpen = button.dataset.taskCollapseAction === 'open';
-    document.querySelectorAll('[data-task-card-collapse]').forEach((panel) => {
+    document.querySelectorAll('[data-task-card-collapse]').forEach(/** Show or hide the task card panel with Bootstrap Collapse. */ (panel) => {
         const collapse = window.bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false });
         if (shouldOpen) collapse.show();
         else collapse.hide();
     });
 });
 
-document.addEventListener('change', (event) => {
+document.addEventListener('change', /** On row checkbox change, update explicit selection, convert select-all to current page IDs when needed and refresh controls. */ (event) => {
     const checkbox = event.target.closest('[data-row-select]');
     if (!checkbox) return;
     const table = checkbox.closest('[data-datatable-wrapper]')?._bulkTable || checkbox.closest('table');
     if (!table?._bulkState) return;
     if (table._bulkState.selectAll) {
         table._bulkState.selectAll = false;
-        table._bulkState.currentIds.forEach((id) => table._bulkState.ids.add(id));
+        table._bulkState.currentIds.forEach(/** Preserve one currently visible selectable ID when leaving filtered select-all. */ (id) => table._bulkState.ids.add(id));
     }
     if (checkbox.checked) table._bulkState.ids.add(String(checkbox.value));
     else table._bulkState.ids.delete(String(checkbox.value));
     table._bulkSync();
 });
 
-document.addEventListener('submit', (event) => {
+document.addEventListener('submit', /** On valid form submission, disable the submit button and show its processing label. */ (event) => {
     const form = event.target.closest('[data-disable-on-submit]');
     if (!form || !form.checkValidity()) return;
     const button = form.querySelector('[type="submit"]');
@@ -275,9 +287,21 @@ document.addEventListener('submit', (event) => {
     button.textContent = 'Memproses…';
 });
 
+/**
+ * Write hidden bulk selection fields with explicit IDs or select-all and the current filters.
+ *
+ * @param {HTMLElement} container Container for generated selection inputs.
+ * @param {HTMLTableElement} table DataTables host carrying the configured data attributes.
+ */
 function addSelectionFields(container, table) {
     if (!container || !table?._bulkState) return;
     container.replaceChildren();
+    /**
+     * Append one named hidden input to the supplied selection container.
+     *
+     * @param {string} name Name of the hidden form field.
+     * @param {string} value Value sent in the hidden form field.
+     */
     const append = (name, value) => {
         const input = document.createElement('input'); input.type = 'hidden'; input.name = name; input.value = value; container.append(input);
     };
@@ -287,10 +311,10 @@ function addSelectionFields(container, table) {
         const status = document.querySelector(table.dataset.selectionStatusFilter)?.value ?? '';
         const search = document.querySelector(table.dataset.selectionSearchInput)?.value ?? table._dataTable?.search() ?? '';
         append('filter[status]', status); append('filter[search]', search);
-    } else state.ids.forEach((id) => append('ids[]', id));
+    } else state.ids.forEach(/** Add one explicit selection ID to the submitted payload. */ (id) => append('ids[]', id));
 }
 
-document.querySelector('[data-toggle-bulk-period]')?.addEventListener('change', (event) => {
+document.querySelector('[data-toggle-bulk-period]')?.addEventListener('change', /** On custom-period toggle, show date fields and adjust required attributes and use_requested_period. */ (event) => {
     const checkbox = event.currentTarget;
     const form = checkbox.closest('form');
     const fields = form?.querySelector('[data-bulk-period-fields]');
@@ -302,13 +326,20 @@ document.querySelector('[data-toggle-bulk-period]')?.addEventListener('change', 
 });
 
 const indonesiaBounds = { latitude: [-11, 6], longitude: [95, 141] };
-document.querySelectorAll('[data-location-map]').forEach((element) => {
+document.querySelectorAll('[data-location-map]').forEach(/** Initialize each attendance location map, marker, radius circle and form controls. */ (element) => {
     const latitude = document.getElementById(element.dataset.latitudeInput);
     const longitude = document.getElementById(element.dataset.longitudeInput);
     const radius = document.getElementById(element.dataset.radiusInput);
     if (!latitude || !longitude || !radius) return;
 
     const fallback = [Number(element.dataset.defaultLatitude), Number(element.dataset.defaultLongitude)];
+    /**
+     * Check finite latitude and longitude inside the configured Indonesia bounds.
+     *
+     * @param {number} lat Latitude in decimal degrees.
+     * @param {number} lng Longitude in decimal degrees.
+     * @returns {boolean} Whether both coordinates meet the configured bounds.
+     */
     const isValid = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng)
         && lat >= indonesiaBounds.latitude[0] && lat <= indonesiaBounds.latitude[1]
         && lng >= indonesiaBounds.longitude[0] && lng <= indonesiaBounds.longitude[1];
@@ -320,6 +351,11 @@ document.querySelectorAll('[data-location-map]').forEach((element) => {
     const marker = L.marker(initial, { draggable: true }).addTo(map);
     const mapColor = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#0e8a7d';
     const circle = L.circle(initial, { radius: Number(radius.value) || 100, color: mapColor }).addTo(map);
+    /**
+     * Refresh the Leaflet marker and radius using the form inputs, then fit the circle or pan.
+     *
+     * @param {boolean} fit Fit the radius bounds when true, or pan to the marker when false.
+     */
     const updateMap = (fit = true) => {
         const lat = Number(latitude.value), lng = Number(longitude.value);
         if (!isValid(lat, lng)) return;
@@ -329,6 +365,12 @@ document.querySelectorAll('[data-location-map]').forEach((element) => {
         if (fit) map.fitBounds(circle.getBounds(), { maxZoom: 17, padding: [16, 16] });
         else map.panTo(point);
     };
+    /**
+     * Write valid coordinates to six decimal places and refresh the map.
+     *
+     * @param {number} lat Latitude in decimal degrees.
+     * @param {number} lng Longitude in decimal degrees.
+     */
     const setCoordinates = (lat, lng) => {
         if (!isValid(lat, lng)) return;
         latitude.value = lat.toFixed(6);
@@ -336,26 +378,26 @@ document.querySelectorAll('[data-location-map]').forEach((element) => {
         updateMap();
     };
 
-    marker.on('dragend', () => {
+    marker.on('dragend', /** On marker drag completion, copy its position to the coordinate inputs. */ () => {
         const point = marker.getLatLng();
         setCoordinates(point.lat, point.lng);
     });
-    map.on('click', (event) => setCoordinates(event.latlng.lat, event.latlng.lng));
-    latitude.addEventListener('input', () => updateMap(false));
-    longitude.addEventListener('input', () => updateMap(false));
-    radius.addEventListener('input', () => updateMap(true));
-    element.closest('details')?.addEventListener('toggle', () => {
-        if (element.closest('details')?.open) window.setTimeout(() => map.invalidateSize(), 100);
+    map.on('click', /** On map click, populate latitude and longitude from the clicked location. */ (event) => setCoordinates(event.latlng.lat, event.latlng.lng));
+    latitude.addEventListener('input', /** On latitude input, pan to the edited position. */ () => updateMap(false));
+    longitude.addEventListener('input', /** On longitude input, pan to the edited position. */ () => updateMap(false));
+    radius.addEventListener('input', /** On radius input, resize the circle and fit its bounds. */ () => updateMap(true));
+    element.closest('details')?.addEventListener('toggle', /** When the containing details opens, schedule a Leaflet resize. */ () => {
+        if (element.closest('details')?.open) window.setTimeout(/** Invalidate the map size after the open layout settles. */ () => map.invalidateSize(), 100);
     });
-    element.closest('form')?.querySelector('[data-use-location]')?.addEventListener('click', () => {
+    element.closest('form')?.querySelector('[data-use-location]')?.addEventListener('click', /** On use-location click, request browser geolocation when available. */ () => {
         if (!navigator.geolocation) return;
-        navigator.geolocation.getCurrentPosition(({ coords }) => setCoordinates(coords.latitude, coords.longitude));
+        navigator.geolocation.getCurrentPosition(/** Copy the successful browser position into the map and coordinate inputs. */ ({ coords }) => setCoordinates(coords.latitude, coords.longitude));
     });
     const form = element.closest('form');
     const addressSearch = form?.querySelector('[data-address-search]');
     const addressResults = form?.querySelector('[data-address-results]');
     const addressStatus = form?.querySelector('[data-address-search-status]');
-    form?.querySelector('[data-address-search-button]')?.addEventListener('click', async (event) => {
+    form?.querySelector('[data-address-search-button]')?.addEventListener('click', /** On address search click, request suggestions, update status and expose result buttons. */ async (event) => {
         if (!addressSearch?.value.trim() || !addressResults || !addressStatus) return;
         const button = event.currentTarget;
         button.disabled = true;
@@ -372,12 +414,12 @@ document.querySelectorAll('[data-location-map]').forEach((element) => {
                 return;
             }
             addressStatus.textContent = `${results.length} alamat ditemukan.`;
-            results.forEach((result) => {
+            results.forEach(/** Create one result button with the geocoder label. */ (result) => {
                 const option = document.createElement('button');
                 option.type = 'button';
                 option.className = 'list-group-item list-group-item-action';
                 option.textContent = result.label;
-                option.addEventListener('click', () => {
+                option.addEventListener('click', /** On result click, select its coordinates and clear the suggestions. */ () => {
                     setCoordinates(Number(result.latitude), Number(result.longitude));
                     addressStatus.textContent = 'Lokasi dipilih dari hasil pencarian.';
                     addressResults.replaceChildren();

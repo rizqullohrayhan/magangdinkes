@@ -35,10 +35,12 @@ return [
         ],
     ],
 
+    // Leaflet tile settings, address geocoding endpoint and SDMK attendance radius bounds.
     'maps' => [
         // Use a different provider for deployments with heavier traffic than the public OSM tile service supports.
         'tile_url' => env('MAP_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
         'attribution' => env('MAP_ATTRIBUTION', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'),
+        // AddressGeocoder supplies the configured user agent when querying this endpoint.
         'nominatim_url' => env('MAP_NOMINATIM_URL', 'https://nominatim.openstreetmap.org/search'),
         'user_agent' => env('MAP_USER_AGENT', env('APP_NAME', 'SIMAGANG').' (contact: '.env('APP_CONTACT_EMAIL', 'admin@example.test').')'),
         'radius_min' => (int) env('MAP_RADIUS_MIN', 20),

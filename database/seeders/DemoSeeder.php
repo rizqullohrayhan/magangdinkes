@@ -45,13 +45,15 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+/** Populate example accounts and their related internship workflow records. */
 class DemoSeeder extends Seeder
 {
+    /** Populate example accounts and their related internship workflow records. */
     public function run(): void
     {
         $password = Hash::make('password');
 
-        // 1. Akun demo utama (1 akun per peran)
+        // Create the primary demo account for each role.
         $hrAdmin = User::query()->updateOrCreate(
             ['email' => 'sdmk@dinkes.test'],
             [
@@ -81,7 +83,7 @@ class DemoSeeder extends Seeder
 
         $mainLocation = AttendanceLocation::query()->where('name', 'Kantor Dinkes Jatim')->firstOrFail();
 
-        // 2. Tiga pembimbing lapangan (termasuk 1 akun demo utama peran supervisor)
+        // Create supervisor profiles, including the primary demo supervisor.
         $supervisorSpecs = [
             [
                 'email' => 'pembina@dinkes.test',
@@ -133,7 +135,7 @@ class DemoSeeder extends Seeder
             );
         }
 
-        // 3. Delapan peserta (termasuk 1 akun demo utama peran intern)
+        // Create intern profiles, including the primary demo intern.
         $unair = Institution::query()->where('name', 'Universitas Airlangga')->firstOrFail();
         $its = Institution::query()->where('name', 'Institut Teknologi Sepuluh Nopember')->firstOrFail();
         $unesa = Institution::query()->where('name', 'Universitas Negeri Surabaya')->firstOrFail();
@@ -311,7 +313,7 @@ class DemoSeeder extends Seeder
             );
         }
 
-        // 4. Pengajuan tambahan untuk status submitted & rejected
+        // Add submitted and rejected examples for the SDMK application queue.
         Application::query()->firstOrCreate(
             ['tracking_code' => 'INT-20261125-SUBM01'],
             [
@@ -408,7 +410,7 @@ class DemoSeeder extends Seeder
             ]
         );
 
-        // 5. Presensi, Koreksi Presensi, dan Pengajuan Izin/Sakit
+        // Populate attendance and correction examples for active placements.
         $rayhanPlacement = $placements['peserta@dinkes.test'];
         $nadiaPlacement = $placements['nadia.peserta@dinkes.test'];
         $bagasPlacement = $placements['bagas.peserta@dinkes.test'];
@@ -532,11 +534,11 @@ class DemoSeeder extends Seeder
             );
         }
 
-        // Presensi untuk peserta selesai (Anisa & Kevin) agar relasi lengkap
+        // Populate attendance for completed placements to support historical views.
         foreach ([$anisaPlacement, $kevinPlacement] as $completedPlacement) {
             $dates = $completedPlacement->is($kevinPlacement)
-                ? \Carbon\CarbonPeriod::create($completedPlacement->start_date, $completedPlacement->end_date)->filter(fn ($date) => $date->isWeekday())
-                : collect(range(1, 3))->map(fn (int $day) => $completedPlacement->start_date->copy()->addDays($day));
+                ? \Carbon\CarbonPeriod::create($completedPlacement->start_date, $completedPlacement->end_date)->filter(/** Keep weekdays in the completed placement period. */ fn ($date) => $date->isWeekday())
+                : collect(range(1, 3))->map(/** Build sample dates relative to the placement start. */ fn (int $day) => $completedPlacement->start_date->copy()->addDays($day));
             foreach ($dates as $attDate) {
                 $existingAtt = Attendance::query()
                     ->where('placement_id', $completedPlacement->id)
@@ -570,7 +572,7 @@ class DemoSeeder extends Seeder
             }
         }
 
-        // Pengajuan Izin & Sakit
+        // Populate permission and sick leave examples for supervisor decisions.
         if (! LeaveRequest::query()->where('placement_id', $rayhanPlacement->id)->whereDate('start_date', now()->addDays(3)->toDateString())->exists()) {
             LeaveRequest::query()->create([
                 'placement_id' => $rayhanPlacement->id,
@@ -598,7 +600,7 @@ class DemoSeeder extends Seeder
             ]);
         }
 
-        // 6. Proyek, Anggota Proyek, Tugas, dan Komentar
+        // Seed projects, project memberships, tasks and task comments.
         $projectSdm = Project::query()->updateOrCreate(
             ['name' => 'Pemutakhiran Data SDM Kesehatan Jatim'],
             [
@@ -710,7 +712,7 @@ class DemoSeeder extends Seeder
             ]
         );
 
-        // 7. Log Aktivitas Harian
+        // Seed daily placement activity logs for validation views.
         $activityLogSpecs = [
             [
                 'date' => now()->subDays(2)->toDateString(),
@@ -763,7 +765,7 @@ class DemoSeeder extends Seeder
             }
         }
 
-        // 8. Laporan Akhir (FinalReport)
+        // Seed final report versions and review outcomes.
         FinalReport::query()->updateOrCreate(
             [
                 'placement_id' => $anisaPlacement->id,
@@ -820,7 +822,7 @@ class DemoSeeder extends Seeder
             ]
         );
 
-        // 9. Penilaian (Evaluation & EvaluationDetail)
+        // Seed evaluations and their component scores.
         $components = GradeComponent::query()->active()->ordered()->get();
 
         $anisaEvaluation = Evaluation::query()->firstOrCreate(

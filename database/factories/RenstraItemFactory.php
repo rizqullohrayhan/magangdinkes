@@ -6,12 +6,14 @@ use App\Models\RenstraItem;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds fixtures for an active planning item available for project selection.
+ *
  * @extends Factory<RenstraItem>
  */
 class RenstraItemFactory extends Factory
 {
     /**
-     * Define the model's default state.
+     * Return the default attributes for an active planning item available for project selection.
      *
      * @return array<string, mixed>
      */

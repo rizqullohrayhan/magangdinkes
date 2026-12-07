@@ -1,4 +1,10 @@
-@props([
+{{--
+    Renders a DataTables host. Props: id identifies the table; columns define headings and data
+    keys; ajax, mode and export control data loading and CSV. rows populate client mode when the
+    default slot is empty. searchInput, statusFilter, statusColumn and filterInputs identify
+    filter controls. selectable, bulkEndpoint, bulkActions and bulkSubject configure selection and
+    the toolbar. The default slot supplies custom table content such as tbody. No named slots.
+--}}@props([
     'id',
     'columns' => [],
     'ajax' => null,

@@ -12,10 +12,13 @@ use App\Models\Supervisor;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds fixtures for a placement linking an application, intern, subdivision, supervisor and attendance location.
+ *
  * @extends Factory<Placement>
  */
 class PlacementFactory extends Factory
 {
+    /** Return the default attributes for a placement linking an application, intern, subdivision, supervisor and attendance location. */
     public function definition(): array
     {
         return [
@@ -30,25 +33,28 @@ class PlacementFactory extends Factory
         ];
     }
 
+    /** Set the placement status to active. */
     public function active(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set the placement status to active. */ fn (array $attributes) => [
             'status' => PlacementStatus::ACTIVE,
         ]);
     }
 
+    /** Set the fixture status to completed. */
     public function completed(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set the fixture status to completed. */ fn (array $attributes) => [
             'start_date' => now()->subMonths(3)->toDateString(),
             'end_date' => now()->subDays(1)->toDateString(),
             'status' => PlacementStatus::COMPLETED,
         ]);
     }
 
+    /** Set the placement status to cancelled. */
     public function cancelled(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set the placement status to cancelled. */ fn (array $attributes) => [
             'status' => PlacementStatus::CANCELLED,
         ]);
     }

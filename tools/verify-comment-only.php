@@ -45,6 +45,22 @@ function significantTokens(string $source): array
     return $tokens;
 }
 
+/**
+ * Remove leading Blade documentation comments that compile to empty output.
+ *
+ * @param string $path Repository-relative path identifying a Blade template.
+ * @param string $source Original template or PHP source with exact whitespace.
+ * @return string Source with template documentation excluded from tokenization.
+ */
+function comparableSource(string $path, string $source): string
+{
+    if (str_ends_with($path, '.blade.php')) {
+        return preg_replace('/\A(?:\{\{--(?:(?!--\}\}).)*--\}\})+/s', '', $source) ?? $source;
+    }
+
+    return $source;
+}
+
 try {
     $baseline = 'pre-docs';
     $changed = gitOutput(['diff', '--no-renames', '--name-only', '-z', $baseline, '--', '*.php']);
@@ -53,7 +69,7 @@ try {
     $failed = false;
 
     foreach ($paths as $path) {
-        // The verifier is the tooling deliverable introduced by this stage.
+        // The verifier itself is documentation tooling and has no baseline source.
         if ($path === 'tools/verify-comment-only.php') {
             continue;
         }
@@ -62,7 +78,8 @@ try {
         $currentPath = dirname(__DIR__).'/'.$path;
         $current = is_file($currentPath) ? file_get_contents($currentPath) : false;
         if ($entry === '' || $current === false
-            || significantTokens(gitOutput(['show', $baseline.':'.$path])) !== significantTokens($current)) {
+            || significantTokens(comparableSource($path, gitOutput(['show', $baseline.':'.$path])))
+                !== significantTokens(comparableSource($path, $current))) {
             fwrite(STDERR, "PHP tokens differ from {$baseline}: {$path}\n");
             $failed = true;
         }

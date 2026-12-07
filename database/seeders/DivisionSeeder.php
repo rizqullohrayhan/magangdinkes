@@ -6,8 +6,10 @@ use App\Models\Division;
 use App\Models\Subdivision;
 use Illuminate\Database\Seeder;
 
+/** Populate organizational divisions and subdivisions for placement choices. */
 class DivisionSeeder extends Seeder
 {
+    /** Populate organizational divisions and subdivisions for placement choices. */
     public function run(): void
     {
         $divisions = [

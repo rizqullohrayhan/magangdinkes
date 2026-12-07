@@ -5,8 +5,10 @@ namespace Database\Seeders;
 use App\Models\GradeComponent;
 use Illuminate\Database\Seeder;
 
+/** Populate active evaluation components and their starting weights. */
 class GradeComponentSeeder extends Seeder
 {
+    /** Populate active evaluation components and their starting weights. */
     public function run(): void
     {
         $components = [

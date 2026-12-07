@@ -5,9 +5,14 @@ namespace Database\Factories;
 use App\Models\LetterTemplateVersion;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/** @extends Factory<LetterTemplateVersion> */
+/**
+ * Builds fixtures for acceptance letter template version metadata.
+ *
+ * @extends Factory<LetterTemplateVersion>
+ */
 class LetterTemplateVersionFactory extends Factory
 {
+    /** Return the default attributes for acceptance letter template version metadata. */
     public function definition(): array
     {
         return [

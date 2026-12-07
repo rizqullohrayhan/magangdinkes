@@ -1,6 +1,6 @@
 <?php
 
-// Menu sidebar per peran. Item: [label, route] atau grup: [label, [[label, route], ...]]
+// Sidebar entries are keyed by users.role. Each entry is a [label, route] pair or a [label, child entries] group.
 return ['hr_admin' => [
     ['Beranda', 'hr.dashboard'],
     ['Pengajuan', [

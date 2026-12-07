@@ -5,7 +5,7 @@
 | D1 | selesai | 2026-12-07 | 1c4153b835398420b42f3c527fb7ba749b2da285 |
 | D2 | selesai | 2026-12-07 | ba453976c3a7ea42f037ba11d05c1ac70004ae45 |
 | D3 | selesai | 2026-12-07 | 8b547934df478afb2705419299bc182749c85138 |
-| D4 | belum | — | — |
+| D4 | selesai | 2026-12-07 | Docs Tahap D4 |
 | D5 | belum | — | — |
 
 The `pre-docs` tag points to `9bf4234`, the independent commit that
@@ -156,3 +156,43 @@ non-comment PHP tokens.
   the actual latest report version.
 - The intern certificate page queries all certificate states for the
   intern's placements, while the download service requires issued status.
+
+## D4 inventory and verification
+
+Each cell shows the documented count before and after D4. After D4, all
+declarations and templates in the table have documentation.
+
+| Folder | Classes or Blade components | Methods or functions | PHP callbacks |
+| --- | ---: | ---: | ---: |
+| public/js | — | 0 → 97 | — |
+| resources/js | — | 0 → 44 | — |
+| resources/views/components | 0 → 6 | — | — |
+| database/factories | 28 → 28 | 1 → 84 | 0 → 56 |
+| database/seeders | 0 → 9 | 2 → 10 | 0 → 2 |
+| routes | — | — | 0 → 7 |
+
+Also documented the route groups and six custom configuration files.
+There is no application `config/notifications.php` file. JavaScript was
+parsed and compared with Rolldown `minifySync` using `pre-docs` as the
+reference. All six files produced identical minified output. The PHP
+verifier recognizes leading Blade documentation comments and preserves
+remaining template bytes. Laravel's Blade compiler produced identical
+output for all six components. The cumulative PHP token check passed.
+Migration diffs were empty.
+
+SQLite in-memory migration and seed passed. The full suite returned 134
+passed, one skipped and 1,968 assertions before and after D4. Pint reported
+findings on 11 changed PHP files in check mode. No automatic fixes were
+applied because the fixer set includes non-comment token changes.
+
+## D4 findings
+
+- The public application dropdown displays full subdivisions as selectable.
+  The SDMK placement edit and group placement selectors disable options with
+  no usable capacity.
+- The attendance script requires explicit HTTPS and a secure context before
+  allowing camera startup and suppresses document drag-and-drop on the
+  attendance page.
+- RenstraSeeder defines a local array without writing any records and is
+  absent from DatabaseSeeder. The main office attendance location uses
+  placeholder coordinates.

@@ -9,10 +9,13 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds fixtures for a placement attendance correction with decision variants.
+ *
  * @extends Factory<AttendanceCorrection>
  */
 class AttendanceCorrectionFactory extends Factory
 {
+    /** Return the default attributes for a placement attendance correction with decision variants. */
     public function definition(): array
     {
         $date = now()->toDateString();
@@ -29,18 +32,20 @@ class AttendanceCorrectionFactory extends Factory
         ];
     }
 
+    /** Set pending status and clear decision metadata. */
     public function pending(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set pending status and clear decision metadata. */ fn (array $attributes) => [
             'status' => ApprovalStatus::PENDING,
             'processed_by' => null,
             'processed_at' => null,
         ]);
     }
 
+    /** Set approved status and the relevant review fields. */
     public function approved(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set approved status and the relevant review fields. */ fn (array $attributes) => [
             'status' => ApprovalStatus::APPROVED,
             'processed_by' => User::factory()->supervisor(),
             'processed_at' => now(),
@@ -48,9 +53,10 @@ class AttendanceCorrectionFactory extends Factory
         ]);
     }
 
+    /** Set rejected status and supporting decision fields. */
     public function rejected(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set rejected status and supporting decision fields. */ fn (array $attributes) => [
             'status' => ApprovalStatus::REJECTED,
             'processed_by' => User::factory()->supervisor(),
             'processed_at' => now(),

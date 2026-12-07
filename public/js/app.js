@@ -1,38 +1,49 @@
-(function () {
-  const b = document.body, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+(/** Initialize sidebar controls, CAPTCHA refresh, application forms and the shared decision modal. */ function () {
+  const b = document.body, $ = /**
+   * Find the first element matching a CSS selector within the supplied root.
+   * @param {string} s CSS selector to match.
+   * @param {Document|Element} r Scope for the selector.
+   * @returns {Element|null} First matching element, if present.
+   */ (s, r = document) => r.querySelector(s), $$ = /**
+   * Collect matching elements into an array within the supplied root.
+   * @param {string} s CSS selector to match.
+   * @param {Document|Element} r Scope for the selector.
+   * @returns {Element[]} Matching elements in document order.
+   */ (s, r = document) => [...r.querySelectorAll(s)];
   try { if (localStorage.getItem('sb') === '1') b.classList.add('collapsed'); } catch (e) {}
-  $('#col')?.addEventListener('click', () => { b.classList.toggle('collapsed'); try { localStorage.setItem('sb', b.classList.contains('collapsed') ? 1 : 0); } catch (e) {} });
-  $('#burger')?.addEventListener('click', () => b.classList.add('open'));
-  $('#scrim')?.addEventListener('click', () => b.classList.remove('open'));
-  $$('.grp').forEach(g => g.addEventListener('click', () => { const o = g.getAttribute('aria-expanded') === 'true'; g.setAttribute('aria-expanded', !o); g.nextElementSibling.classList.toggle('show', !o); }));
+  $('#col')?.addEventListener('click', /** On #col click, toggle the collapsed sidebar and remember the choice when localStorage is available. */ () => { b.classList.toggle('collapsed'); try { localStorage.setItem('sb', b.classList.contains('collapsed') ? 1 : 0); } catch (e) {} });
+  $('#burger')?.addEventListener('click', /** On #burger click, open the mobile sidebar. */ () => b.classList.add('open'));
+  $('#scrim')?.addEventListener('click', /** On #scrim click, close the mobile sidebar. */ () => b.classList.remove('open'));
+  $$('.grp').forEach(/** Bind each .grp control to its adjacent group panel. */ g => g.addEventListener('click', /** On group click, toggle aria-expanded and the adjoining panel visibility. */ () => { const o = g.getAttribute('aria-expanded') === 'true'; g.setAttribute('aria-expanded', !o); g.nextElementSibling.classList.toggle('show', !o); }));
 
   // Captcha refresh
-  $$('[data-captcha-refresh]').forEach(btn => btn.addEventListener('click', async () => {
+  $$('[data-captcha-refresh]').forEach(/** Bind each [data-captcha-refresh] button to the current CAPTCHA widget. */ btn => btn.addEventListener('click', /** On refresh click, fetch a new challenge, update .capq and clear the answer input. */ async () => {
     const r = await fetch(btn.dataset.captchaRefresh, { headers: { Accept: 'application/json' } });
     btn.closest('.cap').querySelector('.capq').textContent = (await r.json()).q; btn.closest('.cap').querySelector('input').value = '';
   }));
 
-  $$('[data-application-members]').forEach(section => {
+  $$('[data-application-members]').forEach(/** Wire member rows, template and add controls within [data-application-members]. */ section => {
     const list = $('[data-member-list]', section);
     const add = $('[data-add-member]', section);
     const template = $('[data-member-template]', section);
+    /** Synchronize member row labels, names and add availability after a change. */
     const update = () => {
       const rows = $$('[data-member-row]', list);
       add.disabled = rows.length >= Number(section.dataset.max);
-      rows.forEach((row, index) => {
+      rows.forEach(/** Label the first row as leader and keep its remove control hidden. */ (row, index) => {
         $('[data-member-title]', row).textContent = index === 0 ? 'Ketua / Penanggung Jawab' : `Anggota ${index + 1}`;
         $('[data-remove-member]', row).hidden = index === 0;
-        $$('[name]', row).forEach(field => {
+        $$('[name]', row).forEach(/** Rewrite the member field index to match its row position. */ field => {
           field.name = field.name.replace(/^members\[[^\]]+\]/, `members[${index}]`);
         });
       });
     };
-    add.addEventListener('click', () => {
+    add.addEventListener('click', /** On add click, clone the member template, reindex and focus the new row. */ () => {
       list.append(template.content.cloneNode(true));
       update();
       $('[data-member-row]:last-child input', list)?.focus();
     });
-    list.addEventListener('click', event => {
+    list.addEventListener('click', /** On a delegated remove click, remove a nonleader member row and reindex. */ event => {
       const button = event.target.closest('[data-remove-member]');
       if (button && !button.hidden) {
         button.closest('[data-member-row]').remove();
@@ -43,8 +54,13 @@
   });
 
   // Public application quota options follow the requested dates. A full subdivision remains selectable by applicants.
-  $$('form[data-quota-options]').forEach(form => {
+  $$('form[data-quota-options]').forEach(/** Bind requested-date changes for a public application quota form. */ form => {
     const start = $('[name=requested_start_date]', form), end = $('[name=requested_end_date]', form), subdivision = $('[name=preferred_subdivision_id]', form);
+    /**
+     * Fetch options for strictly ordered dates and preserve the selected subdivision if still listed.
+     *
+     * @returns {Promise<void>} Resolves after the control state has been updated.
+     */
     const refresh = async () => {
       if (!start?.value || !end?.value || end.value <= start.value) return;
       const url = new URL(form.dataset.quotaOptions, window.location.origin);
@@ -53,36 +69,47 @@
       if (!response.ok) return;
       const current = subdivision.value, groups = (await response.json()).groups;
       subdivision.replaceChildren(new Option('Pilih sub-bidang', ''));
-      Object.entries(groups).forEach(([division, entries]) => {
+      Object.entries(groups).forEach(/** Build an option group for one division returned by the quota endpoint. */ ([division, entries]) => {
         const group = document.createElement('optgroup'); group.label = division;
-        entries.forEach(entry => {
+        entries.forEach(/** Add the subdivision and available quota text, including full or unconfigured options. */ entry => {
           const suffix = !entry.has_quota ? 'kuota belum tersedia' : (entry.remaining > 0 ? `sisa ${entry.remaining}` : 'kuota penuh');
           const option = new Option(`${entry.name} — ${suffix}`, entry.id);
           group.append(option);
         });
         subdivision.append(group);
       });
-      if ([...subdivision.options].some(option => option.value === current)) subdivision.value = current;
+      if ([...subdivision.options].some(/** Check whether the previous subdivision is still present after refresh. */ option => option.value === current)) subdivision.value = current;
     };
     start?.addEventListener('change', refresh); end?.addEventListener('change', refresh);
   });
 
   // Placement edits refresh the available resources for the selected dates.
-  $$('form[data-placement-options]').forEach(form => {
+  $$('form[data-placement-options]').forEach(/** Wire a placement edit form to period-specific quota, supervisor and location options. */ form => {
     const start = $('[name=start_date]', form), end = $('[name=end_date]', form), subdivision = $('[name=subdivision_id]', form);
     const supervisor = $('[name=supervisor_id]', form), location = $('[name=attendance_location_id]', form);
     const submit = $('[type=submit]', form), error = $('[data-placement-options-error]', form);
     let entries = [];
     let revision = 0;
+    /**
+     * Replace supervisor and attendance location choices for the selected subdivision and restore supplied values.
+     *
+     * @param {string|null|undefined} supervisorId Supervisor selection to restore when available.
+     * @param {string|null|undefined} locationId Attendance location selection to restore when available.
+     */
     const fillRelated = (supervisorId, locationId) => {
-      const entry = entries.find(item => String(item.id) === subdivision.value);
+      const entry = entries.find(/** Find the quota response entry for the selected subdivision ID. */ item => String(item.id) === subdivision.value);
       supervisor.replaceChildren(new Option(form.dataset.supervisorPlaceholder, ''));
       location.replaceChildren(new Option('Pilih lokasi presensi', ''));
-      entry?.supervisors.forEach(item => supervisor.add(new Option(item.name, item.id)));
-      entry?.locations.forEach(item => location.add(new Option(item.name, item.id)));
+      entry?.supervisors.forEach(/** Append one eligible supervisor to the select. */ item => supervisor.add(new Option(item.name, item.id)));
+      entry?.locations.forEach(/** Append one eligible attendance location to the select. */ item => location.add(new Option(item.name, item.id)));
       supervisor.value = supervisorId ?? '';
       location.value = locationId ?? '';
     };
+    /**
+     * Fetch placement options, excluding the current placement, and apply only the latest response. Disable submit until valid options load.
+     *
+     * @returns {Promise<void>} Resolves after the control state has been updated.
+     */
     const refresh = async () => {
       const current = ++revision;
       const selected = form.dataset.defaultSubdivision ?? subdivision.value;
@@ -102,13 +129,13 @@
         if (current !== revision) return;
         entries = data.subdivisions;
         subdivision.replaceChildren(new Option('Pilih sub-bidang', ''));
-        entries.forEach(entry => {
+        entries.forEach(/** Create a subdivision option and disable it when quota is missing or exhausted. */ entry => {
           const label = entry.has_quota ? `sisa ${entry.remaining}` : 'kuota belum tersedia';
           const option = new Option(`${entry.division} / ${entry.name} (${label})`, entry.id);
           option.disabled = !entry.has_quota || entry.remaining < 1;
           subdivision.add(option);
         });
-        const keep = [...subdivision.options].some(option => option.value === selected && !option.disabled);
+        const keep = [...subdivision.options].some(/** Check that the prior subdivision remains available and enabled. */ option => option.value === selected && !option.disabled);
         subdivision.value = keep ? selected : '';
         fillRelated(supervisorId, locationId);
         delete form.dataset.defaultSubdivision;
@@ -121,10 +148,11 @@
     };
     start.addEventListener('change', refresh);
     end.addEventListener('change', refresh);
-    subdivision.addEventListener('change', () => fillRelated(supervisor.value, location.value));
+    subdivision.addEventListener('change', /** On subdivision change, refresh dependent supervisor and location lists. */ () => fillRelated(supervisor.value, location.value));
   });
 
   const institution = $('#institution_id'), institutionName = $('#institution_name');
+  /** Disable and clear the free-text institution when an institution ID is chosen. */
   const syncInstitution = () => {
     if (!institution || !institutionName) return;
     institutionName.disabled = institution.value !== '';
@@ -140,7 +168,7 @@
     // The shared modal can be rendered by partials with different markup. Only
     // wire the dynamic decision behavior when its required controls are present.
     if (!f || !reason || !err || !modal) return;
-    document.addEventListener('click', event => {
+    document.addEventListener('click', /** On a decision trigger click, configure the form action, method override, reason field and modal focus. */ event => {
       const button = event.target.closest('[data-decision][data-action]');
       if (!button) return;
       const rejected = button.dataset.decision === 'reject';
@@ -171,7 +199,7 @@
       modal.show();
       (rejected ? reason : submit).focus();
     });
-    f.addEventListener('submit', event => {
+    f.addEventListener('submit', /** On decision submit, block an empty required rejection reason or disable the submit button. */ event => {
       if ($('#dm-decision', m)?.value === 'reject' && reason.required && !reason.value.trim()) {
         event.preventDefault();
         err.textContent = 'Alasan wajib diisi.';

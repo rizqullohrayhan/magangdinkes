@@ -7,10 +7,13 @@ use App\Models\Institution;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds fixtures for an institution with school and university variants.
+ *
  * @extends Factory<Institution>
  */
 class InstitutionFactory extends Factory
 {
+    /** Return the default attributes for an institution with school and university variants. */
     public function definition(): array
     {
         return [
@@ -21,17 +24,19 @@ class InstitutionFactory extends Factory
         ];
     }
 
+    /** Set the institution type to school. */
     public function school(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set the institution type to school. */ fn (array $attributes) => [
             'name' => 'SMK Negeri '.fake()->numberBetween(1, 15).' '.fake()->city(),
             'type' => InstitutionType::SCHOOL,
         ]);
     }
 
+    /** Set the institution type to university. */
     public function university(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set the institution type to university. */ fn (array $attributes) => [
             'type' => InstitutionType::UNIVERSITY,
         ]);
     }

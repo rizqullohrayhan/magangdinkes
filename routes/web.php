@@ -28,6 +28,7 @@ use App\Support\Captcha;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+// Public landing page, account session and password reset.
 Route::get('/', [PublicController::class, 'landing'])->name('landing');
 Route::get('/login', [LoginController::class, 'create'])->name('login');
 Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login')->name('login.submit');
@@ -37,24 +38,30 @@ Route::post('/lupa-password', [PasswordResetController::class, 'sendResetLink'])
 Route::get('/atur-ulang-password/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
 Route::post('/atur-ulang-password', [PasswordResetController::class, 'resetPassword'])->name('password.update');
 
+// Public intake, application tracking and signed acceptance letter downloads.
 Route::get('/ajukan-magang', [PublicController::class, 'applicationForm'])->name('apply');
 Route::post('/ajukan-magang', [PublicController::class, 'apply'])->middleware('throttle:public-forms')->name('apply.submit');
 Route::get('/surat-penerimaan/{letter}/unduh', [AcceptanceLetterDownloadController::class, 'publicFinal'])
     ->middleware(['signed', 'throttle:public-forms'])->name('acceptance-letters.public-download');
 Route::get('/cek-status', [PublicController::class, 'statusForm'])->name('status');
 Route::post('/cek-status', [PublicController::class, 'status'])->middleware('throttle:public-forms')->name('status.submit');
+// Public verification by QR code or manual certificate number.
 Route::get('/verifikasi-sertifikat/{verification_code}', [PublicController::class, 'verifyCertificateCode'])->middleware('throttle:certificate-verification')->name('certificate.verify.code');
 Route::get('/verifikasi-sertifikat', [PublicController::class, 'verifyCertificateForm'])->name('verify');
 Route::post('/verifikasi-sertifikat', [PublicController::class, 'verifyCertificate'])->middleware('throttle:certificate-verification')->name('verify.submit');
+// Application form helpers for quota display and session CAPTCHA refresh.
 Route::get('/kuota-sub-bidang', [PublicController::class, 'quotaOptions'])->middleware('throttle:public-forms')->name('public.quota-options');
-Route::get('/captcha/refresh', fn () => response()->json(['q' => Captcha::make()]))->name('captcha.refresh');
+Route::get('/captcha/refresh', /** Generate a new math challenge and replace its session answer. */ fn () => response()->json(['q' => Captcha::make()]))->name('captcha.refresh');
 
+// Authenticated local demo account switch guarded by DemoImpersonationRequest.
 Route::middleware('auth')->post('/akun-demo/beralih', DemoImpersonationController::class)
     ->name('auth.demo-impersonate');
 
-Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group(function (): void {
+// SDMK back office for application, placement and certificate workflows.
+Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group(/** Register the routes available to authenticated hr_admin users. */ function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/geocode', [GeocodeController::class, 'index'])->middleware('throttle:geocode')->name('geocode');
+    // Application review, per-member decisions and cover letter access.
     Route::get('/pengajuan', [ApplicationController::class, 'index'])->name('applications');
     Route::get('/pengajuan/data', [ApplicationController::class, 'data'])->name('applications.data');
     Route::post('/pengajuan/bulk', [ApplicationController::class, 'bulkReject'])->middleware('throttle:bulk-actions')->name('applications.bulk');
@@ -64,20 +71,24 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::post('/pengajuan/{application}/terima', [ApplicationController::class, 'accept'])->name('applications.accept');
     Route::post('/pengajuan/{application}/tolak', [ApplicationController::class, 'reject'])->name('applications.reject');
     Route::get('/sertifikat/{certificate}/unduh', [HrCertificateController::class, 'download'])->name('certificates.download');
+    // Placement listings and date-dependent reassignment options.
     Route::get('/penempatan', [PlacementController::class, 'index'])->name('placements');
     Route::get('/penempatan/data', [PlacementController::class, 'data'])->name('placements.data');
     Route::get('/penempatan/options', PlacementOptionsController::class)->name('placement-options');
     Route::put('/penempatan/{placement}', [PlacementController::class, 'update'])->name('placements.update');
     Route::post('/penempatan/{placement}/batalkan', [PlacementController::class, 'cancel'])->name('placements.cancel');
+    // Register identical master data endpoints with a resource key for each model.
     foreach (['divisions', 'subdivisions', 'quotas', 'institutions', 'supervisors', 'locations', 'grade-components', 'renstra'] as $resource) {
         Route::get("/master/{$resource}", [MasterDataController::class, 'index'])->defaults('resource', $resource)->name("master.{$resource}.index");
         Route::post("/master/{$resource}", [MasterDataController::class, 'store'])->defaults('resource', $resource)->name("master.{$resource}.store");
         Route::put("/master/{$resource}/{record}", [MasterDataController::class, 'update'])->defaults('resource', $resource)->name("master.{$resource}.update");
         Route::delete("/master/{$resource}/{record}", [MasterDataController::class, 'destroy'])->defaults('resource', $resource)->name("master.{$resource}.destroy");
     }
+    // Attendance report table and CSV export.
     Route::get('/rekap-kehadiran', [AttendanceReportController::class, 'index'])->name('attendance-report');
     Route::get('/rekap-kehadiran/data', [AttendanceReportController::class, 'data'])->name('attendance-report.data');
     Route::get('/rekap-kehadiran/export', [AttendanceReportController::class, 'export'])->name('attendance-report.export');
+    // Draft generation, numbered certificate issuance and revocation.
     Route::get('/pengajuan-sertifikat', [HrCertificateController::class, 'index'])->name('certificate-requests');
     Route::get('/pengajuan-sertifikat/data', [HrCertificateController::class, 'data'])->name('certificates.data');
     Route::post('/pengajuan-sertifikat/massal', [HrCertificateController::class, 'bulk'])->middleware('throttle:bulk-actions')->name('certificates.bulk');
@@ -87,6 +98,7 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::get('/sertifikat/{certificate}/unggah', [HrCertificateController::class, 'issueForm'])->name('certificates.issue-form');
     Route::post('/sertifikat/{certificate}/unggah', [HrCertificateController::class, 'issue'])->name('certificates.issue');
     Route::post('/sertifikat/{certificate}/cabut', [HrCertificateController::class, 'revoke'])->name('certificates.revoke');
+    // Acceptance letter drafting, signed PDF upload and template management.
     Route::get('/surat-penerimaan', [AcceptanceLetterController::class, 'index'])->name('acceptance-letters.index');
     Route::get('/surat-penerimaan/data', [AcceptanceLetterController::class, 'data'])->name('acceptance-letters.data');
     Route::post('/surat-penerimaan/pengajuan/{application}/draft', [AcceptanceLetterController::class, 'generate'])->name('acceptance-letters.generate');
@@ -98,6 +110,7 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::post('/template-surat', [LetterTemplateController::class, 'store'])->name('letter-templates.store');
     Route::delete('/template-surat/aktif', [LetterTemplateController::class, 'restore'])->name('letter-templates.restore');
     Route::put('/pengaturan/surat', [SettingController::class, 'updateLetters'])->name('settings.letters');
+    // Workflow settings, audit inspection and locked evaluation maintenance.
     Route::get('/pengaturan', [SettingController::class, 'index'])->name('settings');
     Route::put('/pengaturan', [SettingController::class, 'update'])->name('settings.update');
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-logs');
@@ -107,16 +120,19 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::post('/penilaian/{evaluation}/buka-kunci', [EvaluationController::class, 'unlock'])->name('evaluations.unlock');
 });
 
-Route::get('/pembina/{any?}', function (Request $request) {
+// Preserve legacy supervisor bookmarks and their original query strings.
+Route::get('/pembina/{any?}', /** Permanently redirect the old path and preserve the query string. */ function (Request $request) {
     $suffix = substr($request->getPathInfo(), strlen('/pembina'));
     $query = $request->server('QUERY_STRING');
 
     return redirect('/pembimbing'.$suffix.($query ? '?'.$query : ''), 301);
 })->where('any', '.*');
 
-Route::prefix('pembimbing')->name('sv.')->middleware(['auth', 'role:supervisor'])->group(function (): void {
+// Pembimbing portal for assigned placements, projects, tasks and evaluations.
+Route::prefix('pembimbing')->name('sv.')->middleware(['auth', 'role:supervisor'])->group(/** Register the routes available to authenticated supervisors. */ function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/peserta', [SupervisorPortalController::class, 'interns'])->name('interns');
+    // Review attendance, corrections and leave through placement-scoped controllers.
     Route::get('/persetujuan/presensi-luar-radius', [SupervisorPortalController::class, 'outsideRadius'])->name('approvals.outside-radius');
     Route::get('/persetujuan/presensi-luar-radius/data', [SupervisorPortalController::class, 'outsideRadiusData'])->name('approvals.outside-radius.data');
     Route::get('/persetujuan/presensi-luar-radius/{attendance}/foto/{type}', [SupervisorPortalController::class, 'attendancePhoto'])->name('approvals.attendance-photo');
@@ -131,12 +147,15 @@ Route::prefix('pembimbing')->name('sv.')->middleware(['auth', 'role:supervisor']
     Route::get('/log-aktivitas', [SupervisorPortalController::class, 'activityLogs'])->name('activity-logs');
     Route::get('/log-aktivitas/data', [SupervisorPortalController::class, 'activityLogsData'])->name('activity-logs.data');
     Route::post('/log-aktivitas/{log}', [SupervisorPortalController::class, 'decideActivityLog'])->name('activity-logs.decision');
+    // Expose throttled bulk decisions only for the supported supervisor modules.
     foreach (['activity-logs', 'outside-radius', 'corrections', 'leaves'] as $module) {
         Route::post("/aksi-massal/{$module}", BulkActionController::class)->defaults('module', $module)->middleware('throttle:bulk-actions')->name("bulk.{$module}");
     }
+    // Review the latest final report and fetch private submitted artifacts.
     Route::get('/laporan-akhir', [SupervisorPortalController::class, 'finalReports'])->name('final-reports');
     Route::get('/laporan-akhir/{report}/file', [SupervisorPortalController::class, 'finalReportFile'])->name('final-reports.file');
     Route::post('/laporan-akhir/{report}', [SupervisorPortalController::class, 'decideFinalReport'])->name('final-reports.decision');
+    // Project membership and task management for the supervisor portal.
     Route::get('/project', [SupervisorPortalController::class, 'projects'])->name('projects');
     Route::post('/project', [SupervisorPortalController::class, 'storeProject'])->name('projects.store');
     Route::put('/project/{project}', [SupervisorPortalController::class, 'updateProject'])->name('projects.update');
@@ -147,6 +166,7 @@ Route::prefix('pembimbing')->name('sv.')->middleware(['auth', 'role:supervisor']
     Route::put('/project/{project}/tasks/{task}', [SupervisorPortalController::class, 'updateTask'])->name('projects.tasks.update');
     Route::delete('/project/{project}/tasks/{task}', [SupervisorPortalController::class, 'deleteTask'])->name('projects.tasks.destroy');
     Route::post('/project/{project}/tasks/{task}/comments', [SupervisorPortalController::class, 'commentTask'])->name('projects.tasks.comments.store');
+    // Assigned task board and shared task-link actions.
     Route::get('/papan-tugas', [SupervisorPortalController::class, 'board'])->name('board');
     Route::put('/papan-tugas/{task}', [SupervisorPortalController::class, 'moveTask'])->name('board.move');
     Route::post('/papan-tugas/{task}/tautan', [TaskLinkController::class, 'store'])->name('tasks.links.store');
@@ -159,9 +179,11 @@ Route::prefix('pembimbing')->name('sv.')->middleware(['auth', 'role:supervisor']
     Route::post('/penilaian/{placement}/kunci', [SupervisorPortalController::class, 'lockEvaluation'])->name('evaluations.lock');
 });
 
-Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->group(function (): void {
+// Intern portal for placement attendance, work records and issued document access.
+Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->group(/** Register the routes available to authenticated interns. */ function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/surat-penerimaan/{letter}/unduh', [AcceptanceLetterDownloadController::class, 'final'])->name('acceptance-letters.final');
+    // Attendance entry, single-use camera tokens, history and private photo downloads.
     Route::get('/presensi', [InternPortalController::class, 'attendance'])->name('attendance');
     Route::get('/presensi/data', [InternPortalController::class, 'attendanceData'])->name('attendance.data');
     Route::post('/presensi/kamera/{type}', [InternPortalController::class, 'captureToken'])
@@ -169,6 +191,7 @@ Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->grou
     Route::post('/presensi/masuk', [InternPortalController::class, 'checkIn'])->name('attendance.check-in');
     Route::post('/presensi/pulang', [InternPortalController::class, 'checkOut'])->name('attendance.check-out');
     Route::get('/presensi/{attendance}/foto/{type}', [InternPortalController::class, 'attendancePhoto'])->name('attendance.photo');
+    // Leave, correction and activity log submissions from the active placement.
     Route::get('/izin-sakit', [InternPortalController::class, 'leaves'])->name('leaves');
     Route::get('/izin-sakit/data', [InternPortalController::class, 'leavesData'])->name('leaves.data');
     Route::post('/izin-sakit', [InternPortalController::class, 'storeLeave'])->name('leaves.store');
@@ -181,10 +204,12 @@ Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->grou
     Route::post('/log-aktivitas', [InternPortalController::class, 'storeActivityLog'])->name('activity-logs.store');
     Route::put('/log-aktivitas/{log}', [InternPortalController::class, 'updateActivityLog'])->name('activity-logs.update');
     Route::delete('/log-aktivitas/{log}', [InternPortalController::class, 'deleteActivityLog'])->name('activity-logs.destroy');
+    // Assigned work, progress updates and task links.
     Route::get('/tugas', [InternPortalController::class, 'tasks'])->name('tasks');
     Route::put('/tugas/{task}', [InternPortalController::class, 'updateTask'])->name('tasks.update');
     Route::post('/tugas/{task}/tautan', [TaskLinkController::class, 'store'])->name('tasks.links.store');
     Route::delete('/tugas/{task}/tautan/{link}', [TaskLinkController::class, 'destroy'])->name('tasks.links.destroy');
+    // Final report and product submissions, with private file downloads.
     Route::post('/laporan-akhir/produk', [FinalReportProductController::class, 'store'])->name('final-report-products.store');
     Route::put('/laporan-akhir/produk/{product}', [FinalReportProductController::class, 'update'])->name('final-report-products.update');
     Route::delete('/laporan-akhir/produk/{product}', [FinalReportProductController::class, 'destroy'])->name('final-report-products.destroy');
@@ -196,7 +221,8 @@ Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->grou
     Route::get('/sertifikat/{certificate}/unduh', [InternCertificateController::class, 'download'])->name('certificate.download');
 });
 
-Route::prefix('pimpinan')->name('ex.')->middleware(['auth', 'role:executive'])->group(function (): void {
+// Executive dashboard and read-only certificate register.
+Route::prefix('pimpinan')->name('ex.')->middleware(['auth', 'role:executive'])->group(/** Register the read-only executive register and dashboard routes. */ function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/daftar-sertifikat', [HrCertificateController::class, 'index'])->name('certificate-register');
     Route::get('/daftar-sertifikat/data', [HrCertificateController::class, 'data'])->name('certificate-register.data');

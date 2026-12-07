@@ -10,10 +10,13 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds fixtures for daily attendance with check-in, checkout and radius evidence.
+ *
  * @extends Factory<Attendance>
  */
 class AttendanceFactory extends Factory
 {
+    /** Return the default attributes for daily attendance with check-in, checkout and radius evidence. */
     public function definition(): array
     {
         $date = now()->toDateString();
@@ -45,17 +48,19 @@ class AttendanceFactory extends Factory
         ];
     }
 
+    /** Set present attendance with automatic approval. */
     public function present(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set present attendance with automatic approval. */ fn (array $attributes) => [
             'status' => AttendanceStatus::PRESENT,
             'approval_status' => ApprovalStatus::AUTO,
         ]);
     }
 
+    /** Set a late check-in time on the fixture's attendance date. */
     public function late(): static
     {
-        return $this->state(function (array $attributes) {
+        return $this->state(/** Set a late check-in time on the fixture's attendance date. */ function (array $attributes) {
             $date = is_string($attributes['date'] ?? null) ? $attributes['date'] : now()->toDateString();
 
             return [
@@ -66,9 +71,10 @@ class AttendanceFactory extends Factory
         });
     }
 
+    /** Set outside-radius attendance pending approval. */
     public function outsideRadius(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set outside-radius attendance pending approval. */ fn (array $attributes) => [
             'check_in_distance_m' => 240,
             'radius_snapshot_m' => 100,
             'status' => AttendanceStatus::OUTSIDERADIUS,
@@ -77,27 +83,30 @@ class AttendanceFactory extends Factory
         ]);
     }
 
+    /** Set attendance approval metadata while preserving its classification. */
     public function approved(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set attendance approval metadata while preserving its classification. */ fn (array $attributes) => [
             'approval_status' => ApprovalStatus::APPROVED,
             'approved_by' => User::factory()->supervisor(),
             'approved_at' => now(),
         ]);
     }
 
+    /** Set attendance rejection metadata while preserving its classification. */
     public function rejected(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set attendance rejection metadata while preserving its classification. */ fn (array $attributes) => [
             'approval_status' => ApprovalStatus::REJECTED,
             'approved_by' => User::factory()->supervisor(),
             'approved_at' => now(),
         ]);
     }
 
+    /** Create an automatically classified absence without arrival or departure timestamps. */
     public function absent(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Create an automatically classified absence without arrival or departure timestamps. */ fn (array $attributes) => [
             'check_in_at' => null,
             'check_out_at' => null,
             'check_in_photo' => null,

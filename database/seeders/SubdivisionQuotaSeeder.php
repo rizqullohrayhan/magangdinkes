@@ -6,8 +6,10 @@ use App\Models\Subdivision;
 use App\Models\SubdivisionQuota;
 use Illuminate\Database\Seeder;
 
+/** Set current and next quarter capacity for active subdivisions. */
 class SubdivisionQuotaSeeder extends Seeder
 {
+    /** Set current and next quarter capacity for active subdivisions. */
     public function run(): void
     {
         $currentStart = now()->startOfQuarter()->toDateString();
@@ -31,6 +33,7 @@ class SubdivisionQuotaSeeder extends Seeder
         }
     }
 
+    /** Update or insert capacity for the subdivision and exact date window. */
     private function upsertQuota(int $subdivisionId, string $periodStart, string $periodEnd, int $quota): void
     {
         $record = SubdivisionQuota::query()

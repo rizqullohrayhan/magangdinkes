@@ -6,8 +6,10 @@ use App\Enums\InstitutionType;
 use App\Models\Institution;
 use Illuminate\Database\Seeder;
 
+/** Populate example schools and universities for application intake. */
 class InstitutionSeeder extends Seeder
 {
+    /** Populate example schools and universities for application intake. */
     public function run(): void
     {
         $institutions = [

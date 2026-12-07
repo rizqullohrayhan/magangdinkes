@@ -6,10 +6,13 @@ use App\Models\GradeComponent;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds fixtures for an active weighted evaluation component.
+ *
  * @extends Factory<GradeComponent>
  */
 class GradeComponentFactory extends Factory
 {
+    /** Return the default attributes for an active weighted evaluation component. */
     public function definition(): array
     {
         return [
@@ -20,9 +23,10 @@ class GradeComponentFactory extends Factory
         ];
     }
 
+    /** Clear the fixture's is_active flag. */
     public function inactive(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Clear the fixture's is_active flag. */ fn (array $attributes) => [
             'is_active' => false,
         ]);
     }

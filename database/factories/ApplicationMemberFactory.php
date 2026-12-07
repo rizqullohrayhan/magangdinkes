@@ -8,9 +8,14 @@ use App\Models\Application;
 use App\Models\ApplicationMember;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/** @extends Factory<ApplicationMember> */
+/**
+ * Builds fixtures for an applicant's identity and member decision within an application.
+ *
+ * @extends Factory<ApplicationMember>
+ */
 class ApplicationMemberFactory extends Factory
 {
+    /** Return the default attributes for an applicant's identity and member decision within an application. */
     public function definition(): array
     {
         return [

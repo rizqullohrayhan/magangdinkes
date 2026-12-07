@@ -4,11 +4,10 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 
+/** Run the master data seeds and add demo fixtures in the local environment. */
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
+    /** Run the master data seeds and add demo fixtures in the local environment. */
     public function run(): void
     {
         $this->call([

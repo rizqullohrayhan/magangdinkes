@@ -9,10 +9,13 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds fixtures for a subdivision project linked to its creator.
+ *
  * @extends Factory<Project>
  */
 class ProjectFactory extends Factory
 {
+    /** Return the default attributes for a subdivision project linked to its creator. */
     public function definition(): array
     {
         return [
@@ -26,23 +29,26 @@ class ProjectFactory extends Factory
         ];
     }
 
+    /** Set the project status to ongoing. */
     public function ongoing(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set the project status to ongoing. */ fn (array $attributes) => [
             'status' => ProjectStatus::ONGOING,
         ]);
     }
 
+    /** Set the fixture status to completed. */
     public function completed(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set the fixture status to completed. */ fn (array $attributes) => [
             'status' => ProjectStatus::COMPLETED,
         ]);
     }
 
+    /** Set the project status to on hold. */
     public function onHold(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set the project status to on hold. */ fn (array $attributes) => [
             'status' => ProjectStatus::ONHOLD,
         ]);
     }

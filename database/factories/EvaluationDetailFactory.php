@@ -8,10 +8,13 @@ use App\Models\GradeComponent;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds fixtures for a component score and weight snapshot.
+ *
  * @extends Factory<EvaluationDetail>
  */
 class EvaluationDetailFactory extends Factory
 {
+    /** Return the default attributes for a component score and weight snapshot. */
     public function definition(): array
     {
         return [

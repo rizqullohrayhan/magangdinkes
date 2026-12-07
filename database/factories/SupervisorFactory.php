@@ -8,10 +8,13 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds fixtures for a supervisor profile linked to its user and subdivision.
+ *
  * @extends Factory<Supervisor>
  */
 class SupervisorFactory extends Factory
 {
+    /** Return the default attributes for a supervisor profile linked to its user and subdivision. */
     public function definition(): array
     {
         return [

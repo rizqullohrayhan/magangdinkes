@@ -9,10 +9,13 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds fixtures for a versioned placement report with review states.
+ *
  * @extends Factory<FinalReport>
  */
 class FinalReportFactory extends Factory
 {
+    /** Return the default attributes for a versioned placement report with review states. */
     public function definition(): array
     {
         return [
@@ -27,16 +30,18 @@ class FinalReportFactory extends Factory
         ];
     }
 
+    /** Set submitted status with the fixture's submission fields. */
     public function submitted(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set submitted status with the fixture's submission fields. */ fn (array $attributes) => [
             'status' => FinalReportStatus::SUBMITTED,
         ]);
     }
 
+    /** Set the report status to revision and supply reviewer metadata. */
     public function revision(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set the report status to revision and supply reviewer metadata. */ fn (array $attributes) => [
             'status' => FinalReportStatus::REVISION,
             'revision_note' => 'Lengkapi bab kesimpulan dan lampiran dokumentasi.',
             'reviewed_by' => User::factory()->supervisor(),
@@ -44,9 +49,10 @@ class FinalReportFactory extends Factory
         ]);
     }
 
+    /** Set approved status and the relevant review fields. */
     public function approved(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set approved status and the relevant review fields. */ fn (array $attributes) => [
             'status' => FinalReportStatus::APPROVED,
             'revision_note' => null,
             'reviewed_by' => User::factory()->supervisor(),

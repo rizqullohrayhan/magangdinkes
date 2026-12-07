@@ -1,4 +1,8 @@
-<div class="modal fade" id="decision-modal" tabindex="-1" aria-labelledby="dm-title" aria-hidden="true">
+{{--
+    Renders a shared Bootstrap decision form with CSRF, decision and note fields. JavaScript
+    configures the endpoint, method override, reason requirements and optional bulk selection from
+    triggering controls. No props or slots.
+--}}<div class="modal fade" id="decision-modal" tabindex="-1" aria-labelledby="dm-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form class="modal-content" method="POST" aria-labelledby="dm-title" data-disable-on-submit>
             @csrf

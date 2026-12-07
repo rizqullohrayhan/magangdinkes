@@ -6,10 +6,13 @@ use App\Models\AttendanceLocation;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds fixtures for an active location with coordinates and an attendance radius.
+ *
  * @extends Factory<AttendanceLocation>
  */
 class AttendanceLocationFactory extends Factory
 {
+    /** Return the default attributes for an active location with coordinates and an attendance radius. */
     public function definition(): array
     {
         return [
@@ -23,9 +26,10 @@ class AttendanceLocationFactory extends Factory
         ];
     }
 
+    /** Clear the fixture's is_active flag. */
     public function inactive(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Clear the fixture's is_active flag. */ fn (array $attributes) => [
             'is_active' => false,
         ]);
     }

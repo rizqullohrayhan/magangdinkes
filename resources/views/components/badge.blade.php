@@ -1,4 +1,8 @@
-@props(['label' => null, 'type' => null, 'status' => null])
+{{--
+    Renders a status badge. Props: label and type override the text and Bootstrap variant; status
+    accepts a backed enum and supplies label() and color() when available. Extra attributes merge
+    into the badge element. No slots.
+--}}@props(['label' => null, 'type' => null, 'status' => null])
 @php
     if ($status instanceof \BackedEnum) {
         $label ??= method_exists($status, 'label') ? $status->label() : $status->value;

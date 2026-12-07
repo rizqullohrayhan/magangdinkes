@@ -28,8 +28,10 @@ return [
 
     'env' => env('APP_ENV', 'production'),
 
+    // The demo account switch also requires the application to run in the local environment.
     'demo_roles' => (bool) env('APP_DEMO_ROLES', env('APP_ENV', 'production') === 'local'),
 
+    // Map each demo role to the active account email selected by the local switcher.
     'demo_accounts' => [
         'hr_admin' => env('DEMO_ACCOUNT_HR_ADMIN', 'sdmk@dinkes.test'),
         'supervisor' => env('DEMO_ACCOUNT_SUPERVISOR', 'pembina@dinkes.test'),

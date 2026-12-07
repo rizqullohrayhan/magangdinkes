@@ -10,10 +10,13 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
 /**
+ * Builds fixtures for a placement certificate with issuance and verification lifecycle states.
+ *
  * @extends Factory<Certificate>
  */
 class CertificateFactory extends Factory
 {
+    /** Return the default attributes for a placement certificate with issuance and verification lifecycle states. */
     public function definition(): array
     {
         return [
@@ -36,21 +39,24 @@ class CertificateFactory extends Factory
         ];
     }
 
+    /** Set the fixture status to draft. */
     public function draft(): static
     {
-        return $this->state(fn () => ['status' => CertificateStatus::Draft]);
+        return $this->state(/** Set the fixture status to draft. */ fn () => ['status' => CertificateStatus::Draft]);
     }
 
+    /** Set the certificate request state. */
     public function requested(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set the certificate request state. */ fn (array $attributes) => [
             'status' => CertificateStatus::REQUESTED,
         ]);
     }
 
+    /** Set approved status and the relevant review fields. */
     public function approved(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set approved status and the relevant review fields. */ fn (array $attributes) => [
             'number' => '440/'.fake()->unique()->numerify('####').'/102.5/'.now()->year,
             'verification_code' => Str::ulid()->toBase32(),
             'status' => CertificateStatus::APPROVED,
@@ -59,9 +65,10 @@ class CertificateFactory extends Factory
         ]);
     }
 
+    /** Set rejected status and supporting decision fields. */
     public function rejected(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set rejected status and supporting decision fields. */ fn (array $attributes) => [
             'status' => CertificateStatus::REJECTED,
             'approved_by' => User::factory()->executive(),
             'approved_at' => now(),
@@ -69,9 +76,10 @@ class CertificateFactory extends Factory
         ]);
     }
 
+    /** Set issued status with a final artifact and issue metadata. */
     public function issued(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set issued status with a final artifact and issue metadata. */ fn (array $attributes) => [
             'number' => '440/'.fake()->unique()->numerify('####').'/102.5/'.now()->year,
             'verification_code' => Str::ulid()->toBase32(),
             'status' => CertificateStatus::ISSUED,
@@ -82,9 +90,10 @@ class CertificateFactory extends Factory
         ]);
     }
 
+    /** Set certificate revocation status and metadata. */
     public function revoked(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set certificate revocation status and metadata. */ fn (array $attributes) => [
             'number' => '440/'.fake()->unique()->numerify('####').'/102.5/'.now()->year,
             'verification_code' => Str::ulid()->toBase32(),
             'status' => CertificateStatus::REVOKED,

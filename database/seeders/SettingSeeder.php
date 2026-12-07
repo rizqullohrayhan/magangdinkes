@@ -5,8 +5,10 @@ namespace Database\Seeders;
 use App\Models\Setting;
 use Illuminate\Database\Seeder;
 
+/** Seed workflow defaults while preserving existing camera mode and checkout settings. */
 class SettingSeeder extends Seeder
 {
+    /** Seed workflow defaults while preserving existing camera mode and checkout settings. */
     public function run(): void
     {
         $settings = [

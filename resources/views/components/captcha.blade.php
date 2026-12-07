@@ -1,4 +1,8 @@
-@php $captchaService = app(\App\Services\CaptchaService::class); $field = $captchaService->fieldName(); @endphp
+{{--
+    Renders the configured CaptchaService widget and field-level errors. Math mode stores the
+    challenge answer in the session and exposes the refresh route; Turnstile uses the configured
+    site key. No props or slots.
+--}}@php $captchaService = app(\App\Services\CaptchaService::class); $field = $captchaService->fieldName(); @endphp
 @if ($captchaService->isTurnstile())
     <label class="form-label">Verifikasi keamanan</label>
     <div class="cf-turnstile" data-sitekey="{{ config('captcha.turnstile.site_key') }}"></div>

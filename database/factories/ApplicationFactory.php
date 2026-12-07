@@ -11,10 +11,13 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * Builds fixtures for an internship application with applicant details and a requested period.
+ *
  * @extends Factory<Application>
  */
 class ApplicationFactory extends Factory
 {
+    /** Return the default attributes for an internship application with applicant details and a requested period. */
     public function definition(): array
     {
         return [
@@ -44,9 +47,10 @@ class ApplicationFactory extends Factory
         ];
     }
 
+    /** Set submitted status with the fixture's submission fields. */
     public function submitted(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set submitted status with the fixture's submission fields. */ fn (array $attributes) => [
             'status' => ApplicationStatus::SUBMITTED,
             'rejection_reason' => null,
             'verified_by' => null,
@@ -54,9 +58,10 @@ class ApplicationFactory extends Factory
         ]);
     }
 
+    /** Set accepted status and application verification fields. */
     public function accepted(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set accepted status and application verification fields. */ fn (array $attributes) => [
             'status' => ApplicationStatus::ACCEPTED,
             'rejection_reason' => null,
             'verified_by' => User::factory()->hrAdmin(),
@@ -64,9 +69,10 @@ class ApplicationFactory extends Factory
         ]);
     }
 
+    /** Set rejected status and supporting decision fields. */
     public function rejected(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(/** Set rejected status and supporting decision fields. */ fn (array $attributes) => [
             'status' => ApplicationStatus::REJECTED,
             'rejection_reason' => 'Kuota sub-bidang pada periode tersebut sudah penuh.',
             'verified_by' => User::factory()->hrAdmin(),
