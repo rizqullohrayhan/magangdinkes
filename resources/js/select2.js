@@ -1,11 +1,7 @@
 import $ from 'jquery';
-import installSelect2 from 'select2';
-import 'select2/dist/css/select2.css';
 import 'select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.css';
 import '../css/select2.css';
 import id from './select2.id';
-
-installSelect2(window, $);
 
 const SEARCH_THRESHOLD = 8;
 let nextSelectId = 0;
@@ -13,6 +9,20 @@ const selector = 'select[data-select2]';
 
 /** Return the enhanced controls inside the supplied root, including the root itself. */
 const controls = root => $(root).find(selector).addBack(selector);
+
+/** Load the local browser distribution after app.js exposes the shared jQuery. */
+function loadSelect2() {
+    const source = document.querySelector('meta[name="select2-script"]')?.content;
+    if (!source) return;
+
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = source;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.append(script);
+    });
+}
 
 /** Render quota text safely as a badge while retaining a readable native option. */
 const quotaTemplate = item => {
@@ -38,6 +48,8 @@ const matchOption = (params, item) => {
 
 /** Enhance native selects once and keep their existing native change listeners working. */
 window.initSelect2 = (root = document) => {
+    if (!$.fn.select2) return;
+
     controls(root).each((_index, select) => {
         const element = $(select);
         if (element.data('select2')?.options) return;
@@ -86,11 +98,13 @@ window.initSelect2 = (root = document) => {
         }
 
         const instance = element.data('select2');
+        select.hidden = true;
+        select.style.setProperty('display', 'none', 'important');
         const selection = instance.$selection;
+        const description = select.getAttribute('aria-describedby');
         if (label) selection.attr('aria-label', label);
         if (select.classList.contains('is-invalid') || select.getAttribute('aria-invalid') === 'true') {
             selection.attr('aria-invalid', 'true');
-            const description = select.getAttribute('aria-describedby');
             if (description) selection.attr('aria-describedby', description);
         }
         element.on('select2:open.simagangSelect', () => {
@@ -98,12 +112,32 @@ window.initSelect2 = (root = document) => {
             instance.dropdown.$search?.attr('aria-label', searchLabel);
             instance.selection.$search?.attr('aria-label', searchLabel);
         });
+        let feedback;
         element.on('change.simagangSelect', event => {
+            if (feedback && select.validity.valid) {
+                feedback.remove();
+                feedback = undefined;
+                if (description) selection.attr('aria-describedby', description);
+                else selection.removeAttr('aria-describedby');
+                if (!select.classList.contains('is-invalid') && select.getAttribute('aria-invalid') !== 'true') selection.removeAttr('aria-invalid');
+            }
             if (!event.isTrigger) return;
             event.stopImmediatePropagation();
             select.dispatchEvent(new Event('change', { bubbles: true }));
         });
-        element.on('invalid.simagangSelect', () => selection.trigger('focus'));
+        element.on('invalid.simagangSelect', event => {
+            event.preventDefault();
+            if (!feedback) {
+                feedback = document.createElement('div');
+                feedback.className = 'invalid-feedback d-block';
+                feedback.setAttribute('role', 'alert');
+                feedback.setAttribute('data-select2-validation', '');
+                feedback.id = instance.id + '-validation';
+                instance.$container[0].after(feedback);
+            }
+            feedback.textContent = select.validationMessage;
+            selection.attr({ 'aria-invalid': 'true', 'aria-describedby': feedback.id }).trigger('focus');
+        });
     });
 };
 
@@ -111,11 +145,23 @@ window.initSelect2 = (root = document) => {
 window.destroySelect2 = root => {
     controls(root).each((_index, select) => {
         const element = $(select);
-        if (element.data('select2')?.options) element.off('.simagangSelect').select2('destroy');
+        const instance = element.data('select2');
+        if (!instance?.options) return;
+
+        instance.$container.next('[data-select2-validation]').remove();
+        element.off('.simagangSelect').select2('destroy');
+        select.style.removeProperty('display');
+        select.hidden = false;
     });
 };
 
-$(function () {
+$(async function () {
+    try {
+        if (!$.fn.select2) await loadSelect2();
+    } catch {
+        console.error('Aset Select2 lokal gagal dimuat.');
+        return;
+    }
     window.initSelect2();
     $(document).on('preDraw.dt', 'table[data-datatable]', event => {
         if (event.target === event.currentTarget) window.destroySelect2(event.currentTarget);

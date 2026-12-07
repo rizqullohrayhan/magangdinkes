@@ -47,7 +47,7 @@ Filter kode pengajuan di halaman penempatan menggunakan input teks. Tabel penemp
 
 - Sub-bidang penuh masih dapat dipilih sebagai preferensi pengajuan publik. SDMK melihat kuota dan status opsi menurut periode. Pencarian sub-bidang mencakup nama bidang induk.
 - Opsi native pada halaman tetap dirender agar select yang sudah terisi berfungsi bila bundel Select2 gagal dimuat. Pencarian Select2 pada daftar besar memakai endpoint berpaginasi. Pilihan bergantung periode di SDMK tetap memakai skrip formulir untuk mengambil opsi dan memulihkan pilihan sebelumnya.
-- jQuery Vite digunakan bersama DataTables dan Select2. Perubahan Select2 memicu event change sehingga filter, ekspor, dan pilihan terkait tetap bekerja dengan nilai asli formulir.
+- JavaScript dan CSS inti Select2 dilayani langsung dari public/select2-4.2.0. DataTables dan Select2 berbagi jQuery dari Vite. Setelah Select2 aktif, kontrol asli disembunyikan dan tetap menyimpan nilai yang dikirim oleh formulir.
 
 ## Cara mencoba
 
