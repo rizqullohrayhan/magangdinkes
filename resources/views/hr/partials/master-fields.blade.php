@@ -9,34 +9,34 @@
         @include('hr.partials.active-field')
         @break
     @case('subdivisions')
-        <label class="form-label">Bidang</label><select class="form-select" name="division_id" required><option value="">Pilih bidang</option>@foreach($divisions as $division)<option value="{{ $division->id }}" @selected((string)$value('division_id') === (string)$division->id)>{{ $division->name }}</option>@endforeach</select>
+        <label class="form-label">Bidang</label><select data-select2 class="form-select" name="division_id" required><option value="">Pilih bidang</option>@foreach($divisions as $division)<option value="{{ $division->id }}" @selected((string)$value('division_id') === (string)$division->id)>{{ $division->name }}</option>@endforeach</select>
         <label class="form-label mt-2">Kode sub-bidang</label><input class="form-control" name="code" maxlength="20" value="{{ $value('code') }}">
         <label class="form-label mt-2">Nama sub-bidang</label><input class="form-control" name="name" maxlength="255" value="{{ $value('name') }}" required>
         <label class="form-label mt-2">Alias</label><input class="form-control" name="alias" value="{{ $value('alias') }}">
         @include('hr.partials.active-field')
         @break
     @case('quotas')
-        <label class="form-label">Sub-bidang</label><select class="form-select" name="subdivision_id" required><option value="">Pilih sub-bidang</option>@foreach($subdivisions as $subdivision)<option value="{{ $subdivision->id }}" @selected((string)$value('subdivision_id') === (string)$subdivision->id)>{{ $subdivision->division->name }} · {{ $subdivision->name }}</option>@endforeach</select>
+        <label class="form-label">Sub-bidang</label><select data-select2 class="form-select" name="subdivision_id" required><option value="">Pilih sub-bidang</option>@foreach($subdivisions as $subdivision)<option value="{{ $subdivision->id }}" @selected((string)$value('subdivision_id') === (string)$subdivision->id)>{{ $subdivision->division->name }} · {{ $subdivision->name }}</option>@endforeach</select>
         <div class="row g-2"><div class="col"><label class="form-label mt-2">Mulai periode</label><input class="form-control" name="period_start" type="date" value="{{ old('period_start', $record?->period_start?->format('Y-m-d') ?? now()->toDateString()) }}" required></div><div class="col"><label class="form-label mt-2">Akhir periode</label><input class="form-control" name="period_end" type="date" value="{{ old('period_end', $record?->period_end?->format('Y-m-d') ?? now()->addMonths(3)->toDateString()) }}" required></div></div>
         <label class="form-label mt-2">Jumlah kuota</label><input class="form-control" name="quota" type="number" min="0" max="65535" value="{{ $value('quota', 0) }}" required>
         @break
     @case('institutions')
         <label class="form-label">Nama institusi</label><input class="form-control" name="name" value="{{ $value('name') }}" required>
-        <label class="form-label mt-2">Jenis institusi</label><select class="form-select" name="type" required>@foreach($institutionsTypes as $type)<option value="{{ $type->value }}" @selected($value('type', \App\Enums\InstitutionType::UNIVERSITY->value) === $type->value)>{{ $type->label() }}</option>@endforeach</select>
+        <label class="form-label mt-2">Jenis institusi</label><select data-select2 class="form-select" name="type" required>@foreach($institutionsTypes as $type)<option value="{{ $type->value }}" @selected($value('type', \App\Enums\InstitutionType::UNIVERSITY->value) === $type->value)>{{ $type->label() }}</option>@endforeach</select>
         <label class="form-label mt-2">Alamat</label><textarea class="form-control" name="address">{{ $value('address') }}</textarea>
         <label class="form-label mt-2">Kontak</label><input class="form-control" name="contact" value="{{ $value('contact') }}">
         @break
     @case('supervisors')
         <label class="form-label">Nama {{ __('terms.supervisor_lower') }}</label><input class="form-control" name="name" value="{{ $value('name', $record?->user?->name) }}" required>
         <label class="form-label mt-2">Email akun</label><input class="form-control" name="email" type="email" value="{{ $value('email', $record?->user?->email) }}" required>
-        <label class="form-label mt-2">Sub-bidang</label><select class="form-select" name="subdivision_id"><option value="">Belum ditetapkan</option>@foreach($subdivisions as $subdivision)<option value="{{ $subdivision->id }}" @selected((string)$value('subdivision_id') === (string)$subdivision->id)>{{ $subdivision->division->name }} · {{ $subdivision->name }}</option>@endforeach</select>
+        <label class="form-label mt-2">Sub-bidang</label><select data-select2 class="form-select" name="subdivision_id"><option value="">Belum ditetapkan</option>@foreach($subdivisions as $subdivision)<option value="{{ $subdivision->id }}" @selected((string)$value('subdivision_id') === (string)$subdivision->id)>{{ $subdivision->division->name }} · {{ $subdivision->name }}</option>@endforeach</select>
         <label class="form-label mt-2">NIP</label><input class="form-control" name="employee_number" value="{{ $value('employee_number') }}">
         <label class="form-label mt-2">Jabatan</label><input class="form-control" name="position" value="{{ $value('position') }}">
         <label class="form-label mt-2">Telepon</label><input class="form-control" name="phone" value="{{ $value('phone') }}">
         @break
     @case('locations')
         @php($mapId = 'location-map-'.($record?->id ?? 'new'))
-        <label class="form-label">Sub-bidang (kosong untuk lokasi umum)</label><select class="form-select" name="subdivision_id"><option value="">Berlaku umum</option>@foreach($subdivisions as $subdivision)<option value="{{ $subdivision->id }}" @selected((string)$value('subdivision_id') === (string)$subdivision->id)>{{ $subdivision->division->name }} · {{ $subdivision->name }}</option>@endforeach</select>
+        <label class="form-label">Sub-bidang (kosong untuk lokasi umum)</label><select data-select2 class="form-select" name="subdivision_id"><option value="">Berlaku umum</option>@foreach($subdivisions as $subdivision)<option value="{{ $subdivision->id }}" @selected((string)$value('subdivision_id') === (string)$subdivision->id)>{{ $subdivision->division->name }} · {{ $subdivision->name }}</option>@endforeach</select>
         <label class="form-label mt-2">Nama lokasi</label><input class="form-control" name="name" value="{{ $value('name') }}" required>
         <label class="form-label mt-2">Alamat</label><textarea class="form-control" name="address">{{ $value('address') }}</textarea>
         <label class="form-label mt-3" for="{{ $mapId }}">Peta lokasi presensi</label>

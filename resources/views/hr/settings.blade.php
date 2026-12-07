@@ -18,12 +18,9 @@
                     value="{{ old('min_check_out_time_friday', $minCheckOutTimeFriday) }}">
                 <small>Kosongkan untuk memakai jam pulang minimal biasa.</small>
                 @error('min_check_out_time_friday')<p class="text-danger">{{ $message }}</p>@enderror
-                <label class="form-label d-block mt-2" for="attendance_photo_mode">Mode foto presensi</label>
-                <select class="form-select" id="attendance_photo_mode" name="attendance_photo_mode" required>
-                    <option value="live_camera" @selected(old('attendance_photo_mode', $attendancePhotoMode) === 'live_camera')>Kamera langsung</option>
-                    <option value="off" @selected(old('attendance_photo_mode', $attendancePhotoMode) === 'off')>Mode darurat tanpa foto</option>
-                </select>
-                @error('attendance_photo_mode')<p class="text-danger">{{ $message }}</p>@enderror
+                <x-select name="attendance_photo_mode" id="attendance_photo_mode" label="Mode foto presensi"
+                    :options="['live_camera' => 'Kamera langsung', 'off' => 'Mode darurat tanpa foto']"
+                    :selected="$attendancePhotoMode" required />
                 <label class="form-label" for="late_tolerance_minutes">Toleransi terlambat (menit)</label>
                 <input class="form-control" id="late_tolerance_minutes" type="number" name="late_tolerance_minutes" min="0" max="180" value="{{ old('late_tolerance_minutes', $lateToleranceMinutes) }}" required>
                 <label class="form-label" for="photo_retention_days">Masa simpan foto presensi (hari)</label>

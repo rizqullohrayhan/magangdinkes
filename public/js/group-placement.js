@@ -56,14 +56,20 @@
      */
     const selectOptions = (select, placeholder, entries) => {
       const selected = select.dataset.selected ?? select.value;
+      window.destroySelect2?.(select);
       select.replaceChildren(new Option(placeholder, ''), ...entries.map(/** Convert a resource entry to an option and disable unavailable entries. */ entry => {
         const option = new Option(entry.label ?? entry.name, entry.id);
+        if (entry.quota) {
+          option.dataset.optionLabel = `${entry.division} / ${entry.name}`;
+          option.dataset.quota = entry.quota;
+        }
         option.disabled = Boolean(entry.unavailable);
         return option;
       }));
       select.value = selected;
       if (select.selectedIndex === -1) select.value = '';
       delete select.dataset.selected;
+      window.initSelect2?.(select);
     };
     /**
      * Read the member's [data-accepted] checkbox state.
@@ -129,12 +135,14 @@
         if (used) quota += `, dipakai form ini: ${used}`;
         return {
           ...subdivision,
+          quota,
           label: `${subdivision.division} / ${subdivision.name} (${quota})`,
           unavailable: section !== defaults && (!subdivision.has_quota || remaining === 0),
         };
       });
       selectOptions(subdivision_id, 'Pilih sub-bidang', options);
       const selected = options.find(/** Find the selected subdivision option for dependent resources. */ option => String(option.id) === subdivision_id.value);
+      supervisor_id.dataset.lookupSubdivision = subdivision_id.value;
       selectOptions(supervisor_id, form.dataset.supervisorPlaceholder, selected?.supervisors ?? []);
       selectOptions(attendance_location_id, 'Pilih lokasi presensi', selected?.locations ?? []);
       subdivision_id.setCustomValidity(selected?.unavailable ? 'Kuota penempatan tidak cukup. Pilih sub-bidang atau periode lain.' : '');

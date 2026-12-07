@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\BulkActionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LookupController;
 use App\Http\Controllers\FinalReportProductController;
 use App\Http\Controllers\TaskLinkController;
 use App\Http\Controllers\Hr\AcceptanceLetterController;
@@ -49,6 +50,8 @@ Route::post('/cek-status', [PublicController::class, 'status'])->middleware('thr
 Route::get('/verifikasi-sertifikat/{verification_code}', [PublicController::class, 'verifyCertificateCode'])->middleware('throttle:certificate-verification')->name('certificate.verify.code');
 Route::get('/verifikasi-sertifikat', [PublicController::class, 'verifyCertificateForm'])->name('verify');
 Route::post('/verifikasi-sertifikat', [PublicController::class, 'verifyCertificate'])->middleware('throttle:certificate-verification')->name('verify.submit');
+Route::get('/pilihan/institusi', [LookupController::class, 'institutions'])->middleware('throttle:60,1')->name('public.lookups.institutions');
+
 // Application form helpers for quota display and session CAPTCHA refresh.
 Route::get('/kuota-sub-bidang', [PublicController::class, 'quotaOptions'])->middleware('throttle:public-forms')->name('public.quota-options');
 Route::get('/captcha/refresh', /** Generate a new math challenge and replace its session answer. */ fn () => response()->json(['q' => Captcha::make()]))->name('captcha.refresh');
@@ -61,6 +64,10 @@ Route::middleware('auth')->post('/akun-demo/beralih', DemoImpersonationControlle
 Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group(/** Register the routes available to authenticated hr_admin users. */ function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/geocode', [GeocodeController::class, 'index'])->middleware('throttle:geocode')->name('geocode');
+    Route::get('/pilihan/pengguna-audit', [LookupController::class, 'auditUsers'])->middleware('throttle:60,1')->name('lookups.audit-users');
+    Route::get('/pilihan/pembimbing-penempatan', [LookupController::class, 'placementSupervisors'])->middleware('throttle:60,1')->name('lookups.placement-supervisors');
+    Route::get('/pilihan/pembimbing-pengajuan', [LookupController::class, 'applicationSupervisors'])->middleware('throttle:60,1')->name('lookups.application-supervisors');
+    Route::get('/pilihan/pembimbing-sub-bidang', [LookupController::class, 'subdivisionSupervisors'])->middleware('throttle:60,1')->name('lookups.subdivision-supervisors');
     // Application review, per-member decisions and cover letter access.
     Route::get('/pengajuan', [ApplicationController::class, 'index'])->name('applications');
     Route::get('/pengajuan/data', [ApplicationController::class, 'data'])->name('applications.data');
@@ -156,6 +163,8 @@ Route::prefix('pembimbing')->name('sv.')->middleware(['auth', 'role:supervisor']
     Route::get('/laporan-akhir/{report}/file', [SupervisorPortalController::class, 'finalReportFile'])->name('final-reports.file');
     Route::post('/laporan-akhir/{report}', [SupervisorPortalController::class, 'decideFinalReport'])->name('final-reports.decision');
     // Project membership and task management for the supervisor portal.
+    Route::get('/pilihan/renstra', [LookupController::class, 'renstra'])->middleware('throttle:60,1')->name('lookups.renstra');
+    Route::get('/project/{project}/pilihan/penempatan', [LookupController::class, 'projectPlacements'])->middleware('throttle:60,1')->name('lookups.project-placements');
     Route::get('/project', [SupervisorPortalController::class, 'projects'])->name('projects');
     Route::post('/project', [SupervisorPortalController::class, 'storeProject'])->name('projects.store');
     Route::put('/project/{project}', [SupervisorPortalController::class, 'updateProject'])->name('projects.update');
@@ -199,6 +208,7 @@ Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->grou
     Route::get('/koreksi-presensi', [InternPortalController::class, 'corrections'])->name('corrections');
     Route::get('/koreksi-presensi/data', [InternPortalController::class, 'correctionsData'])->name('corrections.data');
     Route::post('/koreksi-presensi/{attendance}', [InternPortalController::class, 'storeCorrection'])->name('corrections.store');
+    Route::get('/pilihan/tugas', [InternPortalController::class, 'activityTaskLookup'])->middleware('throttle:60,1')->name('lookups.tasks');
     Route::get('/log-aktivitas', [InternPortalController::class, 'activityLogs'])->name('activity-logs');
     Route::get('/log-aktivitas/data', [InternPortalController::class, 'activityLogsData'])->name('activity-logs.data');
     Route::post('/log-aktivitas', [InternPortalController::class, 'storeActivityLog'])->name('activity-logs.store');

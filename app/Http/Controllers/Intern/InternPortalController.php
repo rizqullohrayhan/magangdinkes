@@ -11,6 +11,8 @@ use App\Enums\FinalReportStatus;
 use App\Enums\LeaveType;
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
+use App\Services\SelectLookupService;
+use App\Http\Requests\LookupRequest;
 use App\Http\Requests\Intern\AttendanceRequest;
 use App\Http\Requests\Intern\StoreActivityLogRequest;
 use App\Http\Requests\Intern\StoreCorrectionRequest;
@@ -363,6 +365,21 @@ class InternPortalController extends Controller
         }
 
         return view('in.activity-logs', ['placement' => $placement, 'tasks' => $placement->tasks()->orderBy('title')->get(['id', 'title'])]);
+    }
+
+    /**
+     * Search only the tasks attached to the intern's current placement.
+     *
+     * @return \Illuminate\Http\JsonResponse Paginated task identifiers and titles.
+     * @throws \Illuminate\Auth\Access\AuthorizationException If the account cannot view activity logs.
+     */
+    public function activityTaskLookup(LookupRequest $request, SelectLookupService $lookups): \Illuminate\Http\JsonResponse
+    {
+        $placement = $this->placement();
+        abort_if($placement === null, 403);
+        Gate::authorize('viewAny', ActivityLog::class);
+
+        return $lookups->results($request, $placement->tasks()->getQuery(), 'tasks.id', 'title');
     }
 
     /**

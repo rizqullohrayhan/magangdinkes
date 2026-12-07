@@ -52,7 +52,7 @@
                                     @csrf
                                     @method('PUT')
                                     <label class="form-label" for="task-status-{{ $task->id }}">Pindahkan ke</label>
-                                    <select id="task-status-{{ $task->id }}" class="form-select mb-2" name="status">
+                                    <select data-select2 id="task-status-{{ $task->id }}" class="form-select mb-2" name="status" aria-label="Status tugas">
                                         @foreach($statuses as $next)<option value="{{ $next->value }}" @selected($status === $next)>{{ $next->label() }}</option>@endforeach
                                     </select>
                                     <label class="form-label" for="task-progress-{{ $task->id }}">Progres</label>

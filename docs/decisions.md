@@ -70,3 +70,8 @@
 - JavaScript dipastikan menghasilkan keluaran minifikasi Rolldown yang
   sama dengan baseline. Keenam komponen Blade menghasilkan kode kompilasi
   yang sama dan migration sama dengan baseline.
+
+## Select2 Formulir
+
+- Dropdown Blade memakai komponen select bersama atau atribut data-select2 untuk markup khusus. Lookup daftar yang tumbuh menggunakan pagination, pembatasan peran, dan dua karakter minimum.
+- Preferensi sub-bidang pada pengajuan publik mengikuti aturan penerimaan yang sudah ada. Lihat inventaris, pengecualian, dan cara mencoba di select2.md.

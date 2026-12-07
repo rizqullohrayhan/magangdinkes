@@ -6,7 +6,7 @@
     <div class="d-flex flex-wrap gap-3">
         <div>
             <label class="form-label" for="certificate-status-filter">Filter status</label>
-            <select class="form-select" id="certificate-status-filter">
+            <select data-select2 class="form-select" id="certificate-status-filter">
                 <option value="">Semua status</option>
                 @foreach ($statuses as $status)
                     <option value="{{ $status->value }}">{{ $status->label() }}</option>

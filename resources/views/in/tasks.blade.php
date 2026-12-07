@@ -53,7 +53,7 @@
                                             @csrf
                                             @method('PUT')
                                             <label class="form-label" for="task-status-{{ $task->id }}">Status</label>
-                                            <select id="task-status-{{ $task->id }}" class="form-select mb-2" name="status">
+                                            <select data-select2 id="task-status-{{ $task->id }}" class="form-select mb-2" name="status" aria-label="Status tugas">
                                                 @foreach($statuses->reject(fn($option) => $option === \App\Enums\TaskStatus::DONE) as $option)
                                                     <option value="{{ $option->value }}" @selected($option === $task->status)>{{ $option->label() }}</option>
                                                 @endforeach

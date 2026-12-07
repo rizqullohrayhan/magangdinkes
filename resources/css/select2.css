@@ -1,0 +1,33 @@
+.select2-container--bootstrap-5 .select2-selection {
+    border-radius: var(--bs-border-radius);
+}
+
+.select2-container--bootstrap-5.select2-container--focus .select2-selection,
+.select2-container--bootstrap-5.select2-container--open .select2-selection {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--primary) 25%, transparent);
+}
+
+.select2-container--bootstrap-5 .select2-dropdown .select2-results__option--highlighted[aria-selected] {
+    background-color: var(--primary-d);
+    color: white;
+}
+
+.select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.select2-quota {
+    display: inline-flex;
+    align-items: center;
+    column-gap: .35rem;
+    white-space: normal;
+}
+
+.form-select-sm + .select2-container--bootstrap-5 .select2-selection {
+    min-height: calc(1.5em + .5rem + 2px);
+    padding-block: .25rem;
+    font-size: .875rem;
+}

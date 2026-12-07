@@ -15,21 +15,18 @@
                 $value = $member[$field] ?? '';
                 $value = is_scalar($value) ? $value : '';
             @endphp
-            <label class="col-md-6">
-                <span class="form-label required">{{ $label }}</span>
+            <div class="col-md-6">
                 @if ($type)
-                    <input class="form-control @error($errorKey) is-invalid @enderror" name="members[{{ $index }}][{{ $field }}]"
+                    <label class="form-label required" for="member-{{ $index }}-{{ $field }}">{{ $label }}</label>
+                    <input id="member-{{ $index }}-{{ $field }}" class="form-control @error($errorKey) is-invalid @enderror" name="members[{{ $index }}][{{ $field }}]"
                         type="{{ $type }}" maxlength="{{ $max }}" value="{{ $value }}" required>
+                    @error($errorKey) <span class="invalid-feedback">{{ $message }}</span> @enderror
                 @else
-                    <select class="form-select @error($errorKey) is-invalid @enderror" name="members[{{ $index }}][{{ $field }}]" required>
-                        <option value="">Pilih jenjang</option>
-                        @foreach (\App\Enums\EducationLevel::cases() as $level)
-                            <option value="{{ $level->value }}" @selected($value === $level->value)>{{ $level->label() }}</option>
-                        @endforeach
-                    </select>
+                    <x-select id="member-{{ $index }}-{{ $field }}" name="members[{{ $index }}][{{ $field }}]"
+                        :label="$label" :options="\App\Enums\EducationLevel::cases()"
+                        :selected="$value" placeholder="Pilih jenjang" required />
                 @endif
-                @error($errorKey) <span class="invalid-feedback">{{ $message }}</span> @enderror
-            </label>
+            </div>
         @endforeach
     </div>
     <button type="button" class="btn btn-outline-danger btn-sm mt-2" data-remove-member @if ($index === 0) hidden @endif>Hapus anggota</button>

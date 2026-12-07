@@ -4,7 +4,7 @@
 <x-page-title title="Verifikasi Pengajuan" />
 <div class="card mb-3 p-3">
     <div class="row g-2 align-items-end">
-        <div class="col-md-4"><label class="form-label" for="application-status">Status</label><select class="form-select" name="status" id="application-status"><option value="">Semua status</option>@foreach ($statuses as $status)<option value="{{ $status->value }}">{{ $status->label() }}</option>@endforeach</select></div>
+        <div class="col-md-4"><label class="form-label" for="application-status">Status</label><select data-select2 class="form-select" name="status" id="application-status"><option value="">Semua status</option>@foreach ($statuses as $status)<option value="{{ $status->value }}">{{ $status->label() }}</option>@endforeach</select></div>
         <div class="col-md-8"><label class="form-label" for="application-search">Pencarian</label><input class="form-control" id="application-search" type="search" aria-label="Cari nama, email, NIM/NIS, atau kode pelacakan" placeholder="Nama, email, NIM/NIS, atau kode pelacakan"></div>
     </div>
 </div>
@@ -37,8 +37,8 @@
             <div class="modal-header"><h2 class="modal-title fs-5" id="application-bulk-accept-title">Terima &amp; Tempatkan pengajuan terpilih</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
             <div class="modal-body">
                 <p>Semua anggota mengikuti sub-bidang pilihan pengajuan. Jika kuota kurang, seluruh pengajuan tersebut dilewati.</p>
-                <label class="form-label" for="bulk-supervisor">{{ __('terms.supervisor') }}</label><select class="form-select" id="bulk-supervisor" name="supervisor_id" required>@foreach($bulkSupervisors as $supervisor)<option value="{{ $supervisor->id }}">{{ $supervisor->user->name }} ({{ $supervisor->subdivision?->name ?? 'â€”' }})</option>@endforeach</select>
-                <label class="form-label mt-3" for="bulk-location">Lokasi presensi</label><select class="form-select" id="bulk-location" name="attendance_location_id" required>@foreach($bulkLocations as $location)<option value="{{ $location->id }}">{{ $location->name }}@if($location->subdivision) ({{ $location->subdivision->name }})@endif</option>@endforeach</select>
+                <label class="form-label" for="bulk-supervisor">{{ __('terms.supervisor') }}</label><select data-select2 class="form-select" id="bulk-supervisor" data-ajax-url="{{ route('hr.lookups.application-supervisors') }}" name="supervisor_id" required>@foreach($bulkSupervisors as $supervisor)<option value="{{ $supervisor->id }}">{{ $supervisor->user->name }} ({{ $supervisor->subdivision?->name ?? 'â€”' }})</option>@endforeach</select>
+                <label class="form-label mt-3" for="bulk-location">Lokasi presensi</label><select data-select2 class="form-select" id="bulk-location" name="attendance_location_id" required>@foreach($bulkLocations as $location)<option value="{{ $location->id }}">{{ $location->name }}@if($location->subdivision) ({{ $location->subdivision->name }})@endif</option>@endforeach</select>
                 <input type="hidden" name="use_requested_period" value="1">
                 <div class="form-check mt-3"><input class="form-check-input" type="checkbox" value="0" id="bulk-custom-period" data-toggle-bulk-period><label class="form-check-label" for="bulk-custom-period">Gunakan satu periode untuk semua pengajuan</label></div>
                 <div class="row g-3 mt-1" data-bulk-period-fields hidden><div class="col-md-6"><label class="form-label" for="bulk-start-date">Mulai</label><input class="form-control" id="bulk-start-date" type="date" name="start_date"></div><div class="col-md-6"><label class="form-label" for="bulk-end-date">Selesai</label><input class="form-control" id="bulk-end-date" type="date" name="end_date"></div></div>

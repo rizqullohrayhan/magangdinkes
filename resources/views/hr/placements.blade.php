@@ -6,7 +6,7 @@
     <div class="row g-2">
         <div class="col-md-4">
             <label for="placement-status">Status</label>
-            <select id="placement-status" class="form-select">
+            <select data-select2 id="placement-status" class="form-select">
                 <option value="">Semua status</option>
                 @foreach($statuses as $status)
                     <option value="{{ $status->value }}">{{ $status->label() }}</option>
@@ -23,14 +23,14 @@
         </div>
         <div class="col-md-4">
             <label for="placement-subdivision">Sub-bidang</label>
-            <select id="placement-subdivision" name="subdivision_id" class="form-select">
+            <select data-select2 id="placement-subdivision" name="subdivision_id" class="form-select">
                 <option value="">Semua sub-bidang</option>
                 @foreach ($subdivisions as $subdivision)<option value="{{ $subdivision->id }}">{{ $subdivision->name }}</option>@endforeach
             </select>
         </div>
         <div class="col-md-4">
             <label for="placement-supervisor">{{ __('terms.supervisor') }}</label>
-            <select id="placement-supervisor" name="supervisor_id" class="form-select">
+            <select data-select2 id="placement-supervisor" data-ajax-url="{{ route('hr.lookups.placement-supervisors') }}" name="supervisor_id" class="form-select">
                 <option value="">Semua</option>
                 @foreach ($supervisors as $supervisor)<option value="{{ $supervisor->id }}">{{ $supervisor->user?->name }}</option>@endforeach
             </select>
@@ -75,11 +75,11 @@
                     </div>
                 </div>
                 <label class="form-label mt-3" for="edit-subdivision">Sub-bidang</label>
-                <select class="form-select" id="edit-subdivision" name="subdivision_id" required></select>
+                <select data-select2 data-always-search class="form-select" id="edit-subdivision" name="subdivision_id" required></select>
                 <label class="form-label mt-3" for="edit-supervisor">{{ __('terms.supervisor') }}</label>
-                <select class="form-select" id="edit-supervisor" name="supervisor_id" required></select>
+                <select data-select2 class="form-select" id="edit-supervisor" data-ajax-url="{{ route('hr.lookups.subdivision-supervisors') }}" name="supervisor_id" required></select>
                 <label class="form-label mt-3" for="edit-location">Lokasi presensi</label>
-                <select class="form-select" id="edit-location" name="attendance_location_id" required></select>
+                <select data-select2 class="form-select" id="edit-location" name="attendance_location_id" required></select>
             </div>
             <div class="modal-footer">
                 <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Batal</button>

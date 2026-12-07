@@ -16,7 +16,7 @@
     </label>
     @if ($errorPrefix !== null) @error($errorPrefix.'description')<p class="text-danger small">{{ $message }}</p>@enderror @endif
     <label class="form-label d-block">Jenis produk
-        <select class="form-select" name="{{ $name('type') }}" data-product-type>
+        <select data-select2 class="form-select" name="{{ $name('type') }}" data-product-type>
             @foreach (\App\Enums\FinalReportProductType::cases() as $option)
                 <option value="{{ $option->value }}" @selected($selected === $option->value)>{{ $option->label() }}</option>
             @endforeach

@@ -26,6 +26,7 @@
     const list = $('[data-member-list]', section);
     const add = $('[data-add-member]', section);
     const template = $('[data-member-template]', section);
+    let nextMemberKey = 0;
     /** Synchronize member row labels, names and add availability after a change. */
     const update = () => {
       const rows = $$('[data-member-row]', list);
@@ -39,14 +40,26 @@
       });
     };
     add.addEventListener('click', /** On add click, clone the member template, reindex and focus the new row. */ () => {
-      list.append(template.content.cloneNode(true));
+      const row = template.content.firstElementChild.cloneNode(true);
+      const key = 'added-' + (++nextMemberKey);
+      row.querySelectorAll('[id], [for]').forEach(field => {
+        for (const attribute of ['id', 'for']) {
+          if (field.hasAttribute(attribute)) {
+            field.setAttribute(attribute, field.getAttribute(attribute).replace('__INDEX__', key));
+          }
+        }
+      });
+      list.append(row);
       update();
+      window.initSelect2?.(row);
       $('[data-member-row]:last-child input', list)?.focus();
     });
     list.addEventListener('click', /** On a delegated remove click, remove a nonleader member row and reindex. */ event => {
       const button = event.target.closest('[data-remove-member]');
       if (button && !button.hidden) {
-        button.closest('[data-member-row]').remove();
+        const row = button.closest('[data-member-row]');
+        window.destroySelect2?.(row);
+        row.remove();
         update();
       }
     });
@@ -68,17 +81,21 @@
       const response = await fetch(url, { headers: { Accept: 'application/json' } });
       if (!response.ok) return;
       const current = subdivision.value, groups = (await response.json()).groups;
+      window.destroySelect2?.(subdivision);
       subdivision.replaceChildren(new Option('Pilih sub-bidang', ''));
       Object.entries(groups).forEach(/** Build an option group for one division returned by the quota endpoint. */ ([division, entries]) => {
         const group = document.createElement('optgroup'); group.label = division;
         entries.forEach(/** Add the subdivision and available quota text, including full or unconfigured options. */ entry => {
           const suffix = !entry.has_quota ? 'kuota belum tersedia' : (entry.remaining > 0 ? `sisa ${entry.remaining}` : 'kuota penuh');
           const option = new Option(`${entry.name} — ${suffix}`, entry.id);
+          option.dataset.optionLabel = entry.name;
+          option.dataset.quota = suffix;
           group.append(option);
         });
         subdivision.append(group);
       });
       if ([...subdivision.options].some(/** Check whether the previous subdivision is still present after refresh. */ option => option.value === current)) subdivision.value = current;
+      window.initSelect2?.(subdivision);
     };
     start?.addEventListener('change', refresh); end?.addEventListener('change', refresh);
   });
@@ -98,12 +115,17 @@
      */
     const fillRelated = (supervisorId, locationId) => {
       const entry = entries.find(/** Find the quota response entry for the selected subdivision ID. */ item => String(item.id) === subdivision.value);
+      window.destroySelect2?.(supervisor);
+      window.destroySelect2?.(location);
+      supervisor.dataset.lookupSubdivision = subdivision.value;
       supervisor.replaceChildren(new Option(form.dataset.supervisorPlaceholder, ''));
       location.replaceChildren(new Option('Pilih lokasi presensi', ''));
       entry?.supervisors.forEach(/** Append one eligible supervisor to the select. */ item => supervisor.add(new Option(item.name, item.id)));
       entry?.locations.forEach(/** Append one eligible attendance location to the select. */ item => location.add(new Option(item.name, item.id)));
       supervisor.value = supervisorId ?? '';
       location.value = locationId ?? '';
+      window.initSelect2?.(supervisor);
+      window.initSelect2?.(location);
     };
     /**
      * Fetch placement options, excluding the current placement, and apply only the latest response. Disable submit until valid options load.
@@ -128,15 +150,19 @@
         const data = await response.json();
         if (current !== revision) return;
         entries = data.subdivisions;
+        window.destroySelect2?.(subdivision);
         subdivision.replaceChildren(new Option('Pilih sub-bidang', ''));
         entries.forEach(/** Create a subdivision option and disable it when quota is missing or exhausted. */ entry => {
           const label = entry.has_quota ? `sisa ${entry.remaining}` : 'kuota belum tersedia';
           const option = new Option(`${entry.division} / ${entry.name} (${label})`, entry.id);
+          option.dataset.optionLabel = `${entry.division} / ${entry.name}`;
+          option.dataset.quota = label;
           option.disabled = !entry.has_quota || entry.remaining < 1;
           subdivision.add(option);
         });
         const keep = [...subdivision.options].some(/** Check that the prior subdivision remains available and enabled. */ option => option.value === selected && !option.disabled);
         subdivision.value = keep ? selected : '';
+        window.initSelect2?.(subdivision);
         fillRelated(supervisorId, locationId);
         delete form.dataset.defaultSubdivision;
         delete form.dataset.defaultSupervisor;

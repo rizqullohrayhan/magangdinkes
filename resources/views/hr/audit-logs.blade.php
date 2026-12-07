@@ -4,7 +4,7 @@
 <x-page-title title="Audit Log" />
 <div class="card p-3 mb-3">
     <div class="row g-2 align-items-end">
-        <div class="col-md-4"><label for="audit-user">Pengguna</label><select class="form-select" id="audit-user"
+        <div class="col-md-4"><label for="audit-user">Pengguna</label><select data-select2 class="form-select" id="audit-user" data-ajax-url="{{ route('hr.lookups.audit-users') }}"
                 name="user_id">
                 <option value="">Semua pengguna</option>@foreach($users as $user)
                 <option value="{{ $user->id }}">{{ $user->name }}</option>@endforeach

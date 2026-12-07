@@ -24,15 +24,9 @@
             </fieldset>
             {{-- <label class="form-label required" for="address">Alamat domisili ketua</label>
             <textarea class="form-control" id="address" name="address" rows="3" required>{{ old('address') }}</textarea> --}}
-            <label class="form-label" for="institution_id">Institusi</label>
-            <select class="form-select" id="institution_id" name="institution_id">
-                <option value="">Institusi lain</option>
-                @foreach ($institutions as $institution)
-                    <option value="{{ $institution->id }}" @selected((string) old('institution_id') === (string) $institution->id)>
-                        {{ $institution->name }}
-                    </option>
-                @endforeach
-            </select>
+            <x-select name="institution_id" id="institution_id" label="Institusi"
+                :options="$institutions->pluck('name', 'id')" placeholder="Institusi lain"
+                :ajax="route('public.lookups.institutions')" />
             <label class="form-label" for="institution_name">Nama institusi jika belum terdaftar</label>
             <input class="form-control" id="institution_name" name="institution_name" value="{{ old('institution_name') }}">
             <div class="row g-3 mt-1">
@@ -46,12 +40,15 @@
                 </div>
             </div>
             <label class="form-label required" for="preferred_subdivision_id">Sub-bidang pilihan</label>
-            <select class="form-select" id="preferred_subdivision_id" name="preferred_subdivision_id" required>
+            <select data-select2 data-always-search id="preferred_subdivision_id" name="preferred_subdivision_id" required
+                @class(['form-select', 'is-invalid' => $errors->has('preferred_subdivision_id')])
+                @error('preferred_subdivision_id') aria-describedby="preferred-subdivision-error" @enderror>
                 <option value="">Pilih sub-bidang</option>
                 @foreach ($subdivisions as $division => $options)
                     <optgroup label="{{ $division }}">
                         @foreach ($options as $option)
-                            <option value="{{ $option['id'] }}" @selected((string) old('preferred_subdivision_id') === (string) $option['id'])>
+                            <option value="{{ $option['id'] }}" data-option-label="{{ $option['name'] }}"
+                                data-quota="{{ !$option['has_quota'] ? 'kuota belum tersedia' : ($option['remaining'] > 0 ? 'sisa '.$option['remaining'] : 'kuota penuh') }}" @selected((string) old('preferred_subdivision_id') === (string) $option['id'])>
                                 {{ $option['name'] }} — 
                                 {{ $option['has_quota'] ? ($option['remaining'] > 0 ? 'sisa '.$option['remaining'] : 'kuota penuh') : 'kuota belum tersedia' }}
                             </option>
@@ -59,6 +56,7 @@
                     </optgroup>
                 @endforeach
             </select>
+            @error('preferred_subdivision_id') <div class="invalid-feedback" id="preferred-subdivision-error">{{ $message }}</div> @enderror
             <small class="text-secondary">Sub-bidang penuh tetap dapat dipilih. SDMK dapat menawarkan penempatan pada sub-bidang lain.</small>
             <fieldset class="mt-3">
                 <legend class="h5">Data Surat Pengantar</legend>

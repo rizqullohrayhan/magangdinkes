@@ -8,7 +8,7 @@
                 id="report-start" name="period_start" value="{{ $filters['start'] }}"></div>
         <div class="col-md-2"><label for="report-end">Sampai</label><input class="form-control" type="date"
                 id="report-end" name="period_end" value="{{ $filters['end'] }}"></div>
-        <div class="col-md-3"><label for="report-subdivision">Sub-bidang</label><select class="form-select"
+        <div class="col-md-3"><label for="report-subdivision">Sub-bidang</label><select data-select2 class="form-select"
                 id="report-subdivision" name="subdivision_id">
                 <option value="">Semua</option>@foreach($subdivisions as $s)
                 <option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach

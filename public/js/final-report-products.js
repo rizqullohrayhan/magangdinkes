@@ -44,12 +44,15 @@
     list.append(row);
     updateType(row.querySelector('[data-product-fields]'));
     renumber();
+    window.initSelect2?.(row);
     row.querySelector('input').focus();
   });
   list.addEventListener('click', /** On a delegated remove click, delete a removable product row and reindex. */ event => {
     const remove = event.target.closest('[data-product-remove]');
     if (!remove || remove.disabled) return;
-    remove.closest('[data-product-row]').remove();
+    const row = remove.closest('[data-product-row]');
+    window.destroySelect2?.(row);
+    row.remove();
     renumber();
   });
   renumber();

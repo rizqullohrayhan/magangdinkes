@@ -1,4 +1,5 @@
 import $ from 'jquery';
+import './select2';
 import DataTable from 'datatables.net-bs5';
 import L from 'leaflet';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
@@ -158,7 +159,7 @@ const initializeDataTable = (table) => {
     }
 
     if (table.dataset.statusFilter) {
-        document.querySelector(table.dataset.statusFilter)?.addEventListener('change', /** On status change, clear selections and reload server data or apply an exact client-side status filter. */ () => {
+        $(document).on('change', table.dataset.statusFilter, /** On status change, clear selections and reload server data or apply an exact client-side status filter. */ () => {
             if (table._bulkState) { table._bulkState.ids.clear(); table._bulkState.selectAll = false; table._bulkSync(); }
             if (mode === 'server') dataTable.ajax.reload();
             else if (table.dataset.statusColumn !== undefined) {
@@ -172,7 +173,7 @@ const initializeDataTable = (table) => {
 
     if (table.dataset.filterInputs) {
         JSON.parse(table.dataset.filterInputs).forEach(/** Find a configured filter control and attach its change handler. */ (selector) => {
-            document.querySelector(selector)?.addEventListener('change', /** On filter change, reset selection and refresh the table for its current mode. */ () => {
+            $(document).on('change', selector, /** On filter change, reset selection and refresh the table for its current mode. */ () => {
                 if (table._bulkState) { table._bulkState.ids.clear(); table._bulkState.selectAll = false; table._bulkSync(); }
                 if (mode === 'server') dataTable.ajax.reload(); else dataTable.draw();
             });

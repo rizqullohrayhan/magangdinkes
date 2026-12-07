@@ -28,7 +28,9 @@
                     @if (isset($dateDefaults[$field]))
                         <input type="date" class="form-control" data-field="{{ $field }}">
                     @else
-                        <select class="form-select" data-field="{{ $field }}"></select>
+                        <select data-select2 class="form-select" data-field="{{ $field }}" aria-label="{{ $label }}"
+                            @if ($field === 'subdivision_id') data-always-search @endif
+                            @if ($field === 'supervisor_id') data-ajax-url="{{ route('hr.lookups.subdivision-supervisors') }}" @endif></select>
                     @endif
                 </label>
             @endforeach
@@ -67,11 +69,14 @@
                                     <input type="date" class="form-control" name="{{ $name }}" data-field="{{ $field }}"
                                         value="{{ $oldValue("$key.$field", $dateDefaults[$field]) }}" aria-label="{{ $label }} {{ $member->full_name }}">
                                 @else
-                                    <select class="form-select" name="{{ $name }}" data-field="{{ $field }}"
+                                    <select data-select2 @class(['form-select', 'is-invalid' => $errors->has("$key.$field")]) name="{{ $name }}" data-field="{{ $field }}"
+                                        @if ($field === 'subdivision_id') data-always-search @endif
+                                        @error("$key.$field") aria-invalid="true" aria-describedby="placement-error-{{ $member->id }}-{{ $field }}" @enderror
+                                        @if ($field === 'supervisor_id') data-ajax-url="{{ route('hr.lookups.subdivision-supervisors') }}" @endif
                                         data-selected="{{ $oldValue("$key.$field", $field === 'subdivision_id' ? $application->preferred_subdivision_id : '') }}"
                                         aria-label="{{ $label }} {{ $member->full_name }}"></select>
                                 @endif
-                                @error("$key.$field") <div class="small text-danger">{{ $message }}</div> @enderror
+                                @error("$key.$field") <div class="small text-danger" id="placement-error-{{ $member->id }}-{{ $field }}">{{ $message }}</div> @enderror
                             </td>
                         @endforeach
                         <td>

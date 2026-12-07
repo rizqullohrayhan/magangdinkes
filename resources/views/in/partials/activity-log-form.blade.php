@@ -18,15 +18,8 @@
         <input class="form-control" type="time" name="end_time" value="{{ old('end_time', $log?->end_time ? substr($log->end_time, 0, 5) : '') }}" required>
     </div>
     <div class="col-md-5">
-        <label class="form-label">Tautkan tugas (opsional)</label>
-        <select class="form-select" name="task_id">
-            <option value="">Tanpa tugas</option>
-            @foreach($tasks as $task)
-                <option value="{{ $task->id }}" @selected((string) old('task_id', $log?->task_id) === (string) $task->id)>
-                    {{ $task->title }}
-                </option>
-            @endforeach
-        </select>
+        <x-select name="task_id" label="Tautkan tugas (opsional)" :options="$tasks->pluck('title', 'id')"
+            :selected="$log?->task_id" placeholder="Tanpa tugas" :ajax="route('in.lookups.tasks')" />
     </div>
     <div class="col-12">
         <label class="form-label">Uraian kegiatan</label>

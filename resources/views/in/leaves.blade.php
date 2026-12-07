@@ -6,7 +6,7 @@
 <div class="card mb-3">
     <h3>Ajukan Izin / Sakit</h3>
     <form method="POST" action="{{ route('in.leaves.store') }}" enctype="multipart/form-data" class="row g-3">@csrf
-        <div class="col-md-4"><label class="form-label">Jenis</label><select class="form-select" name="type"
+        <div class="col-md-4"><label class="form-label">Jenis</label><select data-select2 class="form-select" name="type"
                 required>@foreach($types as $type)
                 <option value="{{ $type->value }}">{{ $type->label() }}</option>@endforeach
             </select></div>
