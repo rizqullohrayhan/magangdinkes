@@ -11,6 +11,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Defines schools and universities associated with applications and interns.
+ *
+ * @property string $name
+ * @property \App\Enums\InstitutionType $type
+ */
 class Institution extends Model
 {
     /** @use HasFactory<InstitutionFactory> */
@@ -23,6 +29,7 @@ class Institution extends Model
         'contact',
     ];
 
+    /** Define Eloquent casts for institution attributes. */
     protected function casts(): array
     {
         return [
@@ -30,16 +37,19 @@ class Institution extends Model
         ];
     }
 
+    /** Retrieve interns associated with this institution. */
     public function interns(): HasMany
     {
         return $this->hasMany(Intern::class);
     }
 
+    /** Retrieve applications associated with this institution. */
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class);
     }
 
+    /** Filter institutions by the requested type. */
     public function scopeOfType(Builder $query, InstitutionType $type): Builder
     {
         return $query->where('type', $type);

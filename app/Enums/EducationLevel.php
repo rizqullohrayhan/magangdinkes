@@ -2,14 +2,21 @@
 
 namespace App\Enums;
 
+/** Defines education_level for application and intern profiles. */
 enum EducationLevel: string
 {
+    /** Senior secondary school. */
     case HIGH_SCHOOL = 'high_school';
+    /** Diploma program, D1 through D4. */
     case DIPLOMA = 'diploma';
+    /** Bachelor program, S1. */
     case BACHELOR = 'bachelor';
+    /** Master program, S2. */
     case MASTER = 'master';
+    /** Doctoral program, S3. */
     case DOCTORATE = 'doctorate';
 
+    /** Return the Indonesian display label for this education level. */
     public function label(): string
     {
         return match ($this) {
@@ -21,6 +28,7 @@ enum EducationLevel: string
         };
     }
 
+    /** Return the Bootstrap badge variant for this education level. */
     public function color(): string
     {
         return match ($this) {

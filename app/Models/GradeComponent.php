@@ -9,6 +9,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Defines weighted scoring components configured by SDMK and used by evaluations.
+ *
+ * @property string $weight
+ * @property int $sort_order
+ * @property bool $is_active
+ */
 class GradeComponent extends Model
 {
     /** @use HasFactory<GradeComponentFactory> */
@@ -21,6 +28,7 @@ class GradeComponent extends Model
         'is_active',
     ];
 
+    /** Define Eloquent casts for grade component attributes. */
     protected function casts(): array
     {
         return [
@@ -30,16 +38,19 @@ class GradeComponent extends Model
         ];
     }
 
+    /** Retrieve evaluation detail rows using this grade component. */
     public function evaluationDetails(): HasMany
     {
         return $this->hasMany(EvaluationDetail::class);
     }
 
+    /** Keep records flagged is_active. */
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
     }
 
+    /** Sort grade_components by sort_order, then by id. */
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('sort_order')->orderBy('id');

@@ -11,6 +11,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Defines a subdivision attendance location and radius for placement assignment and attendance checks.
+ *
+ * @property int $subdivision_id
+ * @property bool $is_active
+ */
 class AttendanceLocation extends Model
 {
     /** @use HasFactory<AttendanceLocationFactory> */
@@ -26,6 +32,7 @@ class AttendanceLocation extends Model
         'is_active',
     ];
 
+    /** Define Eloquent casts for attendance location attributes. */
     protected function casts(): array
     {
         return [
@@ -36,16 +43,19 @@ class AttendanceLocation extends Model
         ];
     }
 
+    /** Retrieve the subdivision associated with this attendance location. */
     public function subdivision(): BelongsTo
     {
         return $this->belongsTo(Subdivision::class);
     }
 
+    /** Retrieve placements associated with this attendance location. */
     public function placements(): HasMany
     {
         return $this->hasMany(Placement::class);
     }
 
+    /** Keep records flagged is_active. */
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);

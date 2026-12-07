@@ -2,15 +2,23 @@
 
 namespace App\Enums;
 
+/** Defines certificates.status for SDMK issuance and certificate verification. */
 enum CertificateStatus: string
 {
+    /** Draft awaiting issuance. */
     case Draft = 'draft';
+    /** Stored requested state. */
     case REQUESTED = 'requested';
+    /** Stored approved state. */
     case APPROVED = 'approved';
+    /** Rejected certificate state eligible for a fresh draft. */
     case REJECTED = 'rejected';
+    /** Issued certificate. */
     case ISSUED = 'issued';
+    /** Previously issued certificate that has been revoked. */
     case REVOKED = 'revoked';
 
+    /** Return the Indonesian display label for this certificate status. */
     public function label(): string
     {
         return match ($this) {
@@ -23,6 +31,7 @@ enum CertificateStatus: string
         };
     }
 
+    /** Return the Bootstrap badge variant for this certificate status. */
     public function color(): string
     {
         return match ($this) {

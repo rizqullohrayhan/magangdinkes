@@ -8,6 +8,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Stores one grade_component score and its weighted value for an evaluation.
+ *
+ * @property int $evaluation_id
+ * @property int $grade_component_id
+ */
 class EvaluationDetail extends Model
 {
     /** @use HasFactory<EvaluationDetailFactory> */
@@ -20,6 +26,7 @@ class EvaluationDetail extends Model
         'weight_snapshot',
     ];
 
+    /** Define Eloquent casts for evaluation detail attributes. */
     protected function casts(): array
     {
         return [
@@ -28,11 +35,13 @@ class EvaluationDetail extends Model
         ];
     }
 
+    /** Retrieve the evaluation associated with this evaluation detail. */
     public function evaluation(): BelongsTo
     {
         return $this->belongsTo(Evaluation::class);
     }
 
+    /** Retrieve the grade component associated with this evaluation detail. */
     public function gradeComponent(): BelongsTo
     {
         return $this->belongsTo(GradeComponent::class);

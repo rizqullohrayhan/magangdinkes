@@ -9,6 +9,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * Stores each applicant's identity and decision under an application, with the resulting intern and placement links.
+ *
+ * @property int $application_id
+ * @property bool $is_leader
+ * @property \App\Enums\ApplicationStatus $status
+ */
 class ApplicationMember extends Model
 {
     use HasFactory;
@@ -18,6 +25,7 @@ class ApplicationMember extends Model
         'is_leader', 'status', 'rejection_reason', 'intern_id',
     ];
 
+    /** Define Eloquent casts for application member attributes. */
     protected function casts(): array
     {
         return [
@@ -27,16 +35,19 @@ class ApplicationMember extends Model
         ];
     }
 
+    /** Retrieve the application associated with this application member. */
     public function application(): BelongsTo
     {
         return $this->belongsTo(Application::class);
     }
 
+    /** Retrieve the intern associated with this application member. */
     public function intern(): BelongsTo
     {
         return $this->belongsTo(Intern::class);
     }
 
+    /** Retrieve the placement associated with this application_member. */
     public function placement(): HasOne
     {
         return $this->hasOne(Placement::class);

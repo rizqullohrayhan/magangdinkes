@@ -30,13 +30,22 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
+/** Registers model and master data policies with Gate and request throttles with RateLimiter at application boot. */
 class AppServiceProvider extends ServiceProvider
 {
+    /** Provide the container registration hook for Laravel startup. */
     public function register(): void
     {
-        //
     }
 
+    /**
+     * Register application policies and the named rate limiters used by routes.
+     *
+     * The limiters key login, public forms, certificate verification and geocode
+     * by IP. Bulk actions use the user ID when available and fall back to IP.
+     *
+     * @return void
+     */
     public function boot(): void
     {
         Gate::policy(Application::class, ApplicationPolicy::class);
@@ -51,15 +60,15 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Certificate::class, CertificatePolicy::class);
         Gate::policy(MasterDataService::class, MasterDataPolicy::class);
 
-        RateLimiter::for('login', function (Request $request): Limit {
+        RateLimiter::for('login', /** Share a ten-attempt per-minute limit across requests from the same IP. */ function (Request $request): Limit {
             return Limit::perMinute(10)->by($request->ip());
         });
 
-        RateLimiter::for('public-forms', function (Request $request): Limit {
+        RateLimiter::for('public-forms', /** Allow twenty public form requests per minute per IP. */ function (Request $request): Limit {
             return Limit::perMinute(20)->by($request->ip());
         });
-        RateLimiter::for('certificate-verification', fn (Request $request): Limit => Limit::perMinute(20)->by($request->ip()));
-        RateLimiter::for('geocode', fn (Request $request): Limit => Limit::perSecond(1)->by($request->ip()));
-        RateLimiter::for('bulk-actions', fn (Request $request): Limit => Limit::perMinute(12)->by(($request->user()?->id ?? $request->ip()).':bulk'));
+        RateLimiter::for('certificate-verification', /** Limit verification to twenty requests per minute per IP. */ fn (Request $request): Limit => Limit::perMinute(20)->by($request->ip()));
+        RateLimiter::for('geocode', /** Limit geocoding to one request per second per IP. */ fn (Request $request): Limit => Limit::perSecond(1)->by($request->ip()));
+        RateLimiter::for('bulk-actions', /** Limit bulk actions to twelve per minute per account or guest IP. */ fn (Request $request): Limit => Limit::perMinute(12)->by(($request->user()?->id ?? $request->ip()).':bulk'));
     }
 }

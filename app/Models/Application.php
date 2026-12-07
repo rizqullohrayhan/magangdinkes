@@ -14,6 +14,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * Stores the application header and tracking data used by public intake and SDMK verification. Groups application_members, status history and placements.
+ *
+ * @property string $tracking_code
+ * @property string|null $address
+ * @property \App\Enums\EducationLevel $education_level
+ * @property \App\Enums\ApplicationStatus $status
+ * @property int|null $preferred_subdivision_id
+ * @property int|null $preferred_division_id
+ */
 class Application extends Model
 {
     /** @use HasFactory<ApplicationFactory> */
@@ -46,6 +56,7 @@ class Application extends Model
         'verified_at',
     ];
 
+    /** Define Eloquent casts for application attributes. */
     protected function casts(): array
     {
         return [
@@ -58,15 +69,25 @@ class Application extends Model
         ];
     }
 
+    /**
+     * Register Eloquent hooks to initialize tracking, division preference and the initial application records.
+     *
+     * The creating hook generates a missing tracking_code. The saving hook looks
+     * up division_id when the subdivision changes or preferred_division_id is
+     * empty. After insert, create the leader application_member and the initial
+     * status history, using submitted as the fallback status.
+     *
+     * @return void
+     */
     protected static function booted(): void
     {
-        static::creating(function (Application $application): void {
+        static::creating(/** Assign a generated tracking_code when the caller supplies none. */ function (Application $application): void {
             if (empty($application->tracking_code)) {
                 $application->tracking_code = app(TrackingCodeGenerator::class)->generate();
             }
         });
 
-        static::saving(function (Application $application): void {
+        static::saving(/** Resolve the preferred division from a changed or incomplete subdivision preference. */ function (Application $application): void {
             if ($application->preferred_subdivision_id !== null
                 && ($application->isDirty('preferred_subdivision_id') || empty($application->preferred_division_id))
             ) {
@@ -80,7 +101,7 @@ class Application extends Model
             }
         });
 
-        static::created(function (Application $application): void {
+        static::created(/** Insert the leader application_member and initial status history. */ function (Application $application): void {
             $application->members()->create($application->only([
                 'full_name', 'email', 'phone', 'student_number', 'major', 'education_level', 'intern_id', 'rejection_reason',
             ]) + ['is_leader' => true, 'status' => $application->status ?? ApplicationStatus::SUBMITTED]);
@@ -93,84 +114,109 @@ class Application extends Model
         });
     }
 
+    /** Retrieve the intern referenced directly by applications.intern_id. */
     public function intern(): BelongsTo
     {
         return $this->belongsTo(Intern::class);
     }
 
+    /** Retrieve the institution associated with this application. */
     public function institution(): BelongsTo
     {
         return $this->belongsTo(Institution::class);
     }
 
+    /** Retrieve the division referenced by preferred_division_id. */
     public function preferredDivision(): BelongsTo
     {
         return $this->belongsTo(Division::class, 'preferred_division_id');
     }
 
+    /** Retrieve the subdivision referenced by preferred_subdivision_id. */
     public function preferredSubdivision(): BelongsTo
     {
         return $this->belongsTo(Subdivision::class, 'preferred_subdivision_id');
     }
 
+    /** Retrieve the user referenced by verified_by. */
     public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');
     }
 
+    /** Retrieve the application's status history rows. */
     public function histories(): HasMany
     {
         return $this->hasMany(ApplicationStatusHistory::class);
     }
 
+    /** Retrieve members associated with this application. */
     public function members(): HasMany
     {
         return $this->hasMany(ApplicationMember::class);
     }
 
+    /** Retrieve placements associated with this application. */
     public function placements(): HasMany
     {
         return $this->hasMany(Placement::class);
     }
 
+    /**
+     * Search application tracking and applicant identity in one grouped predicate.
+     *
+     * Match institution_name, tracking_code or any member's full_name,
+     * student_number or email with SQL LIKE substring matching. LIKE wildcard
+     * characters in the input retain their SQL meaning.
+     *
+     * @param Builder $query Application query to constrain.
+     * @param string $search Text to wrap in SQL LIKE wildcards.
+     * @return Builder The constrained application query.
+     */
     public function scopeSearch(Builder $query, string $search): Builder
     {
         $pattern = "%{$search}%";
 
-        return $query->where(fn (Builder $group) => $group
+        return $query->where(/** Group institution, tracking code and member alternatives into one predicate. */ fn (Builder $group) => $group
             ->where('institution_name', 'like', $pattern)
             ->orWhere('tracking_code', 'like', $pattern)
-            ->orWhereHas('members', fn (Builder $members) => $members
+            ->orWhereHas('members', /** Match any member identity field against the search pattern. */ fn (Builder $members) => $members
                 ->where('full_name', 'like', $pattern)
                 ->orWhere('student_number', 'like', $pattern)
                 ->orWhere('email', 'like', $pattern)));
     }
 
+    /** Retrieve the acceptance letter for this application. */
     public function acceptanceLetter(): HasOne
     {
         return $this->hasOne(AcceptanceLetter::class);
     }
 
+    /** Retrieve the oldest placement associated with the application. */
     public function placement(): HasOne
     {
         return $this->hasOne(Placement::class)->oldestOfMany();
     }
 
+    /** Filter by the requested status. */
     public function scopeStatus(Builder $query, ApplicationStatus $status): Builder
     {
         return $query->where('status', $status);
     }
 
+    /** Keep applications awaiting verification. */
     public function scopeSubmitted(Builder $query): Builder
     {
         return $query->status(ApplicationStatus::SUBMITTED);
     }
 
+    /** Keep accepted applications. */
     public function scopeAccepted(Builder $query): Builder
     {
         return $query->status(ApplicationStatus::ACCEPTED);
     }
 
+    /** Keep rejected applications. */
     public function scopeRejected(Builder $query): Builder
     {
         return $query->status(ApplicationStatus::REJECTED);

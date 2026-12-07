@@ -7,13 +7,27 @@ use App\Models\Evaluation;
 use App\Models\GradeComponent;
 use App\Models\User;
 
+/** Gates supervisor evaluation work and SDMK unlocks using placements and active grade_components. */
 class EvaluationPolicy
 {
+    /**
+     * Allow all four roles to access the listing ability.
+     *
+     * @param User $user Authenticated account requesting the ability.
+     * @return bool Whether Gate should grant the requested ability.
+     */
     public function viewAny(User $user): bool
     {
         return in_array($user->role, UserRole::cases(), true);
     }
 
+    /**
+     * Allow hr_admin and executive to read any record, supervisors to read records for assigned placements, and interns to read records for their own placements.
+     *
+     * @param User $user Authenticated account requesting the ability.
+     * @param Evaluation $evaluation Existing evaluation targeted by the request.
+     * @return bool Whether Gate should grant the requested ability.
+     */
     public function view(User $user, Evaluation $evaluation): bool
     {
         return match ($user->role) {
@@ -23,6 +37,12 @@ class EvaluationPolicy
         };
     }
 
+    /**
+     * Allow supervisors with a profile to create evaluations when active grade_component weights total 100 within an exclusive tolerance of 0.01.
+     *
+     * @param User $user Authenticated account requesting the ability.
+     * @return bool Whether Gate should grant the requested ability.
+     */
     public function create(User $user): bool
     {
         return $user->role === UserRole::SUPERVISOR
@@ -30,6 +50,13 @@ class EvaluationPolicy
             && abs((float) GradeComponent::query()->active()->sum('weight') - 100) < 0.01;
     }
 
+    /**
+     * Allow the assigned supervisor to edit only evaluations with no locked_at timestamp.
+     *
+     * @param User $user Authenticated account requesting the ability.
+     * @param Evaluation $evaluation Existing evaluation targeted by the request.
+     * @return bool Whether Gate should grant the requested ability.
+     */
     public function update(User $user, Evaluation $evaluation): bool
     {
         return $user->role === UserRole::SUPERVISOR
@@ -38,11 +65,25 @@ class EvaluationPolicy
             && $evaluation->placement?->supervisor_id === $user->supervisor->id;
     }
 
+    /**
+     * Apply the same assignment and unlocked-state checks as evaluation updates.
+     *
+     * @param User $user Authenticated account requesting the ability.
+     * @param Evaluation $evaluation Existing evaluation targeted by the request.
+     * @return bool Whether Gate should grant the requested ability.
+     */
     public function lock(User $user, Evaluation $evaluation): bool
     {
         return $this->update($user, $evaluation);
     }
 
+    /**
+     * Allow only hr_admin to unlock evaluations that have locked_at set.
+     *
+     * @param User $user Authenticated account requesting the ability.
+     * @param Evaluation $evaluation Existing evaluation targeted by the request.
+     * @return bool Whether Gate should grant the requested ability.
+     */
     public function unlock(User $user, Evaluation $evaluation): bool
     {
         return $user->role === UserRole::HR_ADMIN && $evaluation->locked_at !== null;

@@ -2,15 +2,23 @@
 
 namespace App\Enums;
 
+/** Defines attendances.status for daily attendance and reporting. */
 enum AttendanceStatus: string
 {
+    /** Recorded as present. */
     case PRESENT = 'present';
+    /** Recorded as arriving late. */
     case LATE = 'late';
+    /** Recorded outside the attendance location radius. */
     case OUTSIDERADIUS = 'outside_radius';
+    /** Excused by permission. */
     case PERMISSION = 'permission';
+    /** Excused due to illness. */
     case SICK = 'sick';
+    /** Marked absent. */
     case ABSENT = 'absent';
 
+    /** Return the Indonesian display label for this attendance status. */
     public function label(): string
     {
         return match ($this) {
@@ -23,6 +31,7 @@ enum AttendanceStatus: string
         };
     }
 
+    /** Return the Bootstrap badge variant for this attendance status. */
     public function color(): string
     {
         return match ($this) {

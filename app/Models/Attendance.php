@@ -13,6 +13,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Stores daily attendance for a placement, including check-in and check-out evidence and approval data used by interns, supervisors and SDMK.
+ *
+ * @property int $placement_id
+ * @property \Illuminate\Support\Carbon $date
+ * @property \App\Enums\AttendanceStatus $status
+ * @property \App\Enums\ApprovalStatus $approval_status
+ */
 class Attendance extends Model
 {
     /** @use HasFactory<AttendanceFactory> */
@@ -44,6 +52,7 @@ class Attendance extends Model
         'is_suspect_gps',
     ];
 
+    /** Define Eloquent casts for attendance attributes. */
     protected function casts(): array
     {
         return [
@@ -64,21 +73,25 @@ class Attendance extends Model
         ];
     }
 
+    /** Retrieve the placement associated with this attendance. */
     public function placement(): BelongsTo
     {
         return $this->belongsTo(Placement::class);
     }
 
+    /** Retrieve the user referenced by approved_by. */
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
     }
 
+    /** Retrieve attendance correction requests for this attendance record. */
     public function corrections(): HasMany
     {
         return $this->hasMany(AttendanceCorrection::class);
     }
 
+    /** Match the calendar date, accepting a Carbon date or date string. */
     public function scopeForDate(Builder $query, CarbonInterface|string $date): Builder
     {
         $dateString = $date instanceof CarbonInterface ? $date->toDateString() : $date;
@@ -86,11 +99,13 @@ class Attendance extends Model
         return $query->whereDate('date', $dateString);
     }
 
+    /** Keep attendance with pending approval_status. */
     public function scopePendingApproval(Builder $query): Builder
     {
         return $query->where('approval_status', ApprovalStatus::PENDING);
     }
 
+    /** Keep attendance with outside_radius status. */
     public function scopeOutsideRadius(Builder $query): Builder
     {
         return $query->where('status', AttendanceStatus::OUTSIDERADIUS);

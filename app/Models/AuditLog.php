@@ -6,6 +6,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Stores actor and change metadata for records audited through Auditable.
+ *
+ * @property string $table_name
+ * @property string $action
+ */
 class AuditLog extends Model
 {
     public const UPDATED_AT = null;
@@ -22,6 +28,7 @@ class AuditLog extends Model
         'created_at',
     ];
 
+    /** Define Eloquent casts for audit log attributes. */
     protected function casts(): array
     {
         return [
@@ -32,16 +39,19 @@ class AuditLog extends Model
         ];
     }
 
+    /** Retrieve the user associated with this audit log. */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** Keep audit entries matching table_name. */
     public function scopeForTable(Builder $query, string $tableName): Builder
     {
         return $query->where('table_name', $tableName);
     }
 
+    /** Keep audit entries matching action. */
     public function scopeByAction(Builder $query, string $action): Builder
     {
         return $query->where('action', $action);

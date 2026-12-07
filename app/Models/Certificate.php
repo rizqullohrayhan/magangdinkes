@@ -10,6 +10,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Stores certificate drafts, issuance details and revocation state for a placement. Used by SDMK issuance, intern downloads and public verification.
+ *
+ * @property int $placement_id
+ * @property \App\Enums\CertificateStatus $status
+ */
 class Certificate extends Model
 {
     /** @use HasFactory<CertificateFactory> */
@@ -35,6 +41,7 @@ class Certificate extends Model
         'issued_by',
     ];
 
+    /** Define Eloquent casts for certificate attributes. */
     protected function casts(): array
     {
         return [
@@ -47,31 +54,37 @@ class Certificate extends Model
         ];
     }
 
+    /** Retrieve the placement associated with this certificate. */
     public function placement(): BelongsTo
     {
         return $this->belongsTo(Placement::class);
     }
 
+    /** Retrieve the user referenced by requested_by. */
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requested_by');
     }
 
+    /** Retrieve the user referenced by approved_by. */
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
     }
 
+    /** Filter by the requested status. */
     public function scopeStatus(Builder $query, CertificateStatus $status): Builder
     {
         return $query->where('status', $status);
     }
 
+    /** Keep issued certificates. */
     public function scopeIssued(Builder $query): Builder
     {
         return $query->status(CertificateStatus::ISSUED);
     }
 
+    /** Retrieve the user referenced by issued_by. */
     public function issuer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'issued_by');

@@ -11,6 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Defines subdivisions within divisions for placement preferences, supervision, attendance locations and period quotas.
+ *
+ * @property int $division_id
+ * @property string $name
+ * @property bool $is_active
+ */
 class Subdivision extends Model
 {
     /** @use HasFactory<SubdivisionFactory> */
@@ -24,6 +31,7 @@ class Subdivision extends Model
         'is_active',
     ];
 
+    /** Define Eloquent casts for subdivision attributes. */
     protected function casts(): array
     {
         return [
@@ -31,41 +39,49 @@ class Subdivision extends Model
         ];
     }
 
+    /** Retrieve the division associated with this subdivision. */
     public function division(): BelongsTo
     {
         return $this->belongsTo(Division::class);
     }
 
+    /** Retrieve quota periods defined for this subdivision. */
     public function quotas(): HasMany
     {
         return $this->hasMany(SubdivisionQuota::class);
     }
 
+    /** Retrieve attendance locations associated with this subdivision. */
     public function attendanceLocations(): HasMany
     {
         return $this->hasMany(AttendanceLocation::class);
     }
 
+    /** Retrieve supervisors associated with this subdivision. */
     public function supervisors(): HasMany
     {
         return $this->hasMany(Supervisor::class);
     }
 
+    /** Retrieve applications that select this organizational unit as their preference. */
     public function preferredApplications(): HasMany
     {
         return $this->hasMany(Application::class, 'preferred_subdivision_id');
     }
 
+    /** Retrieve placements associated with this subdivision. */
     public function placements(): HasMany
     {
         return $this->hasMany(Placement::class);
     }
 
+    /** Retrieve projects associated with this subdivision. */
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class);
     }
 
+    /** Keep records flagged is_active. */
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);

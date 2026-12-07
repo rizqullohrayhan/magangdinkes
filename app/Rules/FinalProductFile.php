@@ -7,6 +7,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\UploadedFile;
 use ZipArchive;
 
+/** Validates placement deliverable uploads by extension, detected MIME and selected file structure markers. */
 class FinalProductFile implements ValidationRule
 {
     private const MIME = [
@@ -35,6 +36,17 @@ class FinalProductFile implements ValidationRule
         'pptx' => ['ppt/presentation.xml', 'presentationml.presentation.main+xml'],
     ];
 
+    /**
+     * Check a final report product upload against the allowed format and its contents.
+     *
+     * Read MIME from the temporary file and match it to the client extension.
+     * Inspect generic OLE files and ZIP or Open XML containers before accepting them.
+     *
+     * @param string $attribute Field name supplied by the validator.
+     * @param mixed $value Candidate uploaded file.
+     * @param Closure $fail Validator callback invoked when format checks fail.
+     * @return void
+     */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! $value instanceof UploadedFile) {
@@ -53,6 +65,13 @@ class FinalProductFile implements ValidationRule
         }
     }
 
+    /**
+     * Check generic OLE bytes for the compound file signature and an expected stream marker.
+     *
+     * @param string $path Temporary upload path read in full.
+     * @param string $extension Lowercase legacy Office extension selecting the stream markers.
+     * @return bool Whether the signature and at least one UTF-16LE stream marker are found.
+     */
     private function validOfficeStorage(string $path, string $extension): bool
     {
         $bytes = file_get_contents($path);
@@ -69,6 +88,16 @@ class FinalProductFile implements ValidationRule
         return false;
     }
 
+    /**
+     * Check that a ZIP can be opened read-only and, for Open XML, resembles the requested subtype.
+     *
+     * For Office files, inspect up to 128 KiB of the content type manifest and
+     * require the expected document entry. Close the handle after inspection.
+     *
+     * @param string $path Temporary upload file path.
+     * @param string $extension Lowercase zip, docx, xlsx or pptx extension.
+     * @return bool Whether the archive passes the applicable checks.
+     */
     private function validArchive(string $path, string $extension): bool
     {
         $zip = new ZipArchive;

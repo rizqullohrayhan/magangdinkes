@@ -2,12 +2,17 @@
 
 namespace App\Enums;
 
+/** Defines placements.status for the placement lifecycle. */
 enum PlacementStatus: string
 {
+    /** Active placement. */
     case ACTIVE = 'active';
+    /** Completed placement. */
     case COMPLETED = 'completed';
+    /** Cancelled placement. */
     case CANCELLED = 'cancelled';
 
+    /** Return the Indonesian display label for this placement status. */
     public function label(): string
     {
         return match ($this) {
@@ -17,6 +22,7 @@ enum PlacementStatus: string
         };
     }
 
+    /** Return the Bootstrap badge variant for this placement status. */
     public function color(): string
     {
         return match ($this) {

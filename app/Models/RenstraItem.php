@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Stores strategic planning reference data available when configuring projects.
+ *
+ * @property bool $is_active
+ */
 class RenstraItem extends Model
 {
     /** @use HasFactory<RenstraItemFactory> */
@@ -20,6 +25,7 @@ class RenstraItem extends Model
         'is_active',
     ];
 
+    /** Define Eloquent casts for renstra item attributes. */
     protected function casts(): array
     {
         return [
@@ -27,6 +33,7 @@ class RenstraItem extends Model
         ];
     }
 
+    /** Keep records flagged is_active. */
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);

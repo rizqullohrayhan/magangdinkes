@@ -1,0 +1,77 @@
+# Documentation progress
+
+| Stage | Status | Date | Commit |
+| --- | --- | --- | --- |
+| D1 | selesai | 2026-12-07 | Docs Tahap D1 |
+| D2 | belum | — | — |
+| D3 | belum | — | — |
+| D4 | belum | — | — |
+| D5 | belum | — | — |
+
+The `pre-docs` tag points to `9bf4234`, the independent commit that
+incorporated the existing PHP changes before D1. The working copy of
+`AGENTS.md` had separate edits before D1.
+
+## D1 inventory
+
+Each cell shows documented declarations before and after, followed by the
+total. PHP types include classes, enums and traits. Named functions include
+methods and the `setting()` helper. Anonymous functions and callbacks are
+counted separately. The Blade row counts component templates with a leading
+Blade documentation comment.
+
+| Folder | PHP types or Blade components | Named PHP functions | Anonymous PHP functions or all JavaScript functions |
+| --- | ---: | ---: | ---: |
+| app/Console/Commands | 0 → 0 / 2 | 0 → 0 / 2 | 0 → 0 / 3 |
+| app/DataTables | 0 → 0 / 14 | 0 → 0 / 40 | 0 → 0 / 110 |
+| app/Enums | 0 → 16 / 16 | 0 → 31 / 31 | — |
+| app/Http/Controllers | 0 → 0 / 8 | 1 → 1 / 23 | 0 → 0 / 5 |
+| app/Http/Controllers/Auth | 0 → 0 / 3 | 0 → 0 / 8 | 0 → 0 / 2 |
+| app/Http/Controllers/Hr | 0 → 0 / 12 | 0 → 0 / 49 | 0 → 0 / 15 |
+| app/Http/Controllers/Intern | 0 → 0 / 2 | 0 → 0 / 29 | 0 → 0 / 1 |
+| app/Http/Controllers/Supervisor | 0 → 0 / 1 | 0 → 0 / 36 | — |
+| app/Http/Middleware | 0 → 1 / 1 | 0 → 1 / 1 | — |
+| app/Http/Requests | 0 → 0 / 2 | 0 → 0 / 7 | 0 → 0 / 1 |
+| app/Http/Requests/Auth | 0 → 0 / 2 | 1 → 1 / 8 | — |
+| app/Http/Requests/Concerns | 0 → 0 / 1 | 0 → 0 / 1 | — |
+| app/Http/Requests/Hr | 0 → 0 / 14 | 0 → 0 / 49 | 0 → 0 / 5 |
+| app/Http/Requests/Intern | 0 → 0 / 7 | 0 → 0 / 18 | — |
+| app/Http/Requests/Public | 0 → 0 / 2 | 0 → 0 / 8 | — |
+| app/Http/Requests/Supervisor | 0 → 0 / 8 | 0 → 0 / 18 | 0 → 0 / 1 |
+| app/Jobs | 0 → 0 / 2 | 0 → 0 / 5 | — |
+| app/Models | 0 → 36 / 36 | 0 → 191 / 191 | 0 → 7 / 7 |
+| app/Notifications | 0 → 0 / 7 | 9 → 9 / 21 | — |
+| app/Policies | 0 → 13 / 13 | 0 → 60 / 60 | — |
+| app/Providers | 0 → 1 / 1 | 0 → 2 / 2 | 0 → 5 / 5 |
+| app/Rules | 0 → 3 / 3 | 0 → 5 / 5 | — |
+| app/Services | 0 → 0 / 26 | 29 → 29 / 179 | 0 → 0 / 125 |
+| app/Support | 1 → 1 / 1 | 0 → 3 / 3 | — |
+| app/Traits | 0 → 0 / 1 | 0 → 0 / 1 | 0 → 0 / 3 |
+| public/js | — | — | 0 → 0 / 97 |
+| resources/js | — | — | 0 → 0 / 44 |
+| resources/views/components | 0 → 0 / 6 | — | — |
+
+## D1 verification
+
+- `php tools/verify-comment-only.php` compares application PHP against
+  `pre-docs`, including untracked PHP. The new verifier itself is the tooling
+  exception. A temporary untracked PHP probe verified the failure path.
+- The Git comparison against `pre-docs` showed no changes to JavaScript,
+  Blade components or migrations.
+- `php artisan migrate:fresh --seed` succeeded on SQLite in memory.
+- Full tests returned 134 passed, one skipped and 1,968 assertions. A first
+  run before D1 reported a missing private PDF in
+  `PhaseThreeApplicationWorkflowTest.php:55`. The failure was absent
+  when the suite ran without an overlapping test process.
+- Pint ran in check mode on changed PHP. It reported formatting findings
+  and suggested changes to executable tokens. No Pint fixes were applied.
+
+## D1 findings
+
+- Supervisor routes use `/pembimbing`. The project context still names
+  `/pembina`, which the application retains as a legacy redirect.
+- `Application::placement()` selects the oldest placement. Use
+  `Application::placements()` to retrieve the full group.
+- `CertificateSequence`, `Department` and `Role` have no application
+  call sites identified. Certificate issuance uses SDMK-provided numbers.
+- `Task::scopeDueSoon()` includes overdue unfinished tasks.

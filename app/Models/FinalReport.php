@@ -10,6 +10,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Stores placement final-report submissions and supervisor review decisions.
+ *
+ * @property int $placement_id
+ * @property \App\Enums\FinalReportStatus $status
+ */
 class FinalReport extends Model
 {
     /** @use HasFactory<FinalReportFactory> */
@@ -26,6 +32,7 @@ class FinalReport extends Model
         'reviewed_at',
     ];
 
+    /** Define Eloquent casts for final report attributes. */
     protected function casts(): array
     {
         return [
@@ -36,21 +43,25 @@ class FinalReport extends Model
         ];
     }
 
+    /** Retrieve the placement associated with this final report. */
     public function placement(): BelongsTo
     {
         return $this->belongsTo(Placement::class);
     }
 
+    /** Retrieve the user referenced by reviewed_by. */
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    /** Filter by the requested status. */
     public function scopeStatus(Builder $query, FinalReportStatus $status): Builder
     {
         return $query->where('status', $status);
     }
 
+    /** Keep approved final reports. */
     public function scopeApproved(Builder $query): Builder
     {
         return $query->status(FinalReportStatus::APPROVED);
