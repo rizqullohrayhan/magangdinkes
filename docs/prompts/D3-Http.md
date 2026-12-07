@@ -1,0 +1,1 @@
+D3 - HTTP: app/Http/Controllers, app/Http/Requests (jelaskan aturan validasi non-obvious), app/DataTables, app/Http/Resources bila ada.

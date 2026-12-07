@@ -1,0 +1,1 @@
+D4 - Frontend dan pendukung: berkas JS (JSDoc untuk setiap function, jelaskan event dan elemen DOM yang dipakai), komponen Blade (komentar Blade {{-- --}} di bagian atas yang menjelaskan props dan slot), routes/web.php dan routes/console.php (komentar pengelompokan dan tujuan), config kustom (config/menu.php, config/notifications.php, dst.), seeder dan factory.

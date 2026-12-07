@@ -1,0 +1,1 @@
+D1 - Fondasi: app/Enums (jelaskan makna tiap case dan label/color), app/Models (class docblock + @property untuk kolom utama bila ide-helper tidak dipakai, relasi satu baris, scope dan accessor), app/Policies, app/Http/Middleware, app/Support, app/Rules, app/Providers.

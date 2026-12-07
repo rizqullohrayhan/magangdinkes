@@ -1,0 +1,1 @@
+D2 - Logika bisnis: app/Services, app/Actions (bila ada), app/Jobs, app/Console/Commands, app/Notifications, app/Observers, trait seperti Auditable. Ini bagian paling penting: tulis aturan bisnis dan efek sampingnya dengan lengkap.
