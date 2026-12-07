@@ -33,11 +33,13 @@ class SubdivisionQuotaService
 
         foreach ($subdivisions as $subdivision) {
             $quota = $subdivision->quotas->first();
-            $filled = $this->peakUsage($placements->get($subdivision->id, []), $start, $end);
+            $changes = $this->usageChanges($placements->get($subdivision->id, []), $start, $end);
+            $filled = $this->peakUsage($changes);
             $subdivision->setAttribute('period_quota', $quota?->quota ?? 0);
             $subdivision->setAttribute('period_filled', $filled);
             $subdivision->setAttribute('period_remaining', max(0, ($quota?->quota ?? 0) - $filled));
             $subdivision->setAttribute('has_period_quota', $quota !== null);
+            $subdivision->setAttribute('usage_changes', $changes);
         }
 
         return $subdivisions;
@@ -71,7 +73,7 @@ class SubdivisionQuotaService
         $reservations = array_filter($planned, /** Keep reservations for this subdivision. */ fn (array $other) =>
             (int) $other['subdivision_id'] === $subdivisionId);
 
-        if ($this->peakUsage([...$placements, ...$reservations], $start, $end) >= $quota->quota) {
+        if ($this->peakUsage($this->usageChanges([...$placements, ...$reservations], $start, $end)) >= $quota->quota) {
             throw ValidationException::withMessages(['subdivision_id' => 'Kuota sub-bidang penuh untuk jadwal magang ini (sisa 0).']);
         }
 
@@ -88,7 +90,7 @@ class SubdivisionQuotaService
         $today = now()->toDateString();
         $placements = $this->activePlacements($today)
             ->where('subdivision_id', $quota->subdivision_id)->lockForUpdate()->get(['start_date', 'end_date']);
-        $filled = $this->peakUsage($placements, $today);
+        $filled = $this->peakUsage($this->usageChanges($placements, $today));
 
         if ($quota->quota < $filled) {
             throw ValidationException::withMessages(['quota' => "Kuota tidak boleh kurang dari {$filled} penempatan aktif pada hari yang sama."]);
@@ -109,8 +111,12 @@ class SubdivisionQuotaService
         return $query;
     }
 
-    /** Find maximum occupancy by applying date changes with inclusive endpoints. */
-    private function peakUsage(iterable $placements, string $start, ?string $end = null): int
+    /**
+     * Build daily changes in occupancy using inclusive placement dates.
+     *
+     * @return array<string, int>
+     */
+    private function usageChanges(iterable $placements, string $start, ?string $end = null): array
     {
         $changes = [];
         foreach ($placements as $placement) {
@@ -129,6 +135,18 @@ class SubdivisionQuotaService
         }
 
         ksort($changes);
+
+        return $changes;
+    }
+
+    /**
+     * Find the maximum simultaneous occupancy across ordered date changes.
+     *
+     * @param array<string, int> $changes Daily changes keyed by ascending ISO date.
+     * @return int
+     */
+    private function peakUsage(array $changes): int
+    {
         $active = 0;
         $peak = 0;
         foreach ($changes as $change) {

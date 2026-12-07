@@ -211,7 +211,13 @@ class GroupApplicationTest extends TestCase
         $this->assertSame(2, $group->placements()->active()->count());
         $this->getJson(route('hr.placement-options', [
             'start_date' => now()->addDays(21)->toDateString(), 'end_date' => now()->addDays(25)->toDateString(),
-        ]))->assertOk()->assertJsonPath('subdivisions.0.remaining', 1);
+        ]))->assertOk()->assertJsonPath('subdivisions.0.remaining', 1)
+            ->assertJsonPath('subdivisions.0.capacity', 1)
+            ->assertJsonStructure(['subdivisions' => [['usage_changes']]]);
+        $this->getJson(route('hr.placement-options', [
+            'start_date' => $later['start_date'], 'end_date' => $later['end_date'],
+        ]))->assertOk()->assertJsonPath('subdivisions.0.remaining', 0)
+            ->assertJsonPath("subdivisions.0.usage_changes.{$later['start_date']}", 1);
     }
 
     public function test_migration_backfills_legacy_leader_and_links_existing_placement(): void

@@ -89,4 +89,5 @@
 
 - Setiap sub-bidang memiliki maksimal satu kuota yang dapat diubah SDMK. Sisa kuota untuk sebuah jadwal adalah kapasitas dikurangi jumlah penempatan aktif terbanyak pada hari yang sama. Tanggal mulai dan akhir penempatan ikut dihitung.
 - Persetujuan dan perubahan penempatan memakai penguncian bersama perubahan master kuota. Penurunan kuota harus tetap mencakup puncak penempatan aktif hari ini dan mendatang.
+- Formulir keputusan kelompok menghitung sisa kuota dari perubahan keterisian per tanggal yang dikirim API SDMK, ditambah penempatan anggota lain yang dipilih dalam formulir. Persetujuan tetap memvalidasi ulang ketersediaan di server.
 - Migration memilih kapasitas periode yang mencakup hari migration. Jika tidak ada, migration memilih baris dengan tanggal mulai terbaru. Kolom tanggal dan baris duplikat dihapus. Simpan cadangan tabel sebelum menjalankan migration pada basis data yang digunakan karena rollback hanya mengembalikan struktur periode dengan tanggal pengganti.

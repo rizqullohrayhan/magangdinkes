@@ -49,6 +49,8 @@ class PlacementOptionsController extends Controller
                 'name' => $subdivision->name,
                 'division' => $subdivision->division->name,
                 'remaining' => $subdivision->period_remaining,
+                'capacity' => $subdivision->period_quota,
+                'usage_changes' => (object) $subdivision->usage_changes,
                 'has_quota' => $subdivision->has_period_quota,
                 'supervisors' => ($supervisors->get($subdivision->id) ?? collect())
                     ->map(/** Map eligible supervisors to their account display names. */ fn (Supervisor $supervisor): array => ['id' => $supervisor->id, 'name' => $supervisor->user->name])->values()->all(),

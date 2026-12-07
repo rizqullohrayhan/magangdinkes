@@ -12,5 +12,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/group-placement.js') }}" defer></script>
+    <script src="{{ asset('js/group-placement.js') }}?v={{ filemtime(public_path('js/group-placement.js')) }}" defer></script>
 @endpush

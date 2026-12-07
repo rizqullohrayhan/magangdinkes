@@ -95,29 +95,42 @@
       reason.required = !accepted;
     };
     /**
-     * Subtract overlapping accepted rows from each quota window and return the most restrictive nonnegative remainder.
+     * Combine existing placements and accepted rows to find the peak occupancy for this schedule.
      *
      * @param {Object} subdivision Subdivision availability and eligible resource options.
      * @param {HTMLElement} row Member, product or table row element for this operation.
-     * @returns {{used: number, remaining: number}} Maximum overlap and minimum available slots.
+     * @returns {{used: number, remaining: number}} Peak form usage and minimum available slots.
      */
     const quotaFor = (subdivision, row) => {
       const [rowStart, rowEnd] = dateRange(row);
-      let used = 0;
-      let remaining = Number(subdivision.remaining);
-      for (const window of subdivision.quota_windows) {
-        const overlap = rows.filter(/** Count only other accepted rows for the same subdivision that overlap the placement and quota windows. */ other => {
-          if (other === row || !checked(other)) return false;
-          const otherFields = fields(other);
-          const selected = otherFields.subdivision_id.dataset.selected ?? otherFields.subdivision_id.value;
-          const [start, end] = dateRange(other);
-          return String(subdivision.id) === selected && start && end && start < end
-            && start <= window.end && start <= rowEnd && end >= window.start && end >= rowStart;
-        }).length;
-        used = Math.max(used, overlap);
-        remaining = Math.min(remaining, Number(window.remaining) - overlap);
+      const formChanges = {};
+      for (const other of rows) {
+        if (other === row || !checked(other)) continue;
+        const otherFields = fields(other);
+        const selected = otherFields.subdivision_id.dataset.selected ?? otherFields.subdivision_id.value;
+        const [start, end] = dateRange(other);
+        if (String(subdivision.id) !== selected || !start || !end || start >= end || start > rowEnd || end < rowStart) continue;
+
+        const firstDay = start > rowStart ? start : rowStart;
+        const lastDay = end < rowEnd ? end : rowEnd;
+        const afterEnd = new Date(Date.parse(lastDay) + 86400000).toISOString().split('T')[0];
+        formChanges[firstDay] = (formChanges[firstDay] ?? 0) + 1;
+        formChanges[afterEnd] = (formChanges[afterEnd] ?? 0) - 1;
       }
-      return { used, remaining: Math.max(0, remaining) };
+
+      const existingChanges = subdivision.usage_changes;
+      const dates = new Set([...Object.keys(existingChanges), ...Object.keys(formChanges)]);
+      let existing = 0;
+      let planned = 0;
+      let used = 0;
+      let peak = 0;
+      for (const date of [...dates].sort()) {
+        existing += existingChanges[date] ?? 0;
+        planned += formChanges[date] ?? 0;
+        used = Math.max(used, planned);
+        peak = Math.max(peak, existing + planned);
+      }
+      return { used, remaining: Math.max(0, subdivision.capacity - peak) };
     };
     /**
      * Rebuild subdivision, supervisor and location selects and flag an unavailable member subdivision.
