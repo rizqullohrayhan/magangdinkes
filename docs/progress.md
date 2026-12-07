@@ -6,7 +6,7 @@
 | D2 | selesai | 2026-12-07 | ba453976c3a7ea42f037ba11d05c1ac70004ae45 |
 | D3 | selesai | 2026-12-07 | 8b547934df478afb2705419299bc182749c85138 |
 | D4 | selesai | 2026-12-07 | 08eb7a30abad2a6864fd5ba397e2607d63e0cd8e |
-| D5 | selesai | 2026-12-07 | Docs Tahap D5 |
+| D5 | selesai | 2026-12-07 | ac3a2efcc3ef77663b4beee9b281441ca800947c |
 
 The `pre-docs` tag points to `9bf4234`, the independent commit that
 incorporated the existing PHP changes before D1. The working copy of
