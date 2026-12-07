@@ -8,6 +8,7 @@
 | D4 | selesai | 2026-12-07 | 08eb7a30abad2a6864fd5ba397e2607d63e0cd8e |
 | D5 | selesai | 2026-12-07 | ac3a2efcc3ef77663b4beee9b281441ca800947c |
 | Halaman Profil | selesai | 2026-12-07 | `Halaman profil selesai` |
+| Kuota sub-bidang tanpa periode | selesai | 2026-12-07 | 1ca0ab81efaeb0125a5c311e7d5216f58459a77d |
 
 The `pre-docs` tag points to `9bf4234`, the independent commit that
 incorporated the existing PHP changes before D1. The working copy of
