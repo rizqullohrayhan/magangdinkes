@@ -67,3 +67,16 @@ KEAMANAN DAN PRIVASI: file unggahan (foto presensi, surat pengantar, lampiran iz
 KUALITAS: setiap tahap menyertakan factory/seeder yang diperlukan dan feature test (ikuti framework test proyek, Pest atau PHPUnit) untuk aturan bisnis utama dan otorisasi per peran. Jalankan php artisan migrate:fresh --seed dan seluruh test sebelum melapor.
 
 FORMAT LAPORAN tiap tahap: (1) daftar file yang dibuat atau diubah, (2) cara mencoba (akun demo dan URL), (3) hasil test, (4) asumsi dan hal yang perlu keputusan saya. Setelah itu BERHENTI dan tunggu perintah tahap berikutnya.
+
+ATURAN ALUR KERJA BERTAHAP (berlaku untuk semua tugas yang dibagi menjadi tahap):
+
+1. Kerjakan HANYA satu tahap per perintah. Tahap dianggap selesai bila semua butir tahap itu dikerjakan, php artisan test dijalankan, dan perubahan di-commit ke Git dengan pesan '<Nama tahap> selesai'.
+2. Setelah tahap selesai, kamu WAJIB BERHENTI. Dilarang mulai mengerjakan, merencanakan secara rinci, atau mengubah file untuk tahap berikutnya, walaupun terlihat mudah atau sudah jelas.
+3. Laporan akhir tahap memuat: (a) ringkasan apa yang dikerjakan, (b) daftar file dibuat/diubah, (c) cara mencoba (akun demo dan URL), (d) hasil test (bedakan 'gagal sebelumnya' dan 'gagal baru'), (e) asumsi dan keputusan yang perlu saya ambil, (f) satu baris terakhir persis: 'Menunggu perintah: lanjut ke <nama tahap berikutnya>'.
+4. Catat kemajuan di docs/progress.md (buat bila belum ada): daftar semua tahap dengan status (belum, sedang, selesai), tanggal, dan hash commit. Perbarui di akhir tiap tahap.
+5. Lanjut ke tahap berikutnya HANYA bila pesan saya berisi kata 'lanjut' (atau 'lanjutkan'). Pesan lain, termasuk pertanyaan, komentar, atau permintaan perbaikan, BUKAN izin untuk lanjut: jawab atau perbaiki saja di tahap yang sama, lalu berhenti lagi.
+6. Saat saya mengirim 'lanjut': baca docs/progress.md dan git log untuk memastikan tahap sebelumnya benar-benar selesai, jalankan php artisan test, lalu kerjakan tahap berikutnya. Bila tahap sebelumnya belum selesai atau test baru gagal, jangan lanjut: jelaskan dan tanyakan.
+7. Bila saya mengirim 'lanjut' tetapi tidak ada tahap berikutnya, katakan bahwa seluruh tahap sudah selesai dan tampilkan ringkasan docs/progress.md.
+8. Bila ada hambatan di tengah tahap (informasi kurang, konflik aturan, test gagal yang tidak bisa diperbaiki), BERHENTI dan tanyakan; jangan menebak lalu meneruskan. Catat statusnya sebagai 'sedang' di docs/progress.md beserta apa yang sudah dan belum dikerjakan agar bisa dilanjutkan oleh sesi atau agen lain.
+9. Bila saya mengirim 'ulangi' atau 'perbaiki tahap X', kerjakan perbaikan di tahap itu (commit terpisah) dan berhenti lagi; jangan maju.
+10. Prompt rinci setiap tahap disimpan di docs/prompts/<nama-tahap>.md. Saat saya mengirim 'lanjut', baca berkas tahap berikutnya dari folder itu dan kerjakan sesuai isinya.
