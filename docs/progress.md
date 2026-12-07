@@ -2,7 +2,7 @@
 
 | Stage | Status | Date | Commit |
 | --- | --- | --- | --- |
-| D1 | selesai | 2026-12-07 | Docs Tahap D1 |
+| D1 | selesai | 2026-12-07 | 1c4153b835398420b42f3c527fb7ba749b2da285 |
 | D2 | belum | — | — |
 | D3 | belum | — | — |
 | D4 | belum | — | — |
