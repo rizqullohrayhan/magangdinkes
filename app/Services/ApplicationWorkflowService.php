@@ -28,14 +28,35 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Coordinates public application intake and SDMK verification, using SubdivisionQuotaService and
+ * AuditLogger to turn accepted application_members into placements.
+ */
 class ApplicationWorkflowService
 {
+    /**
+     * Bind quota reservations and auditing for intake and SDMK decisions.
+     *
+     * @param SubdivisionQuotaService $quotas Quota period validation and placement reservation service.
+     * @param AuditLogger $auditLogger Audit writer for attributable domain operations.
+     */
     public function __construct(
         private readonly SubdivisionQuotaService $quotas,
         private readonly AuditLogger $auditLogger,
     ) {}
 
-    /** @param array<string, mixed> $data */
+    /**
+     * Store the cover letter privately and create a submitted application in a transaction. Normalize
+     * member emails and check locked pending matches, resolve the institution and active subdivision,
+     * audit each member and update the initial consent history. Delete the upload on transaction failure
+     * and notify the leader after the transaction returns.
+     *
+     * @param array<string, mixed> $data Validated application fields including member rows, institution choice, subdivision and requested dates.
+     * @param UploadedFile $coverLetter Validated cover letter uploaded with the application.
+     * @return Application
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     */
     public function submit(array $data, UploadedFile $coverLetter): Application
     {
         $path = $coverLetter->store('application-letters', 'local');
@@ -44,8 +65,8 @@ class ApplicationWorkflowService
         }
 
         try {
-            $application = DB::transaction(function () use ($data, $path): Application {
-                $members = collect($data['members'])->map(function (array $member): array {
+            $application = DB::transaction(/** Persist the application and its group members together. */ function () use ($data, $path): Application {
+                $members = collect($data['members'])->map(/** Normalize applicant email addresses before checking for pending applications. */ function (array $member): array {
                     $member['email'] = Str::lower($member['email']);
 
                     return $member;
@@ -56,7 +77,7 @@ class ApplicationWorkflowService
                     ->orderBy('email')
                     ->lockForUpdate()
                     ->pluck('email')
-                    ->map(fn (string $email) => Str::lower($email));
+                    ->map(/** Normalize the returned pending email before comparing it. */ fn (string $email) => Str::lower($email));
                 $errors = [];
                 foreach ($members as $index => $member) {
                     if ($pendingEmails->contains($member['email'])) {
@@ -71,7 +92,7 @@ class ApplicationWorkflowService
                     ? Institution::query()->findOrFail($data['institution_id'])
                     : null;
                 $subdivision = Subdivision::query()->active()
-                    ->whereHas('division', fn ($query) => $query->active())
+                    ->whereHas('division', /** Require the preferred subdivision's division to be active. */ fn ($query) => $query->active())
                     ->find($data['preferred_subdivision_id']);
 
                 if ($subdivision === null) {
@@ -83,7 +104,6 @@ class ApplicationWorkflowService
                 $application = Application::query()->create([
                     ...$members->first(),
                     ...Arr::only($data, ['cover_letter_number', 'cover_letter_date', 'cover_letter_signer_position', 'cover_letter_place']),
-                    // 'address' => $data['address'],
                     'institution_id' => $institution?->id,
                     'institution_name' => $institution?->name ?? $data['institution_name'],
                     'preferred_subdivision_id' => $data['preferred_subdivision_id'],
@@ -93,7 +113,7 @@ class ApplicationWorkflowService
                     'status' => ApplicationStatus::SUBMITTED,
                 ]);
 
-                $application->members()->createMany($members->skip(1)->map(fn (array $member) => $member + ['status' => ApplicationStatus::SUBMITTED])->all());
+                $application->members()->createMany($members->skip(1)->map(/** Default each non-leader member to submitted status. */ fn (array $member) => $member + ['status' => ApplicationStatus::SUBMITTED])->all());
                 foreach ($application->members()->get() as $record) {
                     $this->auditLogger->log('application_member_submitted', 'application_members', $record->id,
                         null, ['application_id' => $application->id, 'status' => ApplicationStatus::SUBMITTED->value]);
@@ -116,9 +136,19 @@ class ApplicationWorkflowService
         return $application;
     }
 
+    /**
+     * Lock and reject a submitted application and every member in one transaction. Update verifier fields
+     * and history, audit the decisions and dispatch the rejection notification inside the transaction.
+     *
+     * @param Application $application Application targeted by the operation.
+     * @param string $reason Text explaining the decision, when required by the workflow.
+     * @return Application
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     */
     public function reject(Application $application, string $reason): Application
     {
-        return DB::transaction(function () use ($application, $reason): Application {
+        return DB::transaction(/** Lock the application before applying group rejection. */ function () use ($application, $reason): Application {
             $application = Application::query()->lockForUpdate()->findOrFail($application->id);
             $this->ensurePending($application);
 
@@ -150,28 +180,43 @@ class ApplicationWorkflowService
         });
     }
 
+    /**
+     * Decide all application_members atomically under application, member and quota locks. Check that
+     * decisions cover exactly the member IDs, validate placement resources and emails, and reserve quota
+     * before creating accounts, intern profiles and placements. Save aggregate status, history and audit
+     * entries. Queue password resets and letter drafting after commit; invoke the group summary
+     * notification inside the transaction. Retry the transaction up to three times.
+     *
+     * @param Application $application Application targeted by the operation.
+     * @param array $data Decisions keyed by application_member ID, or one shared accepted placement payload for all members.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     * @see SubdivisionQuotaService::reserve()
+     */
     public function accept(Application $application, array $data): void
     {
-        DB::transaction(function () use ($application, $data): void {
+        DB::transaction(/** Lock the application and reserve all accepted members' capacity before writing placements. */ function () use ($application, $data): void {
             $application = Application::query()->lockForUpdate()->findOrFail($application->id);
             $this->ensurePending($application);
+            // Lock the application and its ordered members before reserving capacity.
             $members = $application->members()->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $groupForm = array_key_exists('members', $data);
-            $decisions = $groupForm ? $data['members'] : $members->map(fn () => $data + ['accepted' => true])->all();
+            $decisions = $groupForm ? $data['members'] : $members->map(/** Use the shared placement data as acceptance for every member in the flat flow. */ fn () => $data + ['accepted' => true])->all();
 
             if (array_diff_key($members->all(), $decisions) || array_diff_key($decisions, $members->all())) {
                 throw ValidationException::withMessages(['members' => 'Keputusan harus diisi untuk setiap anggota pengajuan.']);
             }
 
             ksort($decisions, SORT_NUMERIC);
-            $accepted = array_filter($decisions, fn (array $row) => (bool) $row['accepted']);
+            $accepted = array_filter($decisions, /** Keep only member decisions marked accepted. */ fn (array $row) => (bool) $row['accepted']);
             $lockedQuotas = $this->quotas->lockForSubdivisions(array_column($accepted, 'subdivision_id'));
             $planned = [];
             $errors = [];
             $resources = $this->placementResources($accepted);
-            $emails = $members->only(array_keys($accepted))->pluck('email')->map(fn (string $email) => Str::lower($email));
+            $emails = $members->only(array_keys($accepted))->pluck('email')->map(/** Normalize the accepted members' email addresses before looking up accounts. */ fn (string $email) => Str::lower($email));
             $existingEmails = User::query()->whereIn(DB::raw('LOWER(email)'), $emails)
-                ->pluck('email')->map(fn (string $email) => Str::lower($email));
+                ->pluck('email')->map(/** Normalize account email addresses for comparison. */ fn (string $email) => Str::lower($email));
 
             foreach ($accepted as $id => $row) {
                 try {
@@ -262,6 +307,16 @@ class ApplicationWorkflowService
         }, 3);
     }
 
+    /**
+     * Persist a member decision and optional resulting intern, then audit the status, reason and
+     * placement references.
+     *
+     * @param ApplicationMember $member Application member to render or update.
+     * @param ApplicationStatus $status Target enum state to persist.
+     * @param string|null $reason Text explaining the decision, when required by the workflow.
+     * @param Placement|null $placement Placement that owns the records affected by the operation.
+     * @return void
+     */
     private function decideMember(ApplicationMember $member, ApplicationStatus $status, ?string $reason, ?Placement $placement = null): void
     {
         $member->update([
@@ -280,9 +335,20 @@ class ApplicationWorkflowService
             ], auth()->id());
     }
 
+    /**
+     * Reassign a placement under application, quota and placement locks. Exclude the current placement
+     * from quota usage, mark the letter stale when its printed assignment fields change, and retry the
+     * transaction up to three times.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param array $data Validated subdivision, supervisor, attendance location and placement date changes.
+     * @return Placement
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     */
     public function updatePlacement(Placement $placement, array $data): Placement
     {
-        return DB::transaction(function () use ($placement, $data): Placement {
+        return DB::transaction(/** Keep placement edits ordered behind the parent application lock. */ function () use ($placement, $data): Placement {
             $application = Application::query()->lockForUpdate()->findOrFail($placement->application_id);
             $lockedQuotas = $this->quotas->lockForSubdivisions([$data['subdivision_id']]);
             $placement = Placement::query()->lockForUpdate()->findOrFail($placement->id);
@@ -300,9 +366,17 @@ class ApplicationWorkflowService
         }, 3);
     }
 
+    /**
+     * Lock the application and placement, cancel the placement and flag the letter stale if status
+     * changes.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @return Placement
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     */
     public function cancelPlacement(Placement $placement): Placement
     {
-        return DB::transaction(function () use ($placement): Placement {
+        return DB::transaction(/** Serialize cancellation behind the parent application lock. */ function () use ($placement): Placement {
             $application = Application::query()->lockForUpdate()->findOrFail($placement->application_id);
             $placement = Placement::query()->lockForUpdate()->findOrFail($placement->id);
             $placement->update(['status' => PlacementStatus::CANCELLED]);
@@ -314,6 +388,12 @@ class ApplicationWorkflowService
         });
     }
 
+    /**
+     * Set is_draft_stale on an existing letter and audit the transition only when the flag changes.
+     *
+     * @param Application $application Application targeted by the operation.
+     * @return void
+     */
     private function flagLetterStale(Application $application): void
     {
         $letter = $application->acceptanceLetter()->first();
@@ -324,18 +404,34 @@ class ApplicationWorkflowService
         }
     }
 
+    /**
+     * Batch-load active divisions and subdivisions, supervisors with active users, and active attendance
+     * locations indexed by ID.
+     *
+     * @param array $rows Candidate placement rows carrying subdivision, supervisor and attendance location IDs.
+     * @return array
+     */
     private function placementResources(array $rows): array
     {
         return [
-            'subdivisions' => Subdivision::query()->active()->whereHas('division', fn ($query) => $query->active())
+            'subdivisions' => Subdivision::query()->active()->whereHas('division', /** Limit placement subdivisions to active parent divisions. */ fn ($query) => $query->active())
                 ->whereKey(array_column($rows, 'subdivision_id'))->get()->keyBy('id'),
-            'supervisors' => Supervisor::query()->whereHas('user', fn ($query) => $query->active())
+            'supervisors' => Supervisor::query()->whereHas('user', /** Require the proposed supervisor's user account to be active. */ fn ($query) => $query->active())
                 ->whereKey(array_column($rows, 'supervisor_id'))->with('user')->get()->keyBy('id'),
             'locations' => AttendanceLocation::query()->active()
                 ->whereKey(array_column($rows, 'attendance_location_id'))->get()->keyBy('id'),
         ];
     }
 
+    /**
+     * Require the supervisor to belong to the active subdivision and the active attendance location to be
+     * global or in that subdivision.
+     *
+     * @param array $data Candidate subdivision_id, supervisor_id and attendance_location_id to reconcile.
+     * @param array $resources Validated placement resource lookups indexed by database ID.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     private function validatePlacementResources(array $data, array $resources): void
     {
         $subdivision = $resources['subdivisions']->get($data['subdivision_id']);
@@ -351,6 +447,13 @@ class ApplicationWorkflowService
         }
     }
 
+    /**
+     * Reject decisions against an application outside submitted status.
+     *
+     * @param Application $application Application targeted by the operation.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     private function ensurePending(Application $application): void
     {
         if ($application->status !== ApplicationStatus::SUBMITTED) {

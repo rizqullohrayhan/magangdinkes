@@ -12,12 +12,24 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Creates missing absent attendance records for active placements on configured workdays, via the
+ * scheduler or attendance:mark-absent.
+ */
 class MarkAbsentCommand extends Command
 {
     protected $signature = 'attendance:mark-absent {--date= : Tanggal YYYY-MM-DD untuk pemrosesan ulang}';
 
     protected $description = 'Membuat presensi alpa untuk penempatan aktif pada hari kerja tanpa presensi atau izin disetujui';
 
+    /**
+     * Use the supplied date or today's Jakarta date. Skip non-workdays; lock each matching placement and
+     * insert auto-approved absent attendance only when no attendance and no covering approved leave
+     * exists. Print the outcome.
+     *
+     * @param SettingService $settings Source of persisted workflow settings.
+     * @return int Artisan success code after processing or skipping the day.
+     */
     public function handle(SettingService $settings): int
     {
         $date = $this->option('date') ?: now('Asia/Jakarta')->toDateString();
@@ -29,7 +41,7 @@ class MarkAbsentCommand extends Command
         }
         $placements = Placement::query()->where('status', PlacementStatus::ACTIVE)->whereDate('start_date', '<=', $date)->whereDate('end_date', '>=', $date)->pluck('id');
         foreach ($placements as $id) {
-            DB::transaction(function () use ($id, $date): void {
+            DB::transaction(/** Serialize the existence check and absent insert behind the placement lock. */ function () use ($id, $date): void {
                 Placement::query()->whereKey($id)->lockForUpdate()->first();
                 $exists = Attendance::query()->where('placement_id', $id)->whereDate('date', $date)->exists();
                 $leave = DB::table('leave_requests')->where('placement_id', $id)->where('status', 'approved')->whereDate('start_date', '<=', $date)->whereDate('end_date', '>=', $date)->exists();

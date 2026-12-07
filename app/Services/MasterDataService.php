@@ -19,13 +19,29 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Implements SDMK master data screens and transactional mutations, consulting SubdivisionQuotaService
+ * for capacity rules.
+ */
 class MasterDataService
 {
     public const RESOURCES = ['divisions', 'subdivisions', 'quotas', 'institutions', 'supervisors', 'locations', 'grade-components', 'renstra'];
 
+    /**
+     * Bind the quota rules used by master data writes.
+     *
+     * @param SubdivisionQuotaService $quotas Quota period validation and placement reservation service.
+     */
     public function __construct(private readonly SubdivisionQuotaService $quotas) {}
 
-    /** @return array<string, mixed> */
+    /**
+     * Load master data and supporting form lists for the selected resource, with active grade weight
+     * totals and the quota service.
+     *
+     * @param string $resource Supported SDMK master data resource key.
+     * @return array<string, mixed>
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the request fails an explicit access, resource or input check.
+     */
     public function pageData(string $resource): array
     {
         $this->ensureResource($resource);
@@ -53,12 +69,22 @@ class MasterDataService
         ];
     }
 
-    /** @param array<string, mixed> $data */
+    /**
+     * Create the selected resource in a transaction, including quota, supervisor and grade-component
+     * special handling.
+     *
+     * @param string $resource Supported SDMK master data resource key.
+     * @param array<string, mixed> $data Validated attributes for the selected resource.
+     * @return Model
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the request fails an explicit access, resource or input check.
+     */
     public function create(string $resource, array $data): Model
     {
         $this->ensureResource($resource);
 
-        return DB::transaction(fn (): Model => match ($resource) {
+        return DB::transaction(/** Route transactional creation to the selected master data model. */ fn (): Model => match ($resource) {
             'divisions' => Division::query()->create($data),
             'subdivisions' => Subdivision::query()->create($data),
             'quotas' => $this->saveQuota(null, $data),
@@ -70,12 +96,23 @@ class MasterDataService
         });
     }
 
-    /** @param array<string, mixed> $data */
+    /**
+     * Find and update the selected resource in a transaction, applying the resource's capacity, account
+     * or weight rules.
+     *
+     * @param string $resource Supported SDMK master data resource key.
+     * @param int $recordId Primary key of the requested master data or audit record, as applicable.
+     * @param array<string, mixed> $data Validated attributes for the selected resource.
+     * @return Model
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the request fails an explicit access, resource or input check.
+     */
     public function update(string $resource, int $recordId, array $data): Model
     {
         $this->ensureResource($resource);
 
-        return DB::transaction(function () use ($resource, $recordId, $data): Model {
+        return DB::transaction(/** Apply resource-specific updates in a transaction. */ function () use ($resource, $recordId, $data): Model {
             $record = $this->findRecord($resource, $recordId);
 
             return match ($resource) {
@@ -87,11 +124,22 @@ class MasterDataService
         });
     }
 
+    /**
+     * Delete or deactivate the selected master record in a transaction, blocking deletion of referenced
+     * records and quotas with usage.
+     *
+     * @param string $resource Supported SDMK master data resource key.
+     * @param int $recordId Primary key of the requested master data or audit record, as applicable.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the request fails an explicit access, resource or input check.
+     */
     public function delete(string $resource, int $recordId): void
     {
         $this->ensureResource($resource);
 
-        DB::transaction(function () use ($resource, $recordId): void {
+        DB::transaction(/** Apply referential checks and the appropriate deletion or deactivation in a transaction. */ function () use ($resource, $recordId): void {
             $record = $this->findRecord($resource, $recordId);
 
             match ($resource) {
@@ -107,6 +155,16 @@ class MasterDataService
         });
     }
 
+    /**
+     * Lock the subdivision and reject overlapping periods, then create or lock and update the quota.
+     * Reject capacity below current usage.
+     *
+     * @param Model|null $record Master data record to modify, or null for a create operation where supported.
+     * @param array $data Subdivision ID, period start and end dates, and requested quota.
+     * @return SubdivisionQuota
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     */
     private function saveQuota(?Model $record, array $data): SubdivisionQuota
     {
         Subdivision::query()->whereKey($data['subdivision_id'])->lockForUpdate()->firstOrFail();
@@ -126,6 +184,14 @@ class MasterDataService
         return $quota;
     }
 
+    /**
+     * Update the existing supervisor and account, or create both with an active supervisor role and send
+     * a password setup notification.
+     *
+     * @param Model|null $record Master data record to modify, or null for a create operation where supported.
+     * @param array $data Account name and email plus supervisor profile attributes.
+     * @return Supervisor
+     */
     private function saveSupervisor(?Model $record, array $data): Supervisor
     {
         if ($record instanceof Supervisor) {
@@ -151,6 +217,15 @@ class MasterDataService
         return $supervisor;
     }
 
+    /**
+     * Calculate the prospective total active weight, excluding the old active value. Reject totals over
+     * 100.0001 before writing the component.
+     *
+     * @param Model|null $record Master data record to modify, or null for a create operation where supported.
+     * @param array $data Grade component attributes including weight and is_active.
+     * @return GradeComponent
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     private function saveGradeComponent(?Model $record, array $data): GradeComponent
     {
         $current = (float) GradeComponent::query()->active()->sum('weight');
@@ -172,6 +247,13 @@ class MasterDataService
         return GradeComponent::query()->create($data);
     }
 
+    /**
+     * Persist the validated attribute changes on the selected model.
+     *
+     * @param Model $record Master data record to modify, or null for a create operation where supported.
+     * @param array $data Validated changes to the selected record.
+     * @return Model
+     */
     private function updateRecord(Model $record, array $data): Model
     {
         $record->update($data);
@@ -179,6 +261,13 @@ class MasterDataService
         return $record;
     }
 
+    /**
+     * Delete a division only when it has no subdivisions, including soft-deleted ones.
+     *
+     * @param Model $record Master data record to modify, or null for a create operation where supported.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     private function deleteDivision(Model $record): void
     {
         if ($record->subdivisions()->withTrashed()->exists()) {
@@ -187,6 +276,14 @@ class MasterDataService
         $record->delete();
     }
 
+    /**
+     * Delete a subdivision only when no placement including soft-deleted records or preferred application
+     * references it.
+     *
+     * @param Model $record Master data record to modify, or null for a create operation where supported.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     private function deleteSubdivision(Model $record): void
     {
         if ($record->placements()->withTrashed()->exists() || $record->preferredApplications()->exists()) {
@@ -195,6 +292,14 @@ class MasterDataService
         $record->delete();
     }
 
+    /**
+     * Lock the quota and require its usage to fit a capacity of zero before deleting it.
+     *
+     * @param Model $record Master data record to modify, or null for a create operation where supported.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     */
     private function deleteQuota(Model $record): void
     {
         $quota = SubdivisionQuota::query()->lockForUpdate()->findOrFail($record->id);
@@ -202,6 +307,14 @@ class MasterDataService
         $quota->delete();
     }
 
+    /**
+     * Delete the institution only when no application or intern, including soft-deleted interns,
+     * references it.
+     *
+     * @param Model $record Master data record to modify, or null for a create operation where supported.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     private function deleteInstitution(Model $record): void
     {
         if ($record->applications()->exists() || $record->interns()->withTrashed()->exists()) {
@@ -210,6 +323,14 @@ class MasterDataService
         $record->delete();
     }
 
+    /**
+     * Require no placements including soft-deleted ones, deactivate the account and delete the supervisor
+     * profile.
+     *
+     * @param Model $record Master data record to modify, or null for a create operation where supported.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     private function deleteSupervisor(Model $record): void
     {
         if ($record->placements()->withTrashed()->exists()) {
@@ -219,6 +340,13 @@ class MasterDataService
         $record->delete();
     }
 
+    /**
+     * Delete an attendance location only when no placement, including soft-deleted ones, uses it.
+     *
+     * @param Model $record Master data record to modify, or null for a create operation where supported.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     private function deleteLocation(Model $record): void
     {
         if ($record->placements()->withTrashed()->exists()) {
@@ -227,6 +355,14 @@ class MasterDataService
         $record->delete();
     }
 
+    /**
+     * Look up the record in the model selected by the supported resource key.
+     *
+     * @param string $resource Supported SDMK master data resource key.
+     * @param int $recordId Primary key of the requested master data or audit record, as applicable.
+     * @return Model
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     */
     private function findRecord(string $resource, int $recordId): Model
     {
         $class = match ($resource) {
@@ -239,6 +375,12 @@ class MasterDataService
         return $class::query()->findOrFail($recordId);
     }
 
+    /**
+     * Return the localized SDMK page title for the resource.
+     *
+     * @param string $resource Supported SDMK master data resource key.
+     * @return string
+     */
     private function title(string $resource): string
     {
         return match ($resource) {
@@ -248,6 +390,13 @@ class MasterDataService
         };
     }
 
+    /**
+     * Reject unknown resource keys before selecting a master data model.
+     *
+     * @param string $resource Supported SDMK master data resource key.
+     * @return void
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the request fails an explicit access, resource or input check.
+     */
     private function ensureResource(string $resource): void
     {
         abort_unless(in_array($resource, self::RESOURCES, true), 404);

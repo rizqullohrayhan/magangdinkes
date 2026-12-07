@@ -3,7 +3,7 @@
 | Stage | Status | Date | Commit |
 | --- | --- | --- | --- |
 | D1 | selesai | 2026-12-07 | 1c4153b835398420b42f3c527fb7ba749b2da285 |
-| D2 | belum | — | — |
+| D2 | selesai | 2026-12-07 | Docs Tahap D2 |
 | D3 | belum | — | — |
 | D4 | belum | — | — |
 | D5 | belum | — | — |
@@ -75,3 +75,40 @@ Blade documentation comment.
 - `CertificateSequence`, `Department` and `Role` have no application
   call sites identified. Certificate issuance uses SDMK-provided numbers.
 - `Task::scopeDueSoon()` includes overdue unfinished tasks.
+
+## D2 inventory and verification
+
+Each cell shows documented declarations before and after, followed by
+the total. Verification covered the class or trait, its declared methods,
+and its anonymous functions.
+
+| Folder | Classes or traits | Methods | Callbacks |
+| --- | ---: | ---: | ---: |
+| app/Services | 0 → 26 / 26 | 29 → 179 / 179 | 0 → 125 / 125 |
+| app/Jobs | 0 → 2 / 2 | 0 → 5 / 5 | — |
+| app/Console/Commands | 0 → 2 / 2 | 0 → 2 / 2 | 0 → 3 / 3 |
+| app/Notifications | 0 → 7 / 7 | 9 → 21 / 21 | — |
+| app/Traits | 0 → 1 / 1 | 0 → 1 / 1 | 0 → 3 / 3 |
+
+The D2 scope came from the task message because the repository has no
+`docs/prompts` directory. There are no `app/Actions` or `app/Observers`
+directories. Across the cumulative changes since `pre-docs`, the PHP token
+check passed and JavaScript, Blade component and migration diffs were empty.
+The isolated SQLite in-memory migration and seed passed. Full tests returned
+134 passed, one skipped and 1,968 assertions before and after D2. Pint ran in
+check mode on the 38 changed PHP files and reported findings. No automatic
+fixes were applied because the fixer set includes executable token changes.
+
+## D2 findings
+
+- Quota lookups in `quotaForPeriod()` use the requested start date alone.
+  Reservation checks each touched quota by counting intersecting placements,
+  while master data validates a quota against peak concurrent usage.
+- AttendanceSummaryService aggregates attendance over a common query range
+  and counts workdays against each individual placement's date range.
+- AuditLogger masks only recognized top-level keys. The retained
+  ApplicationAcceptedNotification has no application call sites identified
+  and its message includes an initial password. The current acceptance flow
+  uses password setup links.
+- Leave and final report submissions store files inside the DB transaction
+  without compensating file cleanup if the subsequent database write fails.

@@ -10,13 +10,23 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
+/** Records placement-level requests under lock and dispatches SDMK bulk certificate draft jobs. */
 class CertificateDraftQueue
 {
+    /**
+     * Process each placement ID in its own transaction. Skip missing placements, existing non-rejected
+     * certificates and pending requests. Replace failed requests, dispatch a job after the transaction
+     * returns and store an error if dispatch fails. Count successful dispatches.
+     *
+     * @param array $ids Placement IDs selected for draft generation.
+     * @param User $actor User who initiates the operation and is recorded as its actor.
+     * @return int Number of requests whose jobs were dispatched successfully.
+     */
     public function dispatch(array $ids, User $actor): int
     {
         $count = 0;
         foreach ($ids as $id) {
-            $request = DB::transaction(function () use ($id, $actor): ?CertificateDraftRequest {
+            $request = DB::transaction(/** Replace a failed draft request under the placement lock while preserving requests still in progress. */ function () use ($id, $actor): ?CertificateDraftRequest {
                 $placement = Placement::query()->lockForUpdate()->find($id);
                 if (! $placement || $placement->certificate()->where('status', '!=', CertificateStatus::REJECTED)->exists()) {
                     return null;

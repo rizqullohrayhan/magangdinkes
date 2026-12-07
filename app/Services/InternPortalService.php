@@ -24,8 +24,21 @@ use Illuminate\Support\Str;
 use Throwable;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Implements intern attendance, leave, corrections, activity logs, assigned tasks and final report
+ * submission for in.* routes.
+ */
 class InternPortalService
 {
+    /**
+     * Bind camera evidence, the attendance clock, placement settings and duplicate-photo auditing.
+     *
+     * @param AttendanceRules $attendanceRules Server clock, photo mode and checkout cutoff.
+     * @param AttendanceCaptureToken $captureToken Single-use attendance camera token store.
+     * @param AttendancePhotoService $attendancePhotos Photo validation, duplicate detection and stamping.
+     * @param SettingService $settings Source of persisted workflow settings.
+     * @param AuditLogger $audit Audit writer for attributable domain operations.
+     */
     public function __construct(
         private readonly AttendanceRules $attendanceRules,
         private readonly AttendanceCaptureToken $captureToken,
@@ -34,6 +47,13 @@ class InternPortalService
         private readonly AuditLogger $audit,
     ) {}
 
+    /**
+     * Load the intern's most recently started placement with active status, including its attendance
+     * location and organizational relations.
+     *
+     * @param User $user Authenticated account relevant to the operation.
+     * @return Placement|null
+     */
     public function activePlacement(User $user): ?Placement
     {
         return $user->intern?->placements()
@@ -43,16 +63,55 @@ class InternPortalService
             ->first();
     }
 
+    /**
+     * Record today's arrival for an active placement owned by the actor using server time, geofence rules
+     * and configured camera evidence.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param User $actor User who initiates the operation and is recorded as its actor.
+     * @param array $data Validated latitude and longitude plus a capture token and JPEG when photos are required.
+     * @return Attendance
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     * @see self::recordAttendance()
+     */
     public function checkIn(Placement $placement, User $actor, array $data): Attendance
     {
         return $this->recordAttendance($placement, $actor, $data, checkOut: false);
     }
 
+    /**
+     * Record today's departure after check-in and the configured minimum checkout time. An outside-radius
+     * departure returns attendance to pending approval.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param User $actor User who initiates the operation and is recorded as its actor.
+     * @param array $data Validated latitude and longitude plus a capture token and JPEG when photos are required.
+     * @return Attendance
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     * @see self::recordAttendance()
+     */
     public function checkOut(Placement $placement, User $actor, array $data): Attendance
     {
         return $this->recordAttendance($placement, $actor, $data, checkOut: true);
     }
 
+    /**
+     * Consume the camera token before DB work when required. Lock the owned active placement before the
+     * daily attendance row to serialize creation and updates. Enforce working days, date bounds, one
+     * stamp per direction and checkout prerequisites. Record GPS distance, status and any stamped photo
+     * and hashes. Clean up a new file on failure and audit duplicate-photo rejection outside the rolled
+     * back transaction.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param User $actor User who initiates the operation and is recorded as its actor.
+     * @param array $data Validated location and optional live camera evidence for the selected direction.
+     * @param bool $checkOut Whether this request records departure rather than arrival.
+     * @return Attendance
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     */
     private function recordAttendance(Placement $placement, User $actor, array $data, bool $checkOut): Attendance
     {
         $now = $this->attendanceRules->now();
@@ -64,9 +123,9 @@ class InternPortalService
         $path = null;
 
         try {
-            return DB::transaction(function () use ($placement, $actor, $data, $checkOut, $requiresPhoto, $now, $field, &$path): Attendance {
+            return DB::transaction(/** Lock the placement before reading or writing its daily attendance row. */ function () use ($placement, $actor, $data, $checkOut, $requiresPhoto, $now, $field, &$path): Attendance {
                 $placement = Placement::query()->whereKey($placement->id)->active()
-                    ->whereHas('intern', fn ($intern) => $intern->where('user_id', $actor->id))
+                    ->whereHas('intern', /** Scope attendance writes to a placement owned by the actor. */ fn ($intern) => $intern->where('user_id', $actor->id))
                     ->with(['intern.user', 'attendanceLocation'])->lockForUpdate()->firstOrFail();
                 $this->assertWorkingPlacementDay($placement, $now);
                 $attendance = $placement->attendances()->forDate($now)->lockForUpdate()->first();
@@ -105,6 +164,7 @@ class InternPortalService
                 }
 
                 if (! $checkOut) {
+                    // Check-in at the exact cutoff is still present.
                     $lateAt = Carbon::parse($now->toDateString().' '.$this->settings->getString('check_in_time', '08:00'), 'Asia/Jakarta')
                         ->addMinutes($this->settings->getInt('late_tolerance_minutes', 15));
                     $values += [
@@ -134,9 +194,19 @@ class InternPortalService
         }
     }
 
+    /**
+     * Lock the placement and reject overlaps with pending or approved leave within the placement period.
+     * Store the attachment privately and create a pending request in the transaction.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param array $data Validated leave type, inclusive date range, reason and attachment.
+     * @return LeaveRequest
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     */
     public function submitLeave(Placement $placement, array $data): LeaveRequest
     {
-        return DB::transaction(function () use ($placement, $data): LeaveRequest {
+        return DB::transaction(/** Serialize leave submission and overlap detection on the placement. */ function () use ($placement, $data): LeaveRequest {
             $lockedPlacement = Placement::query()->whereKey($placement->id)->lockForUpdate()->firstOrFail();
             $this->assertPlacementDates($lockedPlacement, $data['start_date'], $data['end_date']);
             $overlap = LeaveRequest::query()->where('placement_id', $lockedPlacement->id)
@@ -155,6 +225,18 @@ class InternPortalService
         });
     }
 
+    /**
+     * Require attendance ownership and at least one proposed timestamp. Lock the attendance and create a
+     * pending correction only if none is already pending.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param Attendance $attendance Attendance row being reviewed or corrected.
+     * @param array $data Reason and at least one proposed check-in or checkout timestamp.
+     * @return AttendanceCorrection
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the request fails an explicit access, resource or input check.
+     */
     public function submitCorrection(Placement $placement, Attendance $attendance, array $data): AttendanceCorrection
     {
         if ((int) $attendance->placement_id !== (int) $placement->id) {
@@ -164,7 +246,7 @@ class InternPortalService
             throw ValidationException::withMessages(['proposed_check_in_at' => 'Isi waktu masuk atau waktu pulang yang diusulkan.']);
         }
 
-        return DB::transaction(function () use ($attendance, $data): AttendanceCorrection {
+        return DB::transaction(/** Serialize pending correction creation on the attendance row. */ function () use ($attendance, $data): AttendanceCorrection {
             $lockedAttendance = Attendance::query()->whereKey($attendance->id)->lockForUpdate()->firstOrFail();
             if ($lockedAttendance->corrections()->pending()->exists()) {
                 throw ValidationException::withMessages(['attendance_id' => 'Masih ada koreksi yang menunggu untuk presensi ini.']);
@@ -177,6 +259,17 @@ class InternPortalService
         });
     }
 
+    /**
+     * Write a draft or submit an activity log. Limit dates to the placement, existing edits to its draft
+     * or rejected logs, and linked tasks to this placement.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param array $data Validated date, time range, description, optional task_id and submit flag.
+     * @param ActivityLog|null $log Existing activity log being edited or reviewed, if supplied.
+     * @return ActivityLog
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the request fails an explicit access, resource or input check.
+     */
     public function saveActivityLog(Placement $placement, array $data, ?ActivityLog $log = null): ActivityLog
     {
         $this->assertPlacementDates($placement, $data['date'], $data['date']);
@@ -199,6 +292,19 @@ class InternPortalService
         return $log;
     }
 
+    /**
+     * Persist only the permitted intern status transitions on an assigned task and optionally create a
+     * comment in the same transaction. No transitions are allowed out of done.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param Task $task Task targeted by a progress, link or project operation.
+     * @param array $data Task status backing value, progress and optional comment.
+     * @param User $user Authenticated account relevant to the operation.
+     * @return Task
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the request fails an explicit access, resource or input check.
+     * @throws \ValueError If the status is not a valid TaskStatus backing value.
+     */
     public function updateTask(Placement $placement, Task $task, array $data, User $user): Task
     {
         if ((int) $task->assigned_to !== (int) $placement->id) {
@@ -214,7 +320,7 @@ class InternPortalService
         if (! in_array($next, $allowed, true)) {
             throw ValidationException::withMessages(['status' => 'Perubahan status tugas tersebut tidak diizinkan.']);
         }
-        DB::transaction(function () use ($task, $next, $data, $user): void {
+        DB::transaction(/** Save task progress and any optional comment together. */ function () use ($task, $next, $data, $user): void {
             $task->update(['status' => $next, 'progress' => $data['progress']]);
             if (filled($data['comment'] ?? null)) {
                 TaskComment::query()->create(['task_id' => $task->id, 'user_id' => $user->id, 'body' => $data['comment']]);
@@ -224,9 +330,19 @@ class InternPortalService
         return $task->fresh();
     }
 
+    /**
+     * Lock the placement and latest report to serialize version assignment. Store a private report and
+     * submit the next version only for an initial upload or following a revision request.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param array $data Validated final report file under the file key.
+     * @return FinalReport
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     */
     public function uploadFinalReport(Placement $placement, array $data): FinalReport
     {
-        return DB::transaction(function () use ($placement, $data): FinalReport {
+        return DB::transaction(/** Serialize the latest report check and new version assignment on the placement. */ function () use ($placement, $data): FinalReport {
             $placement = Placement::query()->whereKey($placement->id)->lockForUpdate()->firstOrFail();
             $latest = $placement->finalReports()->orderByDesc('version')->lockForUpdate()->first();
             if ($latest !== null && $latest->status !== FinalReportStatus::REVISION) {
@@ -241,6 +357,15 @@ class InternPortalService
         });
     }
 
+    /**
+     * Require ordered dates within the inclusive placement bounds.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param string $start Inclusive start date in YYYY-MM-DD format.
+     * @param string $end Inclusive end date in YYYY-MM-DD format.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     public function assertPlacementDates(Placement $placement, string $start, string $end): void
     {
         if ($start < $placement->start_date->toDateString() || $end > $placement->end_date->toDateString() || $end < $start) {
@@ -248,8 +373,19 @@ class InternPortalService
         }
     }
 
+    /**
+     * Calculate the rounded great-circle distance used by the attendance geofence with the Haversine
+     * formula and a 6,371,000 m Earth radius.
+     *
+     * @param float $lat1 Attendance location latitude in degrees.
+     * @param float $lon1 Attendance location longitude in degrees.
+     * @param float $lat2 Intern device latitude in degrees.
+     * @param float $lon2 Intern device longitude in degrees.
+     * @return int Rounded distance in meters.
+     */
     public function distanceMeters(float $lat1, float $lon1, float $lat2, float $lon2): int
     {
+        // Haversine uses the central angle on a spherical Earth.
         $earthRadius = 6371000;
         $dLat = deg2rad($lat2 - $lat1);
         $dLon = deg2rad($lon2 - $lon1);
@@ -258,6 +394,15 @@ class InternPortalService
         return (int) round($earthRadius * 2 * atan2(sqrt($a), sqrt(1 - $a)));
     }
 
+    /**
+     * Require a date within the placement and a configured ISO working weekday, defaulting to Monday
+     * through Friday.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param Carbon $now Server timestamp used to derive the attendance date and applicable cutoff.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     private function assertWorkingPlacementDay(Placement $placement, Carbon $now): void
     {
         $this->assertPlacementDates($placement, $now->toDateString(), $now->toDateString());

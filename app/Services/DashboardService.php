@@ -23,9 +23,17 @@ use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
+/**
+ * Assembles role-specific dashboard cards and supporting views for SDMK, supervisors, interns and
+ * executives.
+ */
 class DashboardService
 {
     /**
+     * Build the role-specific hero and metrics, attach division quotas for executives and intern data
+     * including an issued acceptance letter for accepted members.
+     *
+     * @param User $user Authenticated account relevant to the operation.
      * @return array{
      *     role: string,
      *     hero: array<int, string>,
@@ -52,7 +60,7 @@ class DashboardService
             'internSummary' => $internSummary,
             'acceptanceLetters' => $role === UserRole::INTERN && $user->intern
                 ? AcceptanceLetter::query()->where('status', LetterStatus::ISSUED)
-                    ->whereHas('application.members', fn ($member) => $member->where('intern_id', $user->intern->id)
+                    ->whereHas('application.members', /** Require acceptance letter membership belonging to the current intern. */ fn ($member) => $member->where('intern_id', $user->intern->id)
                         ->where('status', ApplicationStatus::ACCEPTED))
                     ->with('application:id,tracking_code')->latest('issued_at')->get()
                 : collect(),
@@ -60,6 +68,10 @@ class DashboardService
     }
 
     /**
+     * Return dashboard headings and introductory text for the user's role.
+     *
+     * @param User $user Authenticated account relevant to the operation.
+     * @param UserRole $role Role used to select dashboard copy.
      * @return array<int, string>
      */
     private function hero(User $user, UserRole $role): array
@@ -73,6 +85,8 @@ class DashboardService
     }
 
     /**
+     * Aggregate SDMK application, placement and annual issued-certificate dashboard metrics.
+     *
      * @return array<int, array{0: string, 1: string, 2: string|int, 3: string, 4: string}>
      */
     private function hrStats(): array
@@ -95,6 +109,10 @@ class DashboardService
     }
 
     /**
+     * Count current placements and pending attendance, correction, leave, activity and task work for the
+     * assigned supervisor.
+     *
+     * @param User $user Authenticated account relevant to the operation.
      * @return array<int, array{0: string, 1: string, 2: string|int, 3: string, 4: string}>
      */
     private function supervisorStats(User $user): array
@@ -121,7 +139,7 @@ class DashboardService
 
         $pendingCorrections = AttendanceCorrection::query()
             ->pending()
-            ->whereHas('attendance', fn ($q) => $q->whereIn('placement_id', $activePlacementIds))
+            ->whereHas('attendance', /** Scope pending correction metrics to the supervisor's placements. */ fn ($q) => $q->whereIn('placement_id', $activePlacementIds))
             ->count();
 
         $pendingLeaves = LeaveRequest::query()
@@ -148,6 +166,10 @@ class DashboardService
     }
 
     /**
+     * Build active placement metrics for the intern, including valid attendance, activity logs and open
+     * tasks.
+     *
+     * @param User $user Authenticated account relevant to the operation.
      * @return array<int, array{0: string, 1: string, 2: string|int, 3: string, 4: string}>
      */
     private function internStats(User $user): array
@@ -165,9 +187,9 @@ class DashboardService
 
         $totalAttendances = $placement->attendances()->count();
         $validAttendances = $placement->attendances()
-            ->where(function ($q): void {
+            ->where(/** Group qualifying attendance states for the intern. */ function ($q): void {
                 $q->whereIn('status', [AttendanceStatus::PRESENT, AttendanceStatus::LATE])
-                    ->orWhere(function ($q2): void {
+                    ->orWhere(/** Count an outside-radius record only when approved. */ function ($q2): void {
                         $q2->where('status', AttendanceStatus::OUTSIDERADIUS)
                             ->where('approval_status', ApprovalStatus::APPROVED);
                     });
@@ -206,7 +228,13 @@ class DashboardService
         ];
     }
 
-    /** @return array{placement: ?Placement, attendance: array<string, int>, percentage: int, upcomingTasks: Collection} */
+    /**
+     * Return the current intern placement, attendance and leave counts, derived percentage and upcoming
+     * tasks. Return zero counts with an empty list if there is no active placement.
+     *
+     * @param User $user Authenticated account relevant to the operation.
+     * @return array{placement: ?Placement, attendance: array<string, int>, percentage: int, upcomingTasks: Collection}
+     */
     private function internSummary(User $user): array
     {
         $placement = $user->intern?->placements()->active()->with('subdivision.division')->latest('start_date')->first();
@@ -235,6 +263,10 @@ class DashboardService
     }
 
     /**
+     * Combine division capacity totals with application, placement and certificate indicators for
+     * executive oversight.
+     *
+     * @param array $divisionQuotas Per-division quota and filled rows used in the executive summary.
      * @return array<int, array{0: string, 1: string, 2: string|int, 3: string, 4: string}>
      */
     private function executiveStats(array $divisionQuotas): array
@@ -256,6 +288,9 @@ class DashboardService
     }
 
     /**
+     * Build per-division capacity and filled counts across subdivisions using quota and placement
+     * relations.
+     *
      * @return array<int, array{name: string, quota: int, filled: int}>
      */
     private function divisionQuotas(): array
@@ -263,18 +298,18 @@ class DashboardService
         $divisions = Division::query()
             ->active()
             ->with([
-                'subdivisions' => fn ($q) => $q->active()->with([
-                    'quotas' => fn ($qq) => $qq->activePeriod(),
+                'subdivisions' => /** Load active subdivisions for the division breakdown. */ fn ($q) => $q->active()->with([
+                    'quotas' => /** Load quotas covering the current date. */ fn ($qq) => $qq->activePeriod(),
                 ])->withCount([
-                    'placements as active_placements_count' => fn ($pq) => $pq->active(),
+                    'placements as active_placements_count' => /** Count active placements in each subdivision. */ fn ($pq) => $pq->active(),
                 ]),
             ])
             ->orderBy('id')
             ->get();
 
-        return $divisions->map(function (Division $division): array {
+        return $divisions->map(/** Compute quota and filled totals for the division. */ function (Division $division): array {
             $quota = (int) $division->subdivisions->sum(
-                fn ($subdivision) => $subdivision->quotas->sum('quota')
+                /** Sum the current quotas for the subdivision. */ fn ($subdivision) => $subdivision->quotas->sum('quota')
             );
             $filled = (int) $division->subdivisions->sum('active_placements_count');
 

@@ -8,10 +8,28 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Streams certificate files from private storage for authorized controller callers and audits
+ * downloads.
+ */
 class CertificateDownloadService
 {
+    /**
+     * Bind the audit writer for private certificate downloads.
+     *
+     * @param AuditLogger $audit Audit writer for attributable domain operations.
+     */
     public function __construct(private readonly AuditLogger $audit) {}
 
+    /**
+     * Resolve a draft or issued final PDF, require its private file, and audit the download before
+     * returning a no-store response with a sanitized filename.
+     *
+     * @param Certificate $certificate Certificate whose draft or final state is being used.
+     * @param bool $draft Whether to stream the draft path instead of the issued final path.
+     * @return StreamedResponse Attachment response streaming the selected PDF.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the request fails an explicit access, resource or input check.
+     */
     public function download(Certificate $certificate, bool $draft = false): StreamedResponse
     {
         $path = $draft ? $certificate->draft_path : $certificate->file_path;

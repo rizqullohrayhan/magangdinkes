@@ -13,12 +13,29 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
+/**
+ * Validates live attendance JPEGs for InternPortalService, compares recent placement photos, and
+ * produces stamped private-storage payloads.
+ */
 class AttendancePhotoService
 {
     public const DUPLICATE = 'Foto terdeteksi sama dengan presensi sebelumnya, ambil foto langsung';
 
     private const IN_OUT = ['check_in', 'check_out'];
 
+    /**
+     * Validate JPEG MIME, 2 MiB size, short and long side minima of 120 and 160 px, width up to 1,280 px
+     * and at most four million pixels. Validate available capture metadata, compare the unmodified image
+     * hashes, and stamp the Jakarta time, intern name and GPS coordinates onto the returned JPEG.
+     *
+     * @param UploadedFile $file Validated upload offered to the workflow.
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param Carbon $now Server timestamp used to derive the attendance date and applicable cutoff.
+     * @param array $coords Latitude and longitude to include in the visible photo stamp.
+     * @return array{sha256: string, dhash: string, bytes: string} The original image hashes and stamped JPEG bytes.
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \RuntimeException If the document or image cannot be saved or encoded.
+     */
     public function prepare(UploadedFile $file, Placement $placement, Carbon $now, array $coords): array
     {
         $bytes = $file->get();
@@ -35,6 +52,7 @@ class AttendancePhotoService
             throw ValidationException::withMessages(['photo' => 'Foto JPEG tidak dapat dibaca. Ambil foto ulang.']);
         }
         $this->assertRecentExif($file, $now);
+        // Compare the camera image before the varying time and GPS stamp is added.
         $sha = hash('sha256', $bytes);
         $dhash = $this->dhash($image);
         $this->assertDifferent($placement, $now, $sha, $dhash);
@@ -49,11 +67,26 @@ class AttendancePhotoService
         return ['sha256' => $sha, 'dhash' => $dhash, 'bytes' => $this->stamp($image, $lines)];
     }
 
+    /**
+     * Require positive dimensions and at most four million pixels before decoding or resizing.
+     *
+     * @param array $size Dimensions returned by image inspection.
+     * @return bool
+     */
     private function reasonableDimensions(array $size): bool
     {
         return $size[0] > 0 && $size[1] > 0 && $size[0] * $size[1] <= 4_000_000;
     }
 
+    /**
+     * If DateTimeOriginal exists, parse it exactly with a valid supplied offset or Jakarta fallback.
+     * Reject malformed dates and captures more than ten minutes old.
+     *
+     * @param UploadedFile $file Validated upload offered to the workflow.
+     * @param Carbon $now Server timestamp used to derive the attendance date and applicable cutoff.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     private function assertRecentExif(UploadedFile $file, Carbon $now): void
     {
         $exif = @exif_read_data($file->getPathname(), 'EXIF', true);
@@ -71,6 +104,18 @@ class AttendancePhotoService
         }
     }
 
+    /**
+     * Check both attendance directions for the placement from 30 days ago through today. Match raw
+     * SHA-256 exactly or dHash within the configured distance, clamped to 0–64. Derive legacy hashes only
+     * when both stored hashes are missing.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param Carbon $now Server timestamp used to derive the attendance date and applicable cutoff.
+     * @param string $sha SHA-256 of the new photo's unmodified bytes.
+     * @param string $dhash Hexadecimal difference hash of the new photo.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     private function assertDifferent(Placement $placement, Carbon $now, string $sha, string $dhash): void
     {
         $threshold = max(0, min(64, config('attendance.photo_dhash_threshold', 6)));
@@ -96,6 +141,13 @@ class AttendancePhotoService
         }
     }
 
+    /**
+     * Read a private legacy image up to 2 MiB and derive hashes only when its dimensions and decode are
+     * usable.
+     *
+     * @param string $path Path of the temporary or private file to inspect.
+     * @return array{?string, ?string} SHA-256 and dHash, both null for unusable stored files.
+     */
     private function legacyHashes(string $path): array
     {
         $disk = Storage::disk('local');
@@ -110,6 +162,13 @@ class AttendancePhotoService
         return $decoded ? [hash('sha256', $bytes), $this->dhash($decoded)] : [null, null];
     }
 
+    /**
+     * Reduce to a 9-by-8 grayscale sample and encode the 64 horizontal brightness comparisons as 16 hex
+     * digits.
+     *
+     * @param GdImage $image Decoded attendance image held in memory.
+     * @return string A 16-digit hexadecimal difference hash.
+     */
     private function dhash(GdImage $image): string
     {
         $sample = imagecreatetruecolor(9, 8);
@@ -127,6 +186,13 @@ class AttendancePhotoService
         return $hash;
     }
 
+    /**
+     * Count differing bits between the two 16-digit hexadecimal dHashes using XOR on each nibble.
+     *
+     * @param string $left First 16-digit hexadecimal difference hash.
+     * @param string $right Second 16-digit hexadecimal difference hash.
+     * @return int Number of differing bits from 0 through 64.
+     */
     private function hamming(string $left, string $right): int
     {
         $bits = [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4];
@@ -138,6 +204,16 @@ class AttendancePhotoService
         return $distance;
     }
 
+    /**
+     * Append a dark caption panel with wrapped text using the bundled DejaVu font. Encode JPEG quality 90
+     * into a temporary output buffer and close the buffer on exit.
+     *
+     * @param GdImage $image Decoded attendance image held in memory.
+     * @param array $lines Caption lines to wrap and draw beneath the photograph.
+     * @return string The stamped JPEG bytes.
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \RuntimeException If the document or image cannot be saved or encoded.
+     */
     private function stamp(GdImage $image, array $lines): string
     {
         $width = imagesx($image);

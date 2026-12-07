@@ -9,15 +9,33 @@ use App\Models\Placement;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
+/**
+ * Builds per-placement attendance summaries for reporting and certificate eligibility using
+ * configured weekdays and AttendancePercentageCalculator.
+ */
 class AttendanceSummaryService
 {
+    /**
+     * Bind weekday settings and the percentage calculation used for reporting.
+     *
+     * @param AttendancePercentageCalculator $calculator Percentage calculation for placement attendance totals.
+     * @param SettingService $settings Source of persisted workflow settings.
+     */
     public function __construct(
         private readonly AttendancePercentageCalculator $calculator,
         private readonly SettingService $settings,
     ) {}
 
-    /** @param Collection<int, Placement> $placements
+    /**
+     * Batch-count status and approval totals, intersect displayed dates with each placement and today,
+     * and derive absent days and percentage. Approved outside-radius counts as present. The grouped
+     * counts use the date bounds shared by the whole batch.
+     *
+     * @param Collection<int, Placement> $placements Placements to include in the batched attendance summary.
+     * @param string|null $requestedStart Optional requested lower date bound in YYYY-MM-DD format.
+     * @param string|null $requestedEnd Optional requested upper date bound in YYYY-MM-DD format.
      * @return Collection<int, array{present:int,late:int,permission:int,sick:int,absent:int,working_days:int,percentage:float,period_start:?string,period_end:?string}>
+     * @see AttendancePercentageCalculator::calculate()
      */
     public function forPlacements(Collection $placements, ?string $requestedStart = null, ?string $requestedEnd = null): Collection
     {
@@ -26,10 +44,10 @@ class AttendanceSummaryService
         }
 
         $today = now()->toDateString();
-        $startBound = $requestedStart ?? $placements->min(fn (Placement $p) => $p->start_date->toDateString());
+        $startBound = $requestedStart ?? $placements->min(/** Find the earliest placement start for the common query bound. */ fn (Placement $p) => $p->start_date->toDateString());
         $endBound = min($requestedEnd ?? $today, $today);
         $counts = Attendance::query()
-            ->whereIn('placement_id', $placements->map(fn (Placement $placement): int => (int) $placement->getKey())->all())
+            ->whereIn('placement_id', $placements->map(/** Build the numeric placement keys for the grouped attendance query. */ fn (Placement $placement): int => (int) $placement->getKey())->all())
             ->whereDate('date', '>=', $startBound)
             ->whereDate('date', '<=', $endBound)
             ->selectRaw('placement_id, status, approval_status, COUNT(*) as total')
@@ -39,7 +57,7 @@ class AttendanceSummaryService
 
         $workingDays = $this->settings->getArray('working_days', ['1', '2', '3', '4', '5']);
 
-        return $placements->mapWithKeys(function (Placement $placement) use ($counts, $requestedStart, $requestedEnd, $today, $workingDays): array {
+        return $placements->mapWithKeys(/** Derive date bounds, workdays and attendance aggregates for each placement. */ function (Placement $placement) use ($counts, $requestedStart, $requestedEnd, $today, $workingDays): array {
             $start = max($placement->start_date->toDateString(), $requestedStart ?? $placement->start_date->toDateString());
             $end = min($placement->end_date->toDateString(), $requestedEnd ?? $today, $today);
             $workdayCount = $start <= $end ? $this->countWorkingDays($start, $end, $workingDays) : 0;
@@ -83,7 +101,14 @@ class AttendanceSummaryService
         });
     }
 
-    /** @param array<int, string> $workingDays */
+    /**
+     * Count configured ISO weekdays between both inclusive date endpoints.
+     *
+     * @param string $start Inclusive start date in YYYY-MM-DD format.
+     * @param string $end Inclusive end date in YYYY-MM-DD format.
+     * @param array<int, string> $workingDays Allowed ISO weekday numbers represented as strings.
+     * @return int
+     */
     private function countWorkingDays(string $start, string $end, array $workingDays): int
     {
         $count = 0;

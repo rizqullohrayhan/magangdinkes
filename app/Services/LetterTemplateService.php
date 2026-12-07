@@ -14,6 +14,10 @@ use RuntimeException;
 use Throwable;
 use ZipArchive;
 
+/**
+ * Manages the bundled and SDMK-uploaded acceptance letter DOCX templates with private storage,
+ * SettingService and AuditLogger.
+ */
 class LetterTemplateService
 {
     public const PLACEHOLDERS = [
@@ -39,13 +43,30 @@ class LetterTemplateService
         'nip' => 'NIP penanda tangan surat penerimaan',
     ];
 
+    /**
+     * Bind active template settings and version audit logging.
+     *
+     * @param SettingService $settings Source of persisted workflow settings.
+     * @param AuditLogger $audit Audit writer for attributable domain operations.
+     */
     public function __construct(private readonly SettingService $settings, private readonly AuditLogger $audit) {}
 
+    /**
+     * Return the configured private template path, or an empty string for the bundled template.
+     *
+     * @return string
+     */
     public function activePath(): string
     {
         return $this->settings->getString('letter_template_path');
     }
 
+    /**
+     * Load the active uploaded template and version, or the bundled DOCX with no version ID.
+     *
+     * @return array{TemplateProcessor, ?int} Template processor and the uploaded version ID, if any.
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     public function processor(): array
     {
         $path = $this->activePath();
@@ -58,6 +79,15 @@ class LetterTemplateService
         return [new TemplateProcessor($file), $version?->id];
     }
 
+    /**
+     * Inspect and store the DOCX privately, then create a version, activate its path and audit its
+     * unknown placeholders in a transaction. Delete the upload when the transaction fails.
+     *
+     * @param UploadedFile $file Validated upload offered to the workflow.
+     * @param int $actor User who initiates the operation and is recorded as its actor.
+     * @return LetterTemplateVersion
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     public function upload(UploadedFile $file, int $actor): LetterTemplateVersion
     {
         $unknown = $this->inspect($file->getPathname());
@@ -67,7 +97,7 @@ class LetterTemplateService
         }
 
         try {
-            return DB::transaction(function () use ($file, $actor, $unknown, $path): LetterTemplateVersion {
+            return DB::transaction(/** Persist the uploaded template version and make it active in one transaction. */ function () use ($file, $actor, $unknown, $path): LetterTemplateVersion {
                 $version = LetterTemplateVersion::query()->create([
                     'path' => $path,
                     'original_name' => mb_substr(basename(str_replace('\\', '/', $file->getClientOriginalName())), 0, 255),
@@ -85,15 +115,31 @@ class LetterTemplateService
         }
     }
 
+    /**
+     * Clear the active path and audit the switch to the bundled template in a transaction, retaining
+     * uploaded versions.
+     *
+     * @param int $actor User who initiates the operation and is recorded as its actor.
+     * @return void
+     */
     public function restoreDefault(int $actor): void
     {
-        DB::transaction(function () use ($actor): void {
+        DB::transaction(/** Reset the template setting and audit the previous path in one transaction. */ function () use ($actor): void {
             $previous = $this->activePath();
             $this->settings->set('letter_template_path', null);
             $this->audit->log('letter_template_default_restored', 'letter_template_versions', null, ['path' => $previous], null, $actor);
         });
     }
 
+    /**
+     * Read the DOCX package without writing to it. Require relationships, a Word document part, valid XML
+     * without DOCTYPE, at most 2,048 entries and at most 50 MiB unpacked. Require the three member
+     * placeholders in one cloneable row and return unknown placeholders. Close the archive on exit.
+     *
+     * @param string $path Path of the temporary or private file to inspect.
+     * @return list<string>
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     private function inspect(string $path): array
     {
         $zip = new ZipArchive;

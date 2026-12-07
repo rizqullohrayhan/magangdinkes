@@ -9,8 +9,19 @@ use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\Writer\SvgWriter;
 
+/**
+ * Renders certificate drafts for CertificateWorkflowService using DomPDF and the public verification
+ * route.
+ */
 class CertificatePdfService
 {
+    /**
+     * Build an A4 landscape PDF with a verification QR code and local PNG or JPEG logos no larger than 2
+     * MiB. Load missing placement relations and return the rendered bytes.
+     *
+     * @param Certificate $certificate Certificate whose draft or final state is being used.
+     * @return string Rendered PDF bytes.
+     */
     public function render(Certificate $certificate): string
     {
         $certificate->loadMissing('placement.subdivision.division');

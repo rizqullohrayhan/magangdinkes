@@ -19,8 +19,20 @@ use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
 
+/**
+ * Coordinates SDMK certificate drafting, issuance, replacement and revocation with attendance
+ * summaries, PDF rendering and audit logging.
+ */
 class CertificateWorkflowService
 {
+    /**
+     * Bind attendance eligibility, threshold settings, PDF rendering and audit logging.
+     *
+     * @param AttendanceSummaryService $attendance Attendance summaries for certificate eligibility checks.
+     * @param SettingService $settings Source of persisted workflow settings.
+     * @param CertificatePdfService $pdf Renderer for the private draft PDF bytes.
+     * @param AuditLogger $audit Audit writer for attributable domain operations.
+     */
     public function __construct(
         private readonly AttendanceSummaryService $attendance,
         private readonly SettingService $settings,
@@ -28,11 +40,26 @@ class CertificateWorkflowService
         private readonly AuditLogger $audit,
     ) {}
 
+    /**
+     * Lock the placement to serialize draft and issuance work and reject a competing pending request. New
+     * drafts require eligibility; regeneration requires draft status and preserves the verification code.
+     * Generate a private PDF, record it and audit it, remove the queued request and delete the previous
+     * draft after commit. Clean up an unreferenced new file on failure.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @param User $actor User who initiates the operation and is recorded as its actor.
+     * @param bool $regenerate Whether to replace an existing draft.
+     * @param int|null $requestId Optional matching draft-request ID, allowing its own worker through the pending check.
+     * @return Certificate
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     * @see self::assertEligible()
+     */
     public function createDraft(Placement $placement, User $actor, bool $regenerate = false, ?int $requestId = null): Certificate
     {
         $path = null;
         try {
-            return DB::transaction(function () use ($placement, $actor, $regenerate, $requestId, &$path): Certificate {
+            return DB::transaction(/** Serialize draft work against other certificate operations for the placement. */ function () use ($placement, $actor, $regenerate, $requestId, &$path): Certificate {
                 $placement = Placement::query()->with(['intern.user', 'subdivision.division', 'evaluation', 'finalReports'])
                     ->lockForUpdate()->findOrFail($placement->id);
                 $queued = $placement->certificateDraftRequest()->first();
@@ -73,7 +100,7 @@ class CertificateWorkflowService
                     'certificates', $certificate->id, ['draft_path' => $previous], ['draft_path' => $path], $actor->id);
                 $queued?->delete();
                 if ($previous) {
-                    DB::afterCommit(fn () => Storage::disk('local')->delete($previous));
+                    DB::afterCommit(/** Delete the superseded draft after the new path commits. */ fn () => Storage::disk('local')->delete($previous));
                 }
 
                 return $certificate;
@@ -86,6 +113,21 @@ class CertificateWorkflowService
         }
     }
 
+    /**
+     * Store the final PDF privately and lock the placement. First issuance requires a saved draft and
+     * current eligibility; replacement of an issued certificate requires a reason. Persist the supplied
+     * number and date, mark the placement completed and audit the change. After commit, delete the old
+     * final file and notify the intern. Clean up an unreferenced new file on error and translate
+     * duplicate numbers into validation failures.
+     *
+     * @param Certificate $certificate Certificate whose draft or final state is being used.
+     * @param array $data SDMK-provided number, issue_date and the replacement reason when required.
+     * @param UploadedFile $file Validated upload offered to the workflow.
+     * @param User $actor User who initiates the operation and is recorded as its actor.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     */
     public function issue(Certificate $certificate, array $data, UploadedFile $file, User $actor): void
     {
         $path = $file->store('certificates/final', 'local');
@@ -94,7 +136,7 @@ class CertificateWorkflowService
         }
 
         try {
-            DB::transaction(function () use ($certificate, $data, $actor, $path): void {
+            DB::transaction(/** Lock the placement while recording the final certificate and completing the placement. */ function () use ($certificate, $data, $actor, $path): void {
                 $placement = Placement::query()->with(['evaluation', 'finalReports', 'intern.user'])->lockForUpdate()->findOrFail($certificate->placement_id);
                 $certificate = $placement->certificate()->firstOrFail();
                 $replacing = $certificate->status === CertificateStatus::ISSUED;
@@ -115,7 +157,7 @@ class CertificateWorkflowService
                 $placement->update(['status' => PlacementStatus::COMPLETED]);
                 $this->audit->log($replacing ? 'certificate_final_replaced' : 'certificate_issued',
                     'certificates', $certificate->id, $old, $certificate->only(['file_path', 'status', 'number', 'issue_date']) + ['reason' => $data['reason'] ?? null], $actor->id);
-                DB::afterCommit(function () use ($placement, $certificate, $old): void {
+                DB::afterCommit(/** Delete the superseded final PDF and notify the intern after commit. */ function () use ($placement, $certificate, $old): void {
                     if ($old['file_path']) {
                         Storage::disk('local')->delete($old['file_path']);
                     }
@@ -133,9 +175,20 @@ class CertificateWorkflowService
         }
     }
 
+    /**
+     * Lock the placement and revoke only an issued certificate, recording its reason and an audit entry.
+     * Keep the existing files and placement status.
+     *
+     * @param Certificate $certificate Certificate whose draft or final state is being used.
+     * @param string $reason Text explaining the decision, when required by the workflow.
+     * @param User $actor User who initiates the operation and is recorded as its actor.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     */
     public function revoke(Certificate $certificate, string $reason, User $actor): void
     {
-        DB::transaction(function () use ($certificate, $reason, $actor): void {
+        DB::transaction(/** Lock the placement and record certificate revocation. */ function () use ($certificate, $reason, $actor): void {
             Placement::query()->lockForUpdate()->findOrFail($certificate->placement_id);
             $certificate->refresh();
             if ($certificate->status !== CertificateStatus::ISSUED) {
@@ -147,6 +200,14 @@ class CertificateWorkflowService
         });
     }
 
+    /**
+     * Require a non-cancelled placement, locked evaluation, latest report approved and attendance meeting
+     * the configured threshold, default 80 percent. Require a final report product only when configured.
+     *
+     * @param Placement $placement Placement that owns the records affected by the operation.
+     * @return void
+     * @throws ValidationException If the requested operation fails the business rules above.
+     */
     private function assertEligible(Placement $placement): void
     {
         $latest = $placement->finalReports->sortByDesc('version')->first();

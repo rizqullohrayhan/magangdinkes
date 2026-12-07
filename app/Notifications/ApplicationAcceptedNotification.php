@@ -8,12 +8,22 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
+/**
+ * Defines the retained queued acceptance email containing account credentials and subdivision
+ * details.
+ */
 class ApplicationAcceptedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
     /**
-     * Create a new notification instance.
+     * Capture the accepted applicant details and defer notification delivery until after commit.
+     *
+     * @param string $trackingCode Public tracking reference for the application.
+     * @param string $email Email address presented as the intern account login.
+     * @param string $name Recipient name used in the greeting.
+     * @param Subdivision $subdivision Assigned subdivision whose division is displayed in the message.
+     * @param string $password Initial password included in the legacy acceptance email.
      */
     public function __construct(public string $trackingCode, public string $email, public string $name, public Subdivision $subdivision, public string $password)
     {
@@ -21,9 +31,10 @@ class ApplicationAcceptedNotification extends Notification implements ShouldQueu
     }
 
     /**
-     * Get the notification's delivery channels.
+     * Select the mail channel used for this notification.
      *
-     * @return array<int, string>
+     * @param object $notifiable Laravel recipient or on-demand mail notification target.
+     * @return list<string> The mail channel.
      */
     public function via(object $notifiable): array
     {
@@ -31,7 +42,11 @@ class ApplicationAcceptedNotification extends Notification implements ShouldQueu
     }
 
     /**
-     * Get the mail representation of the notification.
+     * Compose the acceptance email with subdivision, division, supplied credentials and password reset
+     * entry point.
+     *
+     * @param object $notifiable Laravel recipient or on-demand mail notification target.
+     * @return MailMessage
      */
     public function toMail(object $notifiable): MailMessage
     {
@@ -48,14 +63,14 @@ class ApplicationAcceptedNotification extends Notification implements ShouldQueu
     }
 
     /**
-     * Get the array representation of the notification.
+     * Return an empty payload for array-based serialization.
      *
+     * @param object $notifiable Laravel recipient or on-demand mail notification target.
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array
     {
         return [
-            //
         ];
     }
 }

@@ -6,12 +6,16 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
+/** Acknowledges public application submission to the leader using the tracking code and status URL. */
 class ApplicationSubmittedNotification extends Notification
 {
     use Queueable;
 
     /**
-     * Create a new notification instance.
+     * Capture the leader name and tracking code for the acknowledgment.
+     *
+     * @param string $trackingCode Public tracking reference for the application.
+     * @param string $name Recipient name used in the greeting.
      */
     public function __construct(public string $trackingCode, public string $name)
     {
@@ -19,9 +23,10 @@ class ApplicationSubmittedNotification extends Notification
     }
 
     /**
-     * Get the notification's delivery channels.
+     * Select the mail channel used for this notification.
      *
-     * @return array<int, string>
+     * @param object $notifiable Laravel recipient or on-demand mail notification target.
+     * @return list<string> The mail channel.
      */
     public function via(object $notifiable): array
     {
@@ -29,7 +34,10 @@ class ApplicationSubmittedNotification extends Notification
     }
 
     /**
-     * Get the mail representation of the notification.
+     * Compose a submission acknowledgment with the leader name, tracking code and public status link.
+     *
+     * @param object $notifiable Laravel recipient or on-demand mail notification target.
+     * @return MailMessage
      */
     public function toMail(object $notifiable): MailMessage
     {
@@ -42,14 +50,14 @@ class ApplicationSubmittedNotification extends Notification
     }
 
     /**
-     * Get the array representation of the notification.
+     * Return an empty payload for array-based serialization.
      *
+     * @param object $notifiable Laravel recipient or on-demand mail notification target.
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array
     {
         return [
-            //
         ];
     }
 }
