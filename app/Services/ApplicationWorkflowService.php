@@ -15,6 +15,7 @@ use App\Models\Placement;
 use App\Models\Subdivision;
 use App\Models\Supervisor;
 use App\Models\User;
+use App\Notifications\ApplicationAcceptedNotification;
 use App\Notifications\ApplicationGroupSummaryNotification;
 use App\Notifications\QueuedResetPasswordNotification;
 use App\Notifications\ApplicationRejectedNotification;
@@ -250,7 +251,7 @@ class ApplicationWorkflowService
                 $user = User::query()->create([
                     'name' => $member->full_name,
                     'email' => $member->email,
-                    'password' => Str::random(48),
+                    'password' => Str::random(20),
                     'role' => UserRole::INTERN,
                     'is_active' => true,
                 ]);
@@ -278,6 +279,9 @@ class ApplicationWorkflowService
                         .$resources['locations'][$placement->attendance_location_id]->name.' | '.$placement->start_date->format('d/m/Y').' sampai '.$placement->end_date->format('d/m/Y'),
                 ];
                 $user->notify((new QueuedResetPasswordNotification(Password::createToken($user)))->afterCommit());
+
+                Notification::route('mail', $member->email)
+                    ->notify(new ApplicationAcceptedNotification($application->tracking_code, $member->email, $member->full_name, $placement->subdivision));
             }
 
             $status = $accepted === [] ? ApplicationStatus::REJECTED : ApplicationStatus::ACCEPTED;

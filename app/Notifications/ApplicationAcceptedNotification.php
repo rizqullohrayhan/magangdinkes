@@ -23,9 +23,8 @@ class ApplicationAcceptedNotification extends Notification implements ShouldQueu
      * @param string $email Email address presented as the intern account login.
      * @param string $name Recipient name used in the greeting.
      * @param Subdivision $subdivision Assigned subdivision whose division is displayed in the message.
-     * @param string $password Initial password included in the legacy acceptance email.
      */
-    public function __construct(public string $trackingCode, public string $email, public string $name, public Subdivision $subdivision, public string $password)
+    public function __construct(public string $trackingCode, public string $email, public string $name, public Subdivision $subdivision)
     {
         $this->afterCommit();
     }
@@ -57,7 +56,6 @@ class ApplicationAcceptedNotification extends Notification implements ShouldQueu
             ->line("Anda akan ditempatkan di {$this->subdivision->division->name} - {$this->subdivision->name}.")
             ->line('Berikut adalah informasi mengenai akun Anda:')
             ->line("Email: {$this->email}")
-            ->line("Password: {$this->password}")
             ->line('Segera ganti password Anda atau gunakan tombol berikut untuk ubah password Anda.')
             ->action('Ubah Password', route('password.request'));
     }
