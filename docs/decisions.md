@@ -49,3 +49,24 @@
 - Maksimal 20 produk aktif per penempatan, terurut menurut penambahan. Produk tetap tersedia saat versi laporan berubah. Persetujuan laporan mengunci semua perubahan produk. Penempatan selesai menyediakan akses baca-saja.
 - Berkas produk bersifat privat dan diunduh oleh peserta pemilik atau Pembimbing yang ditugaskan. Penghapusan lunak menutup akses unduh dan mempertahankan berkas untuk riwayat. Berkas yang diganti dihapus setelah transaksi berhasil.
 - `FINAL_PRODUCT_MAX_FILE_MB` mengatur batas ukuran per berkas (default 20 MB). Batas PHP dan web server harus mendukung ukuran total pengiriman. `REQUIRE_FINAL_PRODUCTS` default `false`. Jika aktif, sertifikat memerlukan minimal satu produk aktif.
+
+## D5 - Penegakan docblock
+
+- PHPUnit menjalankan suite Architecture bersama Unit dan Feature lewat
+  `php artisan test`. `php artisan test --testsuite=Architecture` menjalankan
+  pemeriksaan docblock saja.
+- Pemeriksaan memindai seluruh PHP di `app/` dan merefleksikan class, trait,
+  interface, enum, dan method yang dideklarasikan langsung pada tipe bernama.
+  Method warisan, method yang diimpor dari trait, dan method bawaan enum
+  berada di luar deklarasi asli. Class anonim dan fungsi bernama diperiksa
+  dari deklarasi sumber. Daftar pengecualian saat ini kosong.
+- Tes menegakkan keberadaan docblock. Ringkasan APA dan MENGAPA, batasan,
+  aturan bisnis, efek samping, serta tag yang relevan dinilai saat review.
+  Docblock diperbarui bersama perubahan kode.
+- Tag `pre-docs` menunjuk ke `9bf4234`. Pemeriksa token mengecualikan tepat
+  dua berkas PHP yang dibuat untuk dokumentasi, yaitu pemeriksa itu sendiri
+  dan `tests/Architecture/DocblockTest.php`. `phpunit.xml` mendaftarkan
+  suite agar pemeriksaan berjalan pada perintah tes standar.
+- JavaScript dipastikan menghasilkan keluaran minifikasi Rolldown yang
+  sama dengan baseline. Keenam komponen Blade menghasilkan kode kompilasi
+  yang sama dan migration sama dengan baseline.

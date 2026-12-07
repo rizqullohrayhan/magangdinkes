@@ -69,8 +69,8 @@ try {
     $failed = false;
 
     foreach ($paths as $path) {
-        // The verifier itself is documentation tooling and has no baseline source.
-        if ($path === 'tools/verify-comment-only.php') {
+        // These documentation enforcement files have no baseline source.
+        if (in_array($path, ['tools/verify-comment-only.php', 'tests/Architecture/DocblockTest.php'], true)) {
             continue;
         }
 

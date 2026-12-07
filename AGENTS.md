@@ -66,6 +66,8 @@ KEAMANAN DAN PRIVASI: file unggahan (foto presensi, surat pengantar, lampiran iz
 
 KUALITAS: setiap tahap menyertakan factory/seeder yang diperlukan dan feature test (ikuti framework test proyek, Pest atau PHPUnit) untuk aturan bisnis utama dan otorisasi per peran. Jalankan php artisan migrate:fresh --seed dan seluruh test sebelum melapor.
 
+Setiap class dan method baru atau yang diubah wajib punya docblock sesuai aturan dokumentasi (ringkasan APA/MENGAPA, aturan bisnis, efek samping, @param/@return/@throws). Komentar diperbarui bersama perubahan kode.
+
 FORMAT LAPORAN tiap tahap: (1) daftar file yang dibuat atau diubah, (2) cara mencoba (akun demo dan URL), (3) hasil test, (4) asumsi dan hal yang perlu keputusan saya. Setelah itu BERHENTI dan tunggu perintah tahap berikutnya.
 
 ATURAN ALUR KERJA BERTAHAP (berlaku untuk semua tugas yang dibagi menjadi tahap):

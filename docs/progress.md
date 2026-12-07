@@ -6,7 +6,7 @@
 | D2 | selesai | 2026-12-07 | ba453976c3a7ea42f037ba11d05c1ac70004ae45 |
 | D3 | selesai | 2026-12-07 | 8b547934df478afb2705419299bc182749c85138 |
 | D4 | selesai | 2026-12-07 | 08eb7a30abad2a6864fd5ba397e2607d63e0cd8e |
-| D5 | belum | — | — |
+| D5 | selesai | 2026-12-07 | Docs Tahap D5 |
 
 The `pre-docs` tag points to `9bf4234`, the independent commit that
 incorporated the existing PHP changes before D1. The working copy of
@@ -196,3 +196,25 @@ applied because the fixer set includes non-comment token changes.
 - RenstraSeeder defines a local array without writing any records and is
   absent from DatabaseSeeder. The main office attendance location uses
   placeholder coordinates.
+
+## D5 enforcement and final verification
+
+PHPUnit discovers the Architecture suite through `phpunit.xml`. The
+docblock test covers all 185 application types, 795 methods declared on
+those types and one named helper. The explicit exemption list is empty.
+The existing 282 application callbacks remain documented. A temporary
+source file with an undocumented class and method failed the architecture
+test with both declaration names. The temporary file was removed.
+
+The final PHP token check passed against `pre-docs`. The two PHP
+enforcement files are explicit exceptions because they are new tooling.
+All six JavaScript files had identical minified output and the six
+Blade components compiled identically. Migration diffs were empty.
+In-memory SQLite migration and seeding passed. The application tests
+retained 134 passes and one skip. The new architecture test adds one
+pass and two assertions, for 135 passes, one skip and 1,970 assertions.
+Pint passed for the architecture test and reported style findings in
+the PHP verifier. The verifier was checked without applying Pint fixes.
+
+The documentation requirement is recorded in `AGENTS.md` and the
+enforcement decisions are recorded in `docs/decisions.md`.
