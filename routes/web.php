@@ -62,6 +62,7 @@ Route::middleware('auth')->post('/akun-demo/beralih', DemoImpersonationControlle
 
 // SDMK back office for application, placement and certificate workflows.
 Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group(/** Register the routes available to authenticated hr_admin users. */ function (): void {
+    require __DIR__.'/profile.php';
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/geocode', [GeocodeController::class, 'index'])->middleware('throttle:geocode')->name('geocode');
     Route::get('/pilihan/pengguna-audit', [LookupController::class, 'auditUsers'])->middleware('throttle:60,1')->name('lookups.audit-users');
@@ -137,6 +138,7 @@ Route::get('/pembina/{any?}', /** Permanently redirect the old path and preserve
 
 // Pembimbing portal for assigned placements, projects, tasks and evaluations.
 Route::prefix('pembimbing')->name('sv.')->middleware(['auth', 'role:supervisor'])->group(/** Register the routes available to authenticated supervisors. */ function (): void {
+    require __DIR__.'/profile.php';
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/peserta', [SupervisorPortalController::class, 'interns'])->name('interns');
     // Review attendance, corrections and leave through placement-scoped controllers.
@@ -190,6 +192,7 @@ Route::prefix('pembimbing')->name('sv.')->middleware(['auth', 'role:supervisor']
 
 // Intern portal for placement attendance, work records and issued document access.
 Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->group(/** Register the routes available to authenticated interns. */ function (): void {
+    require __DIR__.'/profile.php';
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/surat-penerimaan/{letter}/unduh', [AcceptanceLetterDownloadController::class, 'final'])->name('acceptance-letters.final');
     // Attendance entry, single-use camera tokens, history and private photo downloads.
@@ -233,6 +236,7 @@ Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->grou
 
 // Executive dashboard and read-only certificate register.
 Route::prefix('pimpinan')->name('ex.')->middleware(['auth', 'role:executive'])->group(/** Register the read-only executive register and dashboard routes. */ function (): void {
+    require __DIR__.'/profile.php';
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/daftar-sertifikat', [HrCertificateController::class, 'index'])->name('certificate-register');
     Route::get('/daftar-sertifikat/data', [HrCertificateController::class, 'data'])->name('certificate-register.data');

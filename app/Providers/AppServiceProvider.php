@@ -21,6 +21,7 @@ use App\Policies\FinalReportPolicy;
 use App\Policies\LeaveRequestPolicy;
 use App\Policies\MasterDataPolicy;
 use App\Policies\PlacementPolicy;
+use App\Policies\ProfilePolicy;
 use App\Policies\ProjectPolicy;
 use App\Policies\TaskPolicy;
 use App\Services\MasterDataService;
@@ -42,7 +43,7 @@ class AppServiceProvider extends ServiceProvider
      * Register application policies and the named rate limiters used by routes.
      *
      * The limiters key login, public forms, certificate verification and geocode
-     * by IP. Bulk actions use the user ID when available and fall back to IP.
+     * by IP. Bulk actions and password changes use the authenticated user ID.
      *
      * @return void
      */
@@ -59,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Evaluation::class, EvaluationPolicy::class);
         Gate::policy(Certificate::class, CertificatePolicy::class);
         Gate::policy(MasterDataService::class, MasterDataPolicy::class);
+        Gate::define('access-profile', [ProfilePolicy::class, 'access']);
 
         RateLimiter::for('login', /** Share a ten-attempt per-minute limit across requests from the same IP. */ function (Request $request): Limit {
             return Limit::perMinute(10)->by($request->ip());
@@ -70,5 +72,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('certificate-verification', /** Limit verification to twenty requests per minute per IP. */ fn (Request $request): Limit => Limit::perMinute(20)->by($request->ip()));
         RateLimiter::for('geocode', /** Limit geocoding to one request per second per IP. */ fn (Request $request): Limit => Limit::perSecond(1)->by($request->ip()));
         RateLimiter::for('bulk-actions', /** Limit bulk actions to twelve per minute per account or guest IP. */ fn (Request $request): Limit => Limit::perMinute(12)->by(($request->user()?->id ?? $request->ip()).':bulk'));
+        RateLimiter::for('profile-password', /**
+         * Limit password changes to five attempts per minute per account.
+         *
+         * @param Request $request
+         * @return Limit
+         */ fn (Request $request): Limit => Limit::perMinute(5)->by($request->user()->id));
     }
 }

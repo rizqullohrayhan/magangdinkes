@@ -94,6 +94,11 @@ class AcceptanceLetterTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'acceptance_letter_replaced', 'record_id' => $letter->id]);
     }
 
+    /**
+     * Check signed downloads and require ownership in a separate authenticated session.
+     *
+     * @return void
+     */
     public function test_signed_public_download_and_participant_dashboard_only_expose_final_pdf(): void
     {
         $this->configureLetter();
@@ -118,6 +123,7 @@ class AcceptanceLetterTest extends TestCase
         $participant = $application->members()->where('is_leader', true)->sole()->intern->user;
         $this->actingAs($participant)->get(route('in.dashboard'))->assertOk()->assertSee('Unduh surat penerimaan');
         $this->get(route('in.acceptance-letters.final', $letter))->assertDownload($filename);
+        $this->post(route('logout'))->assertRedirect(route('login'));
         $this->actingAs(User::factory()->intern()->create())->get(route('in.acceptance-letters.final', $letter))->assertForbidden();
         Storage::disk('local')->delete($letter->refresh()->final_path);
         $this->get($download)->assertNotFound()->assertSee('Berkas surat tidak ditemukan');

@@ -21,6 +21,9 @@ return [
     'unique' => ':attribute sudah digunakan.',
     'email' => 'Kolom :attribute harus berupa alamat email yang valid.',
     'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+    'current_password' => 'Kata sandi saat ini tidak sesuai.',
+    'dimensions' => 'Dimensi gambar :attribute tidak sesuai.',
+    'string' => 'Kolom :attribute harus berupa teks.',
     'min' => [
         'string' => 'Kolom :attribute minimal terdiri dari :min karakter.',
         'numeric' => 'Kolom :attribute minimal bernilai :min.',
@@ -37,6 +40,11 @@ return [
     'attributes' => [
         'email' => 'email',
         'password' => 'kata sandi',
+        'current_password' => 'kata sandi saat ini',
+        'photo' => 'foto profil',
+        'emergency_contact_name' => 'nama kontak darurat',
+        'emergency_contact_relationship' => 'hubungan kontak darurat',
+        'emergency_contact_phone' => 'nomor HP kontak darurat',
         'captcha' => 'verifikasi keamanan',
         'cf-turnstile-response' => 'verifikasi keamanan',
         'full_name' => 'nama lengkap',

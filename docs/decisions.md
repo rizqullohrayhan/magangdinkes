@@ -75,3 +75,11 @@
 
 - Dropdown Blade memakai komponen select bersama atau atribut data-select2 untuk markup khusus. Lookup daftar yang tumbuh menggunakan pagination, pembatasan peran, dan dua karakter minimum.
 - Preferensi sub-bidang pada pengajuan publik mengikuti aturan penerimaan yang sudah ada. Lihat inventaris, pengecualian, dan cara mencoba di select2.md.
+
+## Halaman Profil
+
+- Nama dan email berasal dari `users`. NIM/NIS, kampus, jurusan, dan jenjang berasal dari profil peserta. Semua identitas tersebut hanya dapat dilihat melalui halaman profil.
+- Nomor HP tetap bersumber dari `interns.phone` bagi peserta dan `supervisors.phone` bagi Pembimbing. Kolom baru `users.phone` dipakai oleh SDMK dan pimpinan. Kontak darurat baru disimpan di `interns` bersama alamat yang sudah ada.
+- Foto hanya bisa diunggah, diunduh, atau dihapus oleh pemilik akun. Batasnya 2 MiB dan 2048 piksel per sisi. Referensi ada di `users.profile_photo_path` dan berkas disimpan di direktori privat `profile-photos`.
+- Perubahan kontak diaudit dengan nilai lama dan baru. Penggantian kata sandi dan perubahan foto dicatat sebagai kejadian tanpa snapshot. Penggantian kata sandi merotasi token ingat saya dan ID sesi aktif, menghapus sesi database lain, serta mengaktifkan pemeriksaan hash sesi pada rute web.
+- Draft surat penerimaan dan sertifikat tidak mengambil nomor HP, alamat, atau kontak darurat dari profil akun. Nomor narahubung surat berasal dari pengaturan surat sehingga perubahan profil tidak menandai draft usang atau mengubah dokumen terbit.

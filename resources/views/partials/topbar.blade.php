@@ -13,5 +13,6 @@
         </form>
     @endif
     <span class="avatar rounded-circle" title="{{ auth()->user()->name }}">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ route(str_replace('.dashboard', '.profile.show', auth()->user()->dashboardRoute())) }}">{{ __('profile.title') }}</a>
     <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-outline-secondary btn-sm" type="submit">Keluar</button></form>
 </header>
