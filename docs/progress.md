@@ -4,7 +4,7 @@
 | --- | --- | --- | --- |
 | D1 | selesai | 2026-12-07 | 1c4153b835398420b42f3c527fb7ba749b2da285 |
 | D2 | selesai | 2026-12-07 | ba453976c3a7ea42f037ba11d05c1ac70004ae45 |
-| D3 | belum | — | — |
+| D3 | selesai | 2026-12-07 | Docs Tahap D3 |
 | D4 | belum | — | — |
 | D5 | belum | — | — |
 
@@ -112,3 +112,47 @@ fixes were applied because the fixer set includes executable token changes.
   uses password setup links.
 - Leave and final report submissions store files inside the DB transaction
   without compensating file cleanup if the subsequent database write fails.
+
+## D3 inventory and verification
+
+Each cell shows documented declarations before and after. All declarations
+in these folders have documentation after D3. The root controller count
+was checked against the baseline declarations and corrected to 24 methods
+and four callbacks.
+
+| Folder | Classes or traits | Methods | Callbacks |
+| --- | ---: | ---: | ---: |
+| app/Http/Controllers | 0 → 8 | 1 → 24 | 0 → 4 |
+| app/Http/Controllers/Auth | 0 → 3 | 0 → 8 | 0 → 2 |
+| app/Http/Controllers/Hr | 0 → 12 | 0 → 49 | 0 → 15 |
+| app/Http/Controllers/Intern | 0 → 2 | 0 → 29 | 0 → 1 |
+| app/Http/Controllers/Supervisor | 0 → 1 | 0 → 36 | — |
+| app/Http/Requests | 0 → 2 | 0 → 7 | 0 → 1 |
+| app/Http/Requests/Auth | 0 → 2 | 1 → 8 | — |
+| app/Http/Requests/Concerns | 0 → 1 | 0 → 1 | — |
+| app/Http/Requests/Hr | 0 → 14 | 0 → 49 | 0 → 5 |
+| app/Http/Requests/Intern | 0 → 7 | 0 → 18 | — |
+| app/Http/Requests/Public | 0 → 2 | 0 → 8 | — |
+| app/Http/Requests/Supervisor | 0 → 8 | 0 → 18 | 0 → 1 |
+| app/DataTables | 0 → 14 | 0 → 40 | 0 → 110 |
+
+D3 followed `docs/prompts/D3-Http.md`. There is no `app/Http/Resources`
+directory. PHP token verification passed against `pre-docs`. There were no
+JavaScript, Blade component or migration diffs. SQLite in-memory migration
+and seed passed. Full tests returned 134 passed, one skipped and 1,968
+assertions before and after D3. Pint checked the changed files and reported
+findings. Its fixes were left unapplied because they include changes to
+non-comment PHP tokens.
+
+## D3 findings
+
+- Public intake validation accepts an optional address. The submission
+  service omits it when creating the application.
+- The attendance report table caps page length at 100 and maps intern and
+  subdivision ordering to foreign-key IDs. The CSV export retrieves every
+  matching placement.
+- The intern final-report page derives upload visibility from the first
+  row of the current page of the report list. The upload service checks
+  the actual latest report version.
+- The intern certificate page queries all certificate states for the
+  intern's placements, while the download service requires issued status.

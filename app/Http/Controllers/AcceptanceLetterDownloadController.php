@@ -9,8 +9,17 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/** Streams private acceptance letters for SDMK, accepted interns and signed public status links. */
 class AcceptanceLetterDownloadController extends Controller
 {
+    /**
+     * Authorize AcceptanceLetterPolicy manage and serve the existing DOCX draft.
+     *
+     * @param AcceptanceLetter $letter Acceptance letter selected for issuance or download.
+     * @return StreamedResponse
+     * @throws \Illuminate\Auth\Access\AuthorizationException If the applicable Gate ability is denied.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If an explicit access or availability check fails.
+     */
     public function draft(AcceptanceLetter $letter): StreamedResponse
     {
         Gate::authorize('manage', AcceptanceLetter::class);
@@ -18,6 +27,14 @@ class AcceptanceLetterDownloadController extends Controller
         return $this->download($letter, $letter->draft_path, 'docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     }
 
+    /**
+     * Authorize AcceptanceLetterPolicy downloadFinal before serving the issued PDF.
+     *
+     * @param AcceptanceLetter $letter Acceptance letter selected for issuance or download.
+     * @return StreamedResponse
+     * @throws \Illuminate\Auth\Access\AuthorizationException If the applicable Gate ability is denied.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If an explicit access or availability check fails.
+     */
     public function final(AcceptanceLetter $letter): StreamedResponse
     {
         Gate::authorize('downloadFinal', $letter);
@@ -25,6 +42,14 @@ class AcceptanceLetterDownloadController extends Controller
         return $this->publicFinal($letter);
     }
 
+    /**
+     * Serve an issued acceptance letter's PDF. The public route applies signed-link middleware before this
+     * action.
+     *
+     * @param AcceptanceLetter $letter Acceptance letter selected for issuance or download.
+     * @return StreamedResponse
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If an explicit access or availability check fails.
+     */
     public function publicFinal(AcceptanceLetter $letter): StreamedResponse
     {
         abort_unless($letter->status === LetterStatus::ISSUED, 404, 'Surat penerimaan belum tersedia.');
@@ -32,6 +57,17 @@ class AcceptanceLetterDownloadController extends Controller
         return $this->download($letter, $letter->final_path, 'pdf', 'application/pdf');
     }
 
+    /**
+     * Require an existing private file and stream it using a filename derived from the application
+     * tracking code.
+     *
+     * @param AcceptanceLetter $letter Acceptance letter selected for issuance or download.
+     * @param string|null $path Relative path on the private local disk.
+     * @param string $extension Download filename extension matching the stored artifact.
+     * @param string $mime Content type used for the download response.
+     * @return StreamedResponse
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If an explicit access or availability check fails.
+     */
     private function download(AcceptanceLetter $letter, ?string $path, string $extension, string $mime): StreamedResponse
     {
         if (! $path || ! Storage::disk('local')->exists($path)) {

@@ -10,8 +10,18 @@ use App\Services\SettingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
+/**
+ * Serves SDMK settings and persists attendance, intake, certificate and acceptance letter
+ * configuration through SettingService.
+ */
 class SettingController extends Controller
 {
+    /**
+     * Render SDMK settings with current effective values and acceptance letter contact fields.
+     *
+     * @param SettingService $settings Source and writer of the effective workflow settings.
+     * @return View
+     */
     public function index(SettingService $settings): View
     {
         return view('hr.settings', [
@@ -29,6 +39,13 @@ class SettingController extends Controller
         ]);
     }
 
+    /**
+     * Save validated signer and contact settings and redirect with confirmation.
+     *
+     * @param UpdateLetterSettingsRequest $request Validated update letter settings form request.
+     * @param SettingService $settings Source and writer of the effective workflow settings.
+     * @return RedirectResponse
+     */
     public function updateLetters(UpdateLetterSettingsRequest $request, SettingService $settings): RedirectResponse
     {
         $settings->setMany($request->validated());
@@ -36,6 +53,13 @@ class SettingController extends Controller
         return back()->with('status', 'Pengaturan surat penerimaan berhasil disimpan.');
     }
 
+    /**
+     * Persist validated application settings and redirect with confirmation.
+     *
+     * @param UpdateSettingsRequest $request Validated update settings form request.
+     * @param SettingService $settings Source and writer of the effective workflow settings.
+     * @return RedirectResponse
+     */
     public function update(UpdateSettingsRequest $request, SettingService $settings): RedirectResponse
     {
         $settings->setMany($request->validated());

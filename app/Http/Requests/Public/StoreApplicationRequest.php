@@ -8,13 +8,26 @@ use App\Services\SettingService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validates public group applications, cover letters and consent for ApplicationWorkflowService. */
 class StoreApplicationRequest extends FormRequest
 {
+    /**
+     * Allow public submissions to enter validation.
+     *
+     * @return bool
+     */
     public function authorize(): bool
     {
         return true;
     }
 
+    /**
+     * Require a list within the configured member limit, with case-insensitively distinct emails and
+     * student numbers. Require a named institution when none is selected, a strictly later placement end,
+     * a cover letter dated no later than today, a PDF up to 2 MiB, consent and the configured CAPTCHA. The optional address passes validation but the application workflow does not persist it.
+     *
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         $captcha = app(CaptchaService::class);
@@ -44,6 +57,11 @@ class StoreApplicationRequest extends FormRequest
         ];
     }
 
+    /**
+     * Provide Indonesian messages for this form’s validation rules.
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
@@ -61,6 +79,11 @@ class StoreApplicationRequest extends FormRequest
         ];
     }
 
+    /**
+     * Provide Indonesian field labels for validation feedback.
+     *
+     * @return array<string, string>
+     */
     public function attributes(): array
     {
         return [

@@ -9,13 +9,25 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validates project creation and editing for the supervisor portal. */
 class ProjectRequest extends FormRequest
 {
+    /**
+     * Require supervisor.
+     *
+     * @return bool
+     */
     public function authorize(): bool
     {
         return $this->user()?->role?->value === 'supervisor';
     }
 
+    /**
+     * Validate optional HTTP(S) tracking URL, ordered dates and project status. When a planning item is
+     * provided, require an active item or the currently linked inactive item.
+     *
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         $project = $this->route('project');
@@ -31,7 +43,7 @@ class ProjectRequest extends FormRequest
             'renstra_item_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('renstra_items', 'id')->where(function (Builder $query) use ($currentRenstraItemId): void {
+                Rule::exists('renstra_items', 'id')->where(/** Accept active planning items and allow the previously linked item to remain. */ function (Builder $query) use ($currentRenstraItemId): void {
                     $query->where('is_active', true);
 
                     if ($currentRenstraItemId !== null) {
@@ -42,6 +54,11 @@ class ProjectRequest extends FormRequest
         ];
     }
 
+    /**
+     * Provide Indonesian field labels for validation feedback.
+     *
+     * @return array<string, string>
+     */
     public function attributes(): array
     {
         return [

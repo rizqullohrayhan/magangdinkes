@@ -5,13 +5,24 @@ namespace App\Http\Requests\Hr;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validates SDMK bulk acceptance using shared placement resources. */
 class BulkAcceptApplicationRequest extends FormRequest
 {
+    /**
+     * Require hr_admin.
+     *
+     * @return bool
+     */
     public function authorize(): bool
     {
         return $this->user()?->role?->value === 'hr_admin';
     }
 
+    /**
+     * Normalize submitted selection and requested-period flags before applying conditional validation.
+     *
+     * @return void
+     */
     protected function prepareForValidation(): void
     {
         $merged = [];
@@ -26,10 +37,17 @@ class BulkAcceptApplicationRequest extends FormRequest
         }
     }
 
+    /**
+     * Require distinct explicit IDs unless select_all is enabled. Require a supervisor and active
+     * attendance location. Require both override dates when requested periods are disabled and enforce a
+     * strictly later end date.
+     *
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [
-            'ids' => [Rule::requiredIf(fn () => ! $this->boolean('select_all')), 'array', 'min:1', 'max:200'],
+            'ids' => [Rule::requiredIf(/** Require explicit IDs when filtered selection is disabled. */ fn () => ! $this->boolean('select_all')), 'array', 'min:1', 'max:200'],
             'ids.*' => ['integer', 'distinct'],
             'select_all' => ['sometimes', 'boolean'],
             'filter' => ['sometimes', 'array'],
@@ -38,11 +56,16 @@ class BulkAcceptApplicationRequest extends FormRequest
             'supervisor_id' => ['required', 'integer', Rule::exists('supervisors', 'id')->whereNull('deleted_at')],
             'attendance_location_id' => ['required', 'integer', Rule::exists('attendance_locations', 'id')->where('is_active', true)->whereNull('deleted_at')],
             'use_requested_period' => ['required', 'boolean'],
-            'start_date' => [Rule::requiredIf(fn () => ! $this->boolean('use_requested_period')), 'nullable', 'date_format:Y-m-d'],
-            'end_date' => [Rule::requiredIf(fn () => ! $this->boolean('use_requested_period')), 'nullable', 'date_format:Y-m-d', 'after:start_date'],
+            'start_date' => [Rule::requiredIf(/** Require an override start date when requested periods are disabled. */ fn () => ! $this->boolean('use_requested_period')), 'nullable', 'date_format:Y-m-d'],
+            'end_date' => [Rule::requiredIf(/** Require an override end date when requested periods are disabled. */ fn () => ! $this->boolean('use_requested_period')), 'nullable', 'date_format:Y-m-d', 'after:start_date'],
         ];
     }
 
+    /**
+     * Provide Indonesian messages for this form’s validation rules.
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [

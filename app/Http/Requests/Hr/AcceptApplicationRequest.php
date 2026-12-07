@@ -5,13 +5,25 @@ namespace App\Http\Requests\Hr;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validates SDMK acceptance and per-member verification through ApplicationPolicy. */
 class AcceptApplicationRequest extends FormRequest
 {
+    /**
+     * Use ApplicationPolicy verify on the route application.
+     *
+     * @return bool
+     */
     public function authorize(): bool
     {
         return $this->user()?->can('verify', $this->route('application')) ?? false;
     }
 
+    /**
+     * Normalize boolean accepted flags in member rows to integers before applying nested conditional
+     * validation.
+     *
+     * @return void
+     */
     protected function prepareForValidation(): void
     {
         $members = $this->input('members');
@@ -28,6 +40,13 @@ class AcceptApplicationRequest extends FormRequest
         $this->merge(['members' => $members]);
     }
 
+    /**
+     * Use flat placement input only for a single-member application when members is absent. Group rows
+     * require a decision, exclude placement fields for rejections and require a reason for each rejected
+     * row. Check accepted dates per row.
+     *
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         $placement = $this->placementRules();
@@ -50,6 +69,12 @@ class AcceptApplicationRequest extends FormRequest
         return $rules;
     }
 
+    /**
+     * Require non-deleted placement references, active subdivision and location, and an end date strictly
+     * after the start.
+     *
+     * @return array<string, mixed>
+     */
     protected function placementRules(): array
     {
         return [
@@ -61,6 +86,11 @@ class AcceptApplicationRequest extends FormRequest
         ];
     }
 
+    /**
+     * Provide Indonesian messages for this form’s validation rules.
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
@@ -70,6 +100,11 @@ class AcceptApplicationRequest extends FormRequest
         ];
     }
 
+    /**
+     * Provide Indonesian field labels for validation feedback.
+     *
+     * @return array<string, string>
+     */
     public function attributes(): array
     {
         $attributes = [

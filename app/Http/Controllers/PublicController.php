@@ -22,8 +22,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 
+/**
+ * Serves the guest landing page, application intake and tracking forms, subdivision options and
+ * certificate verification.
+ */
 class PublicController extends Controller
 {
+    /**
+     * Display current subdivision availability, active placement count and issued certificate count.
+     *
+     * @param SubdivisionQuotaService $quotas Source of period quota and subdivision availability.
+     * @return View
+     */
     public function landing(SubdivisionQuotaService $quotas): View
     {
         $today = now()->toDateString();
@@ -35,6 +45,14 @@ class PublicController extends Controller
         ]);
     }
 
+    /**
+     * Render intake defaults, institution choices, available subdivisions over the default three-month
+     * period and the configured group limit.
+     *
+     * @param SubdivisionQuotaService $quotas Source of period quota and subdivision availability.
+     * @param SettingService $settings Source and writer of the effective workflow settings.
+     * @return View
+     */
     public function applicationForm(SubdivisionQuotaService $quotas, SettingService $settings): View
     {
         $start = now()->toDateString();
@@ -49,11 +67,26 @@ class PublicController extends Controller
         ]);
     }
 
+    /**
+     * Render an empty public tracking form.
+     *
+     * @return View
+     */
     public function statusForm(): View
     {
         return view('public.status', ['result' => null]);
     }
 
+    /**
+     * Submit the validated application and private cover letter through ApplicationWorkflowService.
+     * Redirect to status with the new tracking code in flash data.
+     *
+     * @param StoreApplicationRequest $request Validated store application form request.
+     * @param ApplicationWorkflowService $workflow Transactional application and placement workflow.
+     * @return RedirectResponse
+     * @throws \Illuminate\Validation\ValidationException If request input or the delegated workflow fails validation.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If the delegated lookup cannot resolve a required record.
+     */
     public function apply(StoreApplicationRequest $request, ApplicationWorkflowService $workflow): RedirectResponse
     {
         $application = $workflow->submit($request->validated(), $request->file('cover_letter'));
@@ -63,14 +96,22 @@ class PublicController extends Controller
             ->with('status', 'Pengajuan berhasil dikirim. Simpan kode pelacakan Anda.');
     }
 
+    /**
+     * Look up the application by its validated tracking code. Show status history and member counts, with
+     * a ten-minute signed PDF link only for an issued letter. Render a not-found state if no application
+     * matches.
+     *
+     * @param LookupApplicationRequest $request Validated lookup application form request.
+     * @return View
+     */
     public function status(LookupApplicationRequest $request): View
     {
         $application = Application::query()
             ->where('tracking_code', $request->validated('tracking_code'))
-            ->with(['histories', 'acceptanceLetter' => fn ($letter) => $letter->where('status', LetterStatus::ISSUED)])
+            ->with(['histories', 'acceptanceLetter' => /** Load only the issued acceptance letter for public download. */ fn ($letter) => $letter->where('status', LetterStatus::ISSUED)])
             ->withCount([
-                'members as accepted_count' => fn ($query) => $query->where('status', ApplicationStatus::ACCEPTED),
-                'members as rejected_count' => fn ($query) => $query->where('status', ApplicationStatus::REJECTED),
+                'members as accepted_count' => /** Count accepted application members. */ fn ($query) => $query->where('status', ApplicationStatus::ACCEPTED),
+                'members as rejected_count' => /** Count rejected application members. */ fn ($query) => $query->where('status', ApplicationStatus::REJECTED),
             ])
             ->first();
 
@@ -88,7 +129,7 @@ class PublicController extends Controller
                 'letter_url' => $application->acceptanceLetter
                     ? URL::temporarySignedRoute('acceptance-letters.public-download', now()->addMinutes(10), ['letter' => $application->acceptanceLetter->id])
                     : null,
-                'histories' => $application->histories->sortBy('created_at')->map(fn ($history): array => [
+                'histories' => $application->histories->sortBy('created_at')->map(/** Expose status labels and timestamps in public history. */ fn ($history): array => [
                     'status' => $history->status->label(),
                     'created_at' => $history->created_at,
                 ])->values(),
@@ -96,6 +137,14 @@ class PublicController extends Controller
         ]);
     }
 
+    /**
+     * Validate an ordered date range, then return division groups and subdivision quota availability.
+     *
+     * @param Request $request Current HTTP request containing filters, actor or session data as required by this action.
+     * @param SubdivisionQuotaService $quotas Source of period quota and subdivision availability.
+     * @return JsonResponse
+     * @throws \Illuminate\Validation\ValidationException If request input or the delegated workflow fails validation.
+     */
     public function quotaOptions(Request $request, SubdivisionQuotaService $quotas): JsonResponse
     {
         $validated = $request->validate([
@@ -108,6 +157,14 @@ class PublicController extends Controller
         ]);
     }
 
+    /**
+     * Validate the certificate number and CAPTCHA, look up a verifiable status, and flash the public
+     * verification result or a failed match.
+     *
+     * @param Request $request Current HTTP request containing filters, actor or session data as required by this action.
+     * @return RedirectResponse
+     * @throws \Illuminate\Validation\ValidationException If request input or the delegated workflow fails validation.
+     */
     public function verifyCertificate(Request $request): RedirectResponse
     {
         $captcha = app(CaptchaService::class);
@@ -117,11 +174,22 @@ class PublicController extends Controller
         return back()->withInput($request->only('number'))->with('cert', $this->certificateVerification($certificate) ?? ['valid' => false]);
     }
 
+    /**
+     * Render the public certificate number and CAPTCHA form.
+     *
+     * @return View
+     */
     public function verifyCertificateForm(): View
     {
         return view('public.verify');
     }
 
+    /**
+     * Render the public result for the certificate verification code presented by the QR route.
+     *
+     * @param string $verification_code Public certificate verification code from the QR route.
+     * @return View
+     */
     public function verifyCertificateCode(string $verification_code): View
     {
         $certificate = $this->verifiableCertificates()->where('verification_code', $verification_code)->first();
@@ -129,12 +197,25 @@ class PublicController extends Controller
         return view('public.verify-result', ['cert' => $this->certificateVerification($certificate)]);
     }
 
+    /**
+     * Build the draft, issued and revoked certificate query with organizational relations for public
+     * verification.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
     private function verifiableCertificates(): \Illuminate\Database\Eloquent\Builder
     {
         return Certificate::query()->with('placement.subdivision.division')
             ->whereIn('status', [CertificateStatus::Draft, CertificateStatus::ISSUED, CertificateStatus::REVOKED]);
     }
 
+    /**
+     * Return no match for an absent record, disclose only unpublished status for a draft, or show issued
+     * or revoked status with printed identity and placement details.
+     *
+     * @param Certificate|null $certificate Certificate selected for issuance, verification or download.
+     * @return array|null
+     */
     private function certificateVerification(?Certificate $certificate): ?array
     {
         if (! $certificate) {
@@ -153,7 +234,10 @@ class PublicController extends Controller
         ];
     }
 
-    /** @param iterable<Subdivision> $subdivisions
+    /**
+     * Build division-name groups containing subdivision identifiers and displayed quota availability.
+     *
+     * @param iterable<Subdivision> $subdivisions Subdivisions annotated with applicable quota capacity and usage.
      * @return array<string, array<int, array{id:int, name:string, quota:int, filled:int, remaining:int, has_quota:bool}>>
      */
     private function groupQuotaOptions(iterable $subdivisions): array

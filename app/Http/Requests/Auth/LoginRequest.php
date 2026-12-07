@@ -12,14 +12,22 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/** Validates public login and authenticates active users through Laravel Auth and RateLimiter. */
 class LoginRequest extends FormRequest
 {
+    /**
+     * Allow access to public credential validation.
+     *
+     * @return bool
+     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
+     * Validate credentials, the optional remember flag and the configured CAPTCHA field and rules.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -34,6 +42,14 @@ class LoginRequest extends FormRequest
         ];
     }
 
+    /**
+     * Check the per-email and IP throttle and look up the supplied address. Count incorrect credentials
+     * and inactive accounts as failures. Log in active users with the remember flag and clear their
+     * throttle bucket.
+     *
+     * @return void
+     * @throws \Illuminate\Validation\ValidationException If request input or the delegated workflow fails validation.
+     */
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
@@ -62,6 +78,13 @@ class LoginRequest extends FormRequest
         RateLimiter::clear($this->throttleKey());
     }
 
+    /**
+     * Emit the Lockout event and reject authentication when the per-email and IP key has reached five
+     * attempts.
+     *
+     * @return void
+     * @throws \Illuminate\Validation\ValidationException If request input or the delegated workflow fails validation.
+     */
     public function ensureIsNotRateLimited(): void
     {
         if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
@@ -79,6 +102,11 @@ class LoginRequest extends FormRequest
         ]);
     }
 
+    /**
+     * Build the rate limiter key from the lowercased transliterated email and requester IP.
+     *
+     * @return string
+     */
     public function throttleKey(): string
     {
         return Str::transliterate(Str::lower($this->string('email')->toString()) . '|' . $this->ip());

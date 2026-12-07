@@ -7,13 +7,25 @@ use App\Models\AcceptanceLetter;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validates SDMK issue or replacement of an acceptance letter. */
 class IssueAcceptanceLetterRequest extends FormRequest
 {
+    /**
+     * Use AcceptanceLetterPolicy manage for the letter model.
+     *
+     * @return bool
+     */
     public function authorize(): bool
     {
         return $this->user()?->can('manage', AcceptanceLetter::class) ?? false;
     }
 
+    /**
+     * Require a numbered, dated final PDF up to 5 MiB. Exclude the current letter from the number
+     * uniqueness check and require a reason for an issued letter replacement.
+     *
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         $letter = $this->route('letter');
@@ -26,6 +38,11 @@ class IssueAcceptanceLetterRequest extends FormRequest
         ];
     }
 
+    /**
+     * Provide Indonesian messages for this form’s validation rules.
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
@@ -36,6 +53,11 @@ class IssueAcceptanceLetterRequest extends FormRequest
         ];
     }
 
+    /**
+     * Provide Indonesian field labels for validation feedback.
+     *
+     * @return array<string, string>
+     */
     public function attributes(): array
     {
         return ['number' => 'nomor surat', 'letter_date' => 'tanggal surat', 'final' => 'surat bertanda tangan', 'reason' => 'alasan penggantian'];

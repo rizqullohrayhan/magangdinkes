@@ -14,8 +14,25 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Connects intern deliverable writes and authorized intern or supervisor file downloads to
+ * FinalReportProductService.
+ */
 class FinalReportProductController extends Controller
 {
+    /**
+     * Resolve the intern's active placement, add products under the service's placement lock and redirect
+     * with success.
+     *
+     * @param SaveFinalReportProductsRequest $request Validated product list submitted for the active placement.
+     * @param InternPortalService $portal Source of the active intern placement and its workflow operations.
+     * @param FinalReportProductService $products Transactional product writer and editability checker.
+     * @return RedirectResponse
+     * @throws \Illuminate\Auth\Access\AuthorizationException If the applicable Gate ability is denied.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If an explicit access or availability check fails.
+     * @throws \Illuminate\Validation\ValidationException If request input or the delegated workflow fails validation.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If the delegated lookup cannot resolve a required record.
+     */
     public function store(SaveFinalReportProductsRequest $request, InternPortalService $portal, FinalReportProductService $products): RedirectResponse
     {
         $placement = $portal->activePlacement($request->user());
@@ -25,6 +42,18 @@ class FinalReportProductController extends Controller
         return back()->with('status', 'Hasil produk berhasil ditambahkan.');
     }
 
+    /**
+     * Apply product policy and update the file or link through the service, then redirect with success.
+     *
+     * @param SaveFinalReportProductsRequest $request Validated title, description and file-or-link fields for the bound product.
+     * @param FinalReportProduct $product Placement deliverable being modified or downloaded.
+     * @param FinalReportProductService $products Transactional product writer and editability checker.
+     * @return RedirectResponse
+     * @throws \Illuminate\Auth\Access\AuthorizationException If the applicable Gate ability is denied.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If an explicit access or availability check fails.
+     * @throws \Illuminate\Validation\ValidationException If request input or the delegated workflow fails validation.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If the delegated lookup cannot resolve a required record.
+     */
     public function update(SaveFinalReportProductsRequest $request, FinalReportProduct $product, FinalReportProductService $products): RedirectResponse
     {
         $products->update($product, $request->user(), $request->validated());
@@ -32,6 +61,17 @@ class FinalReportProductController extends Controller
         return back()->with('status', 'Hasil produk berhasil diperbarui.');
     }
 
+    /**
+     * Delegate soft deletion and the active-placement edit check to FinalReportProductService, then redirect with success.
+     *
+     * @param Request $request Current HTTP request containing filters, actor or session data as required by this action.
+     * @param FinalReportProduct $product Placement deliverable being modified or downloaded.
+     * @param FinalReportProductService $products Transactional product writer and editability checker.
+     * @return RedirectResponse
+     * @throws \Illuminate\Auth\Access\AuthorizationException If the applicable Gate ability is denied.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If an explicit access or availability check fails.
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If the delegated lookup cannot resolve a required record.
+     */
     public function destroy(Request $request, FinalReportProduct $product, FinalReportProductService $products): RedirectResponse
     {
         $products->remove($product, $request->user());
@@ -39,6 +79,14 @@ class FinalReportProductController extends Controller
         return back()->with('status', 'Hasil produk berhasil dihapus.');
     }
 
+    /**
+     * Authorize product visibility and stream only an existing private file product with a sanitized name.
+     *
+     * @param FinalReportProduct $product Placement deliverable being modified or downloaded.
+     * @return StreamedResponse
+     * @throws \Illuminate\Auth\Access\AuthorizationException If the applicable Gate ability is denied.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If an explicit access or availability check fails.
+     */
     public function download(FinalReportProduct $product): StreamedResponse
     {
         Gate::authorize('view', $product);

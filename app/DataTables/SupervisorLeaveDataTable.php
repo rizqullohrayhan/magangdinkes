@@ -8,8 +8,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Yajra\DataTables\EloquentDataTable;
 
+/** Supplies pending leave for the supervisor review queue. */
 class SupervisorLeaveDataTable extends ScopedDataTable
 {
+    /**
+     * Return pending leave for active placements assigned to the supervisor. Return an empty query without
+     * a supervisor profile.
+     *
+     * @param Request $request Current HTTP request containing filters, actor or session data as required by this action.
+     * @return Builder
+     */
     public function query(Request $request): Builder
     {
         $supervisorId = $request->user()->supervisor?->id;
@@ -22,17 +30,29 @@ class SupervisorLeaveDataTable extends ScopedDataTable
             ->with('placement.intern.user:id,name');
     }
 
+    /**
+     * Display leave type, period, intern and attachment link. Render review actions and support
+     * intern-name filtering.
+     *
+     * @param EloquentDataTable $table Scoped DataTables adapter that builds the response rows.
+     * @return EloquentDataTable
+     */
     protected function configure(EloquentDataTable $table): EloquentDataTable
     {
-        return $table->addColumn('intern_name', fn (LeaveRequest $l) => $l->placement?->intern?->user?->name)
-            ->addColumn('type_label', fn (LeaveRequest $l) => $l->type->label())
-            ->addColumn('period', fn (LeaveRequest $l) => $l->start_date?->translatedFormat('d M Y').' – '.$l->end_date?->translatedFormat('d M Y'))
-            ->addColumn('attachment', fn (LeaveRequest $l) => '<a href="'.e(route('sv.approvals.leave-attachment', $l)).'">Unduh lampiran</a>')
-            ->addColumn('actions', fn (LeaveRequest $l) => view('sv.partials.approval-action', ['route' => route('sv.approvals.leave', $l), 'id' => 'leave-'.$l->id])->render())
+        return $table->addColumn('intern_name', /** Resolve intern name for the table row. */ fn (LeaveRequest $l) => $l->placement?->intern?->user?->name)
+            ->addColumn('type_label', /** Display the localized leave type label. */ fn (LeaveRequest $l) => $l->type->label())
+            ->addColumn('period', /** Format the inclusive start and end dates for display. */ fn (LeaveRequest $l) => $l->start_date?->translatedFormat('d M Y').' – '.$l->end_date?->translatedFormat('d M Y'))
+            ->addColumn('attachment', /** Link to the authorized private leave attachment download. */ fn (LeaveRequest $l) => '<a href="'.e(route('sv.approvals.leave-attachment', $l)).'">Unduh lampiran</a>')
+            ->addColumn('actions', /** Render row actions for the current screen. */ fn (LeaveRequest $l) => view('sv.partials.approval-action', ['route' => route('sv.approvals.leave', $l), 'id' => 'leave-'.$l->id])->render())
             ->orderColumn('intern_name', 'placement_id $1')
-            ->filterColumn('intern_name', fn ($q, $keyword) => $q->whereHas('placement.intern.user', fn ($u) => $u->where('name', 'like', "%{$keyword}%")));
+            ->filterColumn('intern_name', /** Apply search to the related intern name column. */ fn ($q, $keyword) => $q->whereHas('placement.intern.user', /** Apply the search keyword through placement.intern.user. */ fn ($u) => $u->where('name', 'like', "%{$keyword}%")));
     }
 
+    /**
+     * Allow the rendered leave actions to contain HTML.
+     *
+     * @return list<string>
+     */
     protected function rawColumns(): array
     {
         return ['attachment', 'actions'];

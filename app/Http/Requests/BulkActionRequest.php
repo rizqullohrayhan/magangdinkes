@@ -5,8 +5,14 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validates application rejection and supervisor review batches consumed by BulkDecisionService. */
 class BulkActionRequest extends FormRequest
 {
+    /**
+     * Require hr_admin for applications and supervisor for other module route values.
+     *
+     * @return bool
+     */
     public function authorize(): bool
     {
         $role = $this->user()?->role?->value;
@@ -19,6 +25,11 @@ class BulkActionRequest extends FormRequest
         return $role === 'supervisor';
     }
 
+    /**
+     * Normalize the supplied select_all value to a boolean while preserving omission.
+     *
+     * @return void
+     */
     protected function prepareForValidation(): void
     {
         if ($this->has('select_all')) {
@@ -26,13 +37,19 @@ class BulkActionRequest extends FormRequest
         }
     }
 
+    /**
+     * Require distinct explicit IDs when select_all is off, with at most 200 IDs. Application batches
+     * allow rejection only. Other modules allow approval or rejection, and rejection requires a reason.
+     *
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         $module = (string) ($this->route('module') ?? 'applications');
 
         return [
             'decision' => ['required', Rule::in($module === 'applications' ? ['reject'] : ['approve', 'reject'])],
-            'ids' => [Rule::requiredIf(fn () => ! $this->boolean('select_all')), 'array', 'min:1', 'max:200'],
+            'ids' => [Rule::requiredIf(/** Require explicit record IDs when filtered selection is disabled. */ fn () => ! $this->boolean('select_all')), 'array', 'min:1', 'max:200'],
             'ids.*' => ['integer', 'distinct'],
             'select_all' => ['sometimes', 'boolean'],
             'filter' => ['sometimes', 'array'],
@@ -42,6 +59,11 @@ class BulkActionRequest extends FormRequest
         ];
     }
 
+    /**
+     * Provide Indonesian messages for this form’s validation rules.
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [

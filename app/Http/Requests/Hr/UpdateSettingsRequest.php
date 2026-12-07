@@ -8,13 +8,26 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
+/** Validates SDMK settings used by attendance, intake and certificate eligibility. */
 class UpdateSettingsRequest extends FormRequest
 {
+    /**
+     * Require hr_admin.
+     *
+     * @return bool
+     */
     public function authorize(): bool
     {
         return $this->user()?->role === UserRole::HR_ADMIN;
     }
 
+    /**
+     * Validate attendance thresholds and times, photo retention and group limits. Accept live_camera or
+     * off for photo mode, and allow a nullable Friday checkout override. The after hook checks both
+     * checkout cutoffs against arrival time.
+     *
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [
@@ -30,6 +43,11 @@ class UpdateSettingsRequest extends FormRequest
         ];
     }
 
+    /**
+     * Provide Indonesian field labels for validation feedback.
+     *
+     * @return array<string, string>
+     */
     public function attributes(): array
     {
         return [
@@ -40,14 +58,25 @@ class UpdateSettingsRequest extends FormRequest
         ];
     }
 
+    /**
+     * Provide Indonesian messages for this form’s validation rules.
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return ['attendance_photo_mode.in' => 'Pilih kamera langsung atau mode darurat tanpa foto.'];
     }
 
+    /**
+     * Compare the submitted check-in time to both checkout cutoffs, using stored values for omitted
+     * cutoffs. Add errors for earlier nonempty cutoffs whose fields passed the base rules.
+     *
+     * @return list<\Closure>
+     */
     public function after(): array
     {
-        return [function (Validator $validator): void {
+        return [/** Report checkout cutoffs that precede the submitted check-in time. */ function (Validator $validator): void {
             if ($validator->errors()->has('check_in_time')) {
                 return;
             }

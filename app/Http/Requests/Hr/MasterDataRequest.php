@@ -7,13 +7,26 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
+/** Selects resource-specific validation for SDMK master data forms. */
 class MasterDataRequest extends FormRequest
 {
+    /**
+     * Require hr_admin.
+     *
+     * @return bool
+     */
     public function authorize(): bool
     {
         return $this->user()?->role?->value === 'hr_admin';
     }
 
+    /**
+     * Validate active parent divisions and scoped uniqueness where applicable. Allow same-day quota
+     * windows. Constrain location coordinates to Indonesia's bounding box and radius to configured bounds.
+     * Use the linked user ID when excluding the current supervisor email from uniqueness.
+     *
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         $resource = (string) $this->route('resource');
@@ -64,6 +77,11 @@ class MasterDataRequest extends FormRequest
         };
     }
 
+    /**
+     * Provide Indonesian messages for this form’s validation rules.
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
@@ -76,6 +94,11 @@ class MasterDataRequest extends FormRequest
         ];
     }
 
+    /**
+     * Provide Indonesian field labels for validation feedback.
+     *
+     * @return array<string, string>
+     */
     public function attributes(): array
     {
         $attributes = [
