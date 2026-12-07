@@ -23,9 +23,7 @@
     display: inline-flex;
     align-items: center;
     column-gap: .35rem;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
+    white-space: inherit;
 }
 
 .form-select-sm + .select2-container--bootstrap-5 .select2-selection {
