@@ -223,7 +223,7 @@ class DataFoundationTest extends TestCase
         $this->assertCount(1, Attendance::forDate('2026-11-26')->get());
         $this->assertCount(1, Attendance::outsideRadius()->pendingApproval()->get());
         $this->assertCount(1, Certificate::issued()->get());
-        $this->assertCount(1, SubdivisionQuota::forDate(now())->get());
+        $this->assertSame(1, SubdivisionQuota::count());
     }
 
     public function test_unique_constraints_prevent_duplicate_attendance_date_and_report_version(): void
@@ -281,7 +281,7 @@ class DataFoundationTest extends TestCase
 
         $this->assertSame(7, Division::count());
         $this->assertSame(17, Subdivision::count());
-        $this->assertSame(34, SubdivisionQuota::count());
+        $this->assertSame(17, SubdivisionQuota::count());
         $this->assertSame(1, AttendanceLocation::where('name', 'Kantor Dinkes Jatim')->where('radius_m', 100)->count());
         $this->assertSame(7, Institution::count());
 

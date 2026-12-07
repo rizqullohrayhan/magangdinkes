@@ -30,7 +30,7 @@ class MasterDataService
     /**
      * Bind the quota rules used by master data writes.
      *
-     * @param SubdivisionQuotaService $quotas Quota period validation and placement reservation service.
+     * @param SubdivisionQuotaService $quotas Quota validation and placement reservation service.
      */
     public function __construct(private readonly SubdivisionQuotaService $quotas) {}
 
@@ -49,7 +49,7 @@ class MasterDataService
         $records = match ($resource) {
             'divisions' => Division::query()->withCount('subdivisions')->orderBy('name')->get(),
             'subdivisions' => Subdivision::query()->with('division')->withCount(['quotas', 'placements'])->orderBy('name')->get(),
-            'quotas' => SubdivisionQuota::query()->with('subdivision.division')->orderByDesc('period_start')->get(),
+            'quotas' => SubdivisionQuota::query()->with('subdivision.division')->orderBy('subdivision_id')->get(),
             'institutions' => Institution::query()->orderBy('name')->get(),
             'supervisors' => Supervisor::query()->with(['user', 'subdivision.division'])->orderBy('id')->get(),
             'locations' => AttendanceLocation::query()->with('subdivision.division')->orderBy('name')->get(),
@@ -156,21 +156,26 @@ class MasterDataService
     }
 
     /**
-     * Lock the subdivision and reject overlapping periods, then create or lock and update the quota.
+     * Lock the subdivision before creating or updating its capacity.
      * Reject capacity below current usage.
      *
      * @param Model|null $record Master data record to modify, or null for a create operation where supported.
-     * @param array $data Subdivision ID, period start and end dates, and requested quota.
+     * @param array $data Subdivision ID and requested capacity.
      * @return SubdivisionQuota
      * @throws ValidationException If the requested operation fails the business rules above.
      * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
      */
     private function saveQuota(?Model $record, array $data): SubdivisionQuota
     {
-        Subdivision::query()->whereKey($data['subdivision_id'])->lockForUpdate()->firstOrFail();
-        $this->quotas->assertNoOverlappingQuota(
-            (int) $data['subdivision_id'], $data['period_start'], $data['period_end'], $record?->id
-        );
+        if ($record !== null && $record->subdivision_id !== (int) $data['subdivision_id']) {
+            throw ValidationException::withMessages(['subdivision_id' => 'Sub-bidang pada kuota yang sudah dibuat tidak dapat diubah.']);
+        }
+
+        $lockedQuotas = $this->quotas->lockForSubdivisions([$data['subdivision_id']]);
+        $quota = $lockedQuotas->firstWhere('subdivision_id', (int) $data['subdivision_id']);
+        if ($quota !== null && $quota->id !== $record?->id) {
+            throw ValidationException::withMessages(['subdivision_id' => 'Sub-bidang ini sudah memiliki kuota.']);
+        }
 
         if ($record === null) {
             $quota = SubdivisionQuota::query()->create($data);
@@ -302,6 +307,7 @@ class MasterDataService
      */
     private function deleteQuota(Model $record): void
     {
+        $this->quotas->lockForSubdivisions([$record->subdivision_id]);
         $quota = SubdivisionQuota::query()->lockForUpdate()->findOrFail($record->id);
         $this->quotas->assertQuotaNotBelowUsage($quota->setAttribute('quota', 0));
         $quota->delete();

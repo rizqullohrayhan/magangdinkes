@@ -21,8 +21,7 @@ class MasterDataRequest extends FormRequest
     }
 
     /**
-     * Validate active parent divisions and scoped uniqueness where applicable. Allow same-day quota
-     * windows. Constrain location coordinates to Indonesia's bounding box and radius to configured bounds.
+     * Validate active parent divisions and scoped uniqueness where applicable. Constrain location coordinates to Indonesia's bounding box and radius to configured bounds.
      * Use the linked user ID when excluding the current supervisor email from uniqueness.
      *
      * @return array<string, mixed>
@@ -45,7 +44,6 @@ class MasterDataRequest extends FormRequest
             ],
             'quotas' => [
                 'subdivision_id' => ['required', 'integer', Rule::exists('subdivisions', 'id')->whereNull('deleted_at')],
-                'period_start' => ['required', 'date'], 'period_end' => ['required', 'date', 'after_or_equal:period_start'],
                 'quota' => ['required', 'integer', 'min:0', 'max:65535'],
             ],
             'institutions' => [
@@ -85,7 +83,6 @@ class MasterDataRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'period_end.after_or_equal' => 'Tanggal akhir kuota harus sama atau setelah tanggal mulai.',
             'name.unique' => 'Nama lokasi presensi sudah digunakan.',
             'latitude.between' => 'Latitude harus berada di wilayah Indonesia (-11 sampai 6).',
             'longitude.between' => 'Longitude harus berada di wilayah Indonesia (95 sampai 141).',
@@ -102,8 +99,8 @@ class MasterDataRequest extends FormRequest
     public function attributes(): array
     {
         $attributes = [
-            'division_id' => 'bidang', 'subdivision_id' => 'sub-bidang', 'period_start' => 'tanggal mulai kuota',
-            'period_end' => 'tanggal akhir kuota', 'quota' => 'jumlah kuota', 'type' => 'jenis institusi',
+            'division_id' => 'bidang', 'subdivision_id' => 'sub-bidang',
+            'quota' => 'jumlah kuota', 'type' => 'jenis institusi',
             'employee_number' => 'NIP', 'position' => 'jabatan', 'radius_m' => 'radius presensi',
             'sort_order' => 'urutan komponen', 'weight' => 'bobot komponen', 'is_active' => 'status aktif',
             'code' => 'kode', 'program_name' => 'program/kegiatan/subkegiatan',

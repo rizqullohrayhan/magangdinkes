@@ -37,7 +37,7 @@ class ApplicationWorkflowService
     /**
      * Bind quota reservations and auditing for intake and SDMK decisions.
      *
-     * @param SubdivisionQuotaService $quotas Quota period validation and placement reservation service.
+     * @param SubdivisionQuotaService $quotas Quota validation and placement reservation service.
      * @param AuditLogger $auditLogger Audit writer for attributable domain operations.
      */
     public function __construct(

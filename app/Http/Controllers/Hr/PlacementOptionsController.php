@@ -17,7 +17,7 @@ class PlacementOptionsController extends Controller
      * remaining capacity, eligible supervisors, and active shared or subdivision-specific locations.
      *
      * @param Request $request Current HTTP request containing filters, actor or session data as required by this action.
-     * @param SubdivisionQuotaService $quotas Source of period quota and subdivision availability.
+     * @param SubdivisionQuotaService $quotas Source of quota and subdivision availability.
      * @return JsonResponse
      * @throws \Illuminate\Validation\ValidationException If request input or the delegated workflow fails validation.
      */
@@ -43,13 +43,12 @@ class PlacementOptionsController extends Controller
             ->orderBy('name')->get(['id', 'name', 'subdivision_id']);
         $sharedLocations = $locations->whereNull('subdivision_id')->toBase()->map(/** Map each shared location to an ID and name. */ fn (AttendanceLocation $location): array => ['id' => $location->id, 'name' => $location->name]);
 
-        $options = $subdivisions->map(/** Compose one subdivision option with quota windows and scoped resources. */ function ($subdivision) use ($supervisors, $locations, $sharedLocations): array {
+        $options = $subdivisions->map(/** Compose one subdivision option with capacity and scoped resources. */ function ($subdivision) use ($supervisors, $locations, $sharedLocations): array {
             return [
                 'id' => $subdivision->id,
                 'name' => $subdivision->name,
                 'division' => $subdivision->division->name,
                 'remaining' => $subdivision->period_remaining,
-                'quota_windows' => $subdivision->quota_windows,
                 'has_quota' => $subdivision->has_period_quota,
                 'supervisors' => ($supervisors->get($subdivision->id) ?? collect())
                     ->map(/** Map eligible supervisors to their account display names. */ fn (Supervisor $supervisor): array => ['id' => $supervisor->id, 'name' => $supervisor->user->name])->values()->all(),

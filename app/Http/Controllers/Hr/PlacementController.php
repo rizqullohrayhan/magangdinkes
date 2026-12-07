@@ -91,6 +91,6 @@ class PlacementController extends Controller
         Gate::authorize('update', $placement);
         $workflow->cancelPlacement($placement);
 
-        return back()->with('status', 'Penempatan dibatalkan. Kuota periode tersedia kembali.');
+        return back()->with('status', 'Penempatan dibatalkan. Slot penempatan tersedia kembali.');
     }
 }

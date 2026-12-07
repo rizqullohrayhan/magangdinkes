@@ -185,7 +185,6 @@ class AcceptanceLetterTest extends TestCase
         $subdivision = Subdivision::factory()->create(['name' => 'Data & <Informasi>']);
         SubdivisionQuota::factory()->create([
             'subdivision_id' => $subdivision->id, 'quota' => 5,
-            'period_start' => '2026-12-01', 'period_end' => '2026-12-31',
         ]);
         $application = Application::factory()->create([
             'full_name' => 'Ketua & <Contoh>', 'student_number' => 'NIM01', 'major' => 'Informatika',

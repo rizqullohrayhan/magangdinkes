@@ -18,8 +18,6 @@ class SubdivisionQuotaFactory extends Factory
     {
         return [
             'subdivision_id' => Subdivision::factory(),
-            'period_start' => now()->startOfQuarter()->toDateString(),
-            'period_end' => now()->endOfQuarter()->toDateString(),
             'quota' => fake()->numberBetween(2, 10),
         ];
     }

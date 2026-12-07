@@ -193,8 +193,7 @@ class BulkActionsAndHrCertificateDownloadTest extends TestCase
         $location = AttendanceLocation::factory()->create(['subdivision_id' => $subdivision->id]);
         SubdivisionQuota::factory()->create([
             'subdivision_id' => $subdivision->id,
-            'period_start' => now()->startOfYear()->toDateString(),
-            'period_end' => now()->endOfYear()->toDateString(), 'quota' => 1,
+            'quota' => 1,
         ]);
 
         $rejectTarget = Application::factory()->submitted()->create(['preferred_subdivision_id' => $subdivision->id]);

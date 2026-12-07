@@ -49,8 +49,8 @@
                                     </td>
                                     <td>{{ match ($resource) {
                             'divisions' => $record->subdivisions_count . ' sub-bidang',
-                            'subdivisions' => $record->quotas_count . ' periode kuota · ' . $record->placements_count . ' penempatan',
-                            'quotas' => $record->period_start->format('d/m/Y') . ' – ' . $record->period_end->format('d/m/Y') . ' · ' . $record->quota . ' kuota',
+                            'subdivisions' => $record->quotas_count . ' kuota · ' . $record->placements_count . ' penempatan',
+                            'quotas' => $record->quota . ' kuota',
                             'institutions' => $record->type->label(),
                             'supervisors' => ($record->subdivision?->name ?? 'Belum ditetapkan') . ' · ' . ($record->position ?? '—'),
                             'locations' => ($record->subdivision?->name ?? 'Berlaku umum') . ' · ' . $record->latitude . ', ' . $record->longitude . ' · ' . $record->radius_m . ' m',

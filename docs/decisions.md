@@ -85,3 +85,8 @@
 - Foto hanya bisa diunggah, diunduh, atau dihapus oleh pemilik akun. Batasnya 2 MiB dan 2048 piksel per sisi. Referensi ada di `users.profile_photo_path` dan berkas disimpan di direktori privat `profile-photos`.
 - Perubahan kontak diaudit dengan nilai lama dan baru. Penggantian kata sandi dan perubahan foto dicatat sebagai kejadian tanpa snapshot. Penggantian kata sandi merotasi token ingat saya dan ID sesi aktif, menghapus sesi database lain, serta mengaktifkan pemeriksaan hash sesi pada rute web.
 - Draft surat penerimaan dan sertifikat tidak mengambil nomor HP, alamat, atau kontak darurat dari profil akun. Nomor narahubung surat berasal dari pengaturan surat sehingga perubahan profil tidak menandai draft usang atau mengubah dokumen terbit.
+## Kuota sub-bidang tanpa periode
+
+- Setiap sub-bidang memiliki maksimal satu kuota yang dapat diubah SDMK. Sisa kuota untuk sebuah jadwal adalah kapasitas dikurangi jumlah penempatan aktif terbanyak pada hari yang sama. Tanggal mulai dan akhir penempatan ikut dihitung.
+- Persetujuan dan perubahan penempatan memakai penguncian bersama perubahan master kuota. Penurunan kuota harus tetap mencakup puncak penempatan aktif hari ini dan mendatang.
+- Migration memilih kapasitas periode yang mencakup hari migration. Jika tidak ada, migration memilih baris dengan tanggal mulai terbaru. Kolom tanggal dan baris duplikat dihapus. Simpan cadangan tabel sebelum menjalankan migration pada basis data yang digunakan karena rollback hanya mengembalikan struktur periode dengan tanggal pengganti.

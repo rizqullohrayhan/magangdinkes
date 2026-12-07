@@ -16,8 +16,13 @@
         @include('hr.partials.active-field')
         @break
     @case('quotas')
+        @if ($record)
+            <input type="hidden" name="subdivision_id" value="{{ $record->subdivision_id }}">
+            <label class="form-label">Sub-bidang</label>
+            <p>{{ $record->subdivision->name }}</p>
+        @else
         <label class="form-label">Sub-bidang</label><select data-select2 class="form-select" name="subdivision_id" required><option value="">Pilih sub-bidang</option>@foreach($subdivisions as $subdivision)<option value="{{ $subdivision->id }}" @selected((string)$value('subdivision_id') === (string)$subdivision->id)>{{ $subdivision->division->name }} · {{ $subdivision->name }}</option>@endforeach</select>
-        <div class="row g-2"><div class="col"><label class="form-label mt-2">Mulai periode</label><input class="form-control" name="period_start" type="date" value="{{ old('period_start', $record?->period_start?->format('Y-m-d') ?? now()->toDateString()) }}" required></div><div class="col"><label class="form-label mt-2">Akhir periode</label><input class="form-control" name="period_end" type="date" value="{{ old('period_end', $record?->period_end?->format('Y-m-d') ?? now()->addMonths(3)->toDateString()) }}" required></div></div>
+        @endif
         <label class="form-label mt-2">Jumlah kuota</label><input class="form-control" name="quota" type="number" min="0" max="65535" value="{{ $value('quota', 0) }}" required>
         @break
     @case('institutions')

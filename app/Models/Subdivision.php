@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Defines subdivisions within divisions for placement preferences, supervision, attendance locations and period quotas.
+ * Defines subdivisions within divisions for placement preferences, supervision, attendance locations and quotas.
  *
  * @property int $division_id
  * @property string $name
@@ -45,7 +45,7 @@ class Subdivision extends Model
         return $this->belongsTo(Division::class);
     }
 
-    /** Retrieve quota periods defined for this subdivision. */
+    /** Retrieve the configured capacity for this subdivision. */
     public function quotas(): HasMany
     {
         return $this->hasMany(SubdivisionQuota::class);

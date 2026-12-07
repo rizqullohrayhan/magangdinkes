@@ -184,6 +184,12 @@ class PhaseThreeApplicationWorkflowTest extends TestCase
         $first = Application::factory()->submitted()->create(['preferred_subdivision_id' => $subdivision->id, 'preferred_division_id' => $division->id]);
         $second = Application::factory()->submitted()->create(['preferred_subdivision_id' => $subdivision->id, 'preferred_division_id' => $division->id]);
         $period = $this->placementInput($subdivision, $supervisor, $location);
+        $period['start_date'] = now()->addYears(3)->toDateString();
+        $period['end_date'] = now()->addYears(3)->addDays(19)->toDateString();
+
+        $this->getJson(route('public.quota-options', [
+            'start_date' => $period['start_date'], 'end_date' => $period['end_date'],
+        ]))->assertOk()->assertJsonPath("groups.{$division->name}.0.remaining", 1);
 
         $this->actingAs(User::factory()->hrAdmin()->create());
         $this->post(route('hr.applications.accept', $first), $period)->assertRedirect();
@@ -193,6 +199,32 @@ class PhaseThreeApplicationWorkflowTest extends TestCase
         $this->assertSame(ApplicationStatus::SUBMITTED, $second->fresh()->status);
     }
 
+    /** Count same-day occupancy, including inclusive boundaries and placement edits. */
+    public function test_quota_counts_peak_usage_over_the_requested_dates(): void
+    {
+        [, $subdivision] = $this->subdivisionWithQuota(2);
+        $start = now()->addYears(3)->startOfMonth();
+        $end = $start->copy()->addDays(20);
+        $secondStart = $start->copy()->addDays(10);
+        Placement::factory()->active()->create([
+            'subdivision_id' => $subdivision->id,
+            'start_date' => $start->toDateString(),
+            'end_date' => $secondStart->copy()->subDay()->toDateString(),
+        ]);
+        $second = Placement::factory()->active()->create([
+            'subdivision_id' => $subdivision->id,
+            'start_date' => $secondStart->toDateString(),
+            'end_date' => $end->toDateString(),
+        ]);
+
+        $service = app(SubdivisionQuotaService::class);
+        $this->assertSame(1, $service->remainingForPeriod($subdivision->id, $start->toDateString(), $end->toDateString()));
+
+        $second->update(['start_date' => $secondStart->copy()->subDay()->toDateString()]);
+        $this->assertSame(0, $service->remainingForPeriod($subdivision->id, $start->toDateString(), $end->toDateString()));
+        $this->assertSame(1, $service->remainingForPeriod($subdivision->id, $start->toDateString(), $end->toDateString(), $second->id));
+    }
+
     /** @return array{0: Division, 1: Subdivision} */
     private function subdivisionWithQuota(int $capacity): array
     {
@@ -200,8 +232,6 @@ class PhaseThreeApplicationWorkflowTest extends TestCase
         $subdivision = Subdivision::factory()->create(['division_id' => $division->id]);
         SubdivisionQuota::factory()->create([
             'subdivision_id' => $subdivision->id,
-            'period_start' => now()->startOfYear()->toDateString(),
-            'period_end' => now()->addYear()->endOfYear()->toDateString(),
             'quota' => $capacity,
         ]);
 

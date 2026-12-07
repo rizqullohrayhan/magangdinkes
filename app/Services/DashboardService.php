@@ -18,7 +18,6 @@ use App\Models\Certificate;
 use App\Models\Division;
 use App\Models\LeaveRequest;
 use App\Models\Placement;
-use App\Models\SubdivisionQuota;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -51,7 +50,7 @@ class DashboardService
             'role' => $role->value,
             'hero' => $this->hero($user, $role),
             'stats' => match ($role) {
-                UserRole::HR_ADMIN => $this->hrStats(),
+                UserRole::HR_ADMIN => $this->hrStats($divisionQuotas),
                 UserRole::SUPERVISOR => $this->supervisorStats($user),
                 UserRole::INTERN => $this->internStats($user),
                 UserRole::EXECUTIVE => $this->executiveStats($divisionQuotas),
@@ -87,11 +86,13 @@ class DashboardService
     /**
      * Aggregate SDMK application, placement and annual issued-certificate dashboard metrics.
      *
+     * @param array<int, array{name: string, quota: int, filled: int}> $divisionQuotas Today's usage and capacity by division.
      * @return array<int, array{0: string, 1: string, 2: string|int, 3: string, 4: string}>
      */
-    private function hrStats(): array
+    private function hrStats(array $divisionQuotas): array
     {
-        $totalQuota = (int) SubdivisionQuota::query()->activePeriod()->sum('quota');
+        $totalQuota = array_sum(array_column($divisionQuotas, 'quota'));
+        $occupiedToday = array_sum(array_column($divisionQuotas, 'filled'));
         $activePlacements = Placement::query()->active()->count();
         $divisionCount = Division::query()->active()->count();
         $pendingApplications = Application::query()->submitted()->count();
@@ -101,7 +102,7 @@ class DashboardService
             ->count();
 
         return [
-            ['🏢', 'Kuota vs Terisi', "{$activePlacements} / {$totalQuota}", "{$divisionCount} bidang", 'blue'],
+            ['🏢', 'Kuota vs Terisi', "{$occupiedToday} / {$totalQuota}", "{$divisionCount} bidang", 'blue'],
             ['📥', 'Pengajuan Menunggu', $pendingApplications, 'perlu verifikasi', 'orange'],
             ['👥', 'Peserta Aktif', $activePlacements, 'periode berjalan', 'green'],
             ['🎓', 'Sertifikat Terbit', $issuedCertificates, 'tahun ini', 'purple'],
@@ -280,7 +281,7 @@ class DashboardService
 
         return [
             ['??', 'Peserta Aktif', $activePlacements->count(), 'penempatan aktif', 'blue'],
-            ['??', 'Kuota Terisi', $occupied, 'kuota periode berjalan', 'green'],
+            ['??', 'Kuota Terisi', $occupied, 'kapasitas hari ini', 'green'],
             ['??', 'Sertifikat Draft', $draftCertificates, 'belum terbit', 'orange'],
             ['??', 'Sertifikat Terbit', $issuedCertificates, 'seluruh periode', 'purple'],
             ['??', 'Rata-rata Kehadiran', "{$average}%", 'periode berjalan', 'green'],
@@ -298,10 +299,8 @@ class DashboardService
         $divisions = Division::query()
             ->active()
             ->with([
-                'subdivisions' => /** Load active subdivisions for the division breakdown. */ fn ($q) => $q->active()->with([
-                    'quotas' => /** Load quotas covering the current date. */ fn ($qq) => $qq->activePeriod(),
-                ])->withCount([
-                    'placements as active_placements_count' => /** Count active placements in each subdivision. */ fn ($pq) => $pq->active(),
+                'subdivisions' => /** Load active subdivisions for the division breakdown. */ fn ($q) => $q->active()->with('quotas')->withCount([
+                    'placements as active_placements_count' => /** Count active placements in each subdivision. */ fn ($pq) => $pq->active()->whereDate('start_date', '<=', today())->whereDate('end_date', '>=', today()),
                 ]),
             ])
             ->orderBy('id')

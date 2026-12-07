@@ -27,7 +27,6 @@ class GroupQuotaConcurrencyTest extends TestCase
         $subdivision = Subdivision::factory()->create();
         $quota = SubdivisionQuota::factory()->create([
             'subdivision_id' => $subdivision->id, 'quota' => 1,
-            'period_start' => now()->subDay()->toDateString(), 'period_end' => now()->addMonth()->toDateString(),
         ]);
         $row = [
             'subdivision_id' => $subdivision->id,

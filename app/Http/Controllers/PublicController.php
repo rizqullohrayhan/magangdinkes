@@ -31,7 +31,7 @@ class PublicController extends Controller
     /**
      * Display current subdivision availability, active placement count and issued certificate count.
      *
-     * @param SubdivisionQuotaService $quotas Source of period quota and subdivision availability.
+     * @param SubdivisionQuotaService $quotas Source of quota and subdivision availability.
      * @return View
      */
     public function landing(SubdivisionQuotaService $quotas): View
@@ -49,7 +49,7 @@ class PublicController extends Controller
      * Render intake defaults, institution choices, available subdivisions over the default three-month
      * period and the configured group limit.
      *
-     * @param SubdivisionQuotaService $quotas Source of period quota and subdivision availability.
+     * @param SubdivisionQuotaService $quotas Source of quota and subdivision availability.
      * @param SettingService $settings Source and writer of the effective workflow settings.
      * @return View
      */
@@ -141,7 +141,7 @@ class PublicController extends Controller
      * Validate an ordered date range, then return division groups and subdivision quota availability.
      *
      * @param Request $request Current HTTP request containing filters, actor or session data as required by this action.
-     * @param SubdivisionQuotaService $quotas Source of period quota and subdivision availability.
+     * @param SubdivisionQuotaService $quotas Source of quota and subdivision availability.
      * @return JsonResponse
      * @throws \Illuminate\Validation\ValidationException If request input or the delegated workflow fails validation.
      */

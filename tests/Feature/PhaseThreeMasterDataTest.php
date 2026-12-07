@@ -40,7 +40,7 @@ class PhaseThreeMasterDataTest extends TestCase
             ->get(route('hr.master.divisions.index'))->assertForbidden();
     }
 
-    public function test_division_subdivision_and_quota_crud_reject_overlapping_periods(): void
+    public function test_division_subdivision_and_quota_crud_allow_one_quota_per_subdivision(): void
     {
         $this->actingAs(User::factory()->hrAdmin()->create());
         $this->post(route('hr.master.divisions.store'), [
@@ -53,11 +53,11 @@ class PhaseThreeMasterDataTest extends TestCase
         ])->assertRedirect();
         $subdivision = Subdivision::query()->where('code', 'SUB-X')->firstOrFail();
 
-        $period = ['period_start' => '2026-01-01', 'period_end' => '2026-06-30', 'subdivision_id' => $subdivision->id, 'quota' => 4];
-        $this->post(route('hr.master.quotas.store'), $period)->assertRedirect();
+        $quota = ['subdivision_id' => $subdivision->id, 'quota' => 4];
+        $this->post(route('hr.master.quotas.store'), $quota)->assertRedirect();
         $this->from(route('hr.master.quotas.index'))
-            ->post(route('hr.master.quotas.store'), [...$period, 'period_start' => '2026-06-01', 'period_end' => '2026-12-31'])
-            ->assertSessionHasErrors('period_start');
+            ->post(route('hr.master.quotas.store'), $quota)
+            ->assertSessionHasErrors('subdivision_id');
 
         $this->assertSame(1, SubdivisionQuota::query()->where('subdivision_id', $subdivision->id)->count());
         $this->assertDatabaseHas('audit_logs', ['table_name' => 'divisions', 'action' => 'created']);
@@ -70,20 +70,25 @@ class PhaseThreeMasterDataTest extends TestCase
         $subdivision = Subdivision::factory()->create(['division_id' => $division->id]);
         $quota = SubdivisionQuota::factory()->create([
             'subdivision_id' => $subdivision->id,
-            'period_start' => '2026-01-01', 'period_end' => '2026-12-31', 'quota' => 2,
+            'quota' => 2,
         ]);
         Placement::factory()->active()->create([
             'subdivision_id' => $subdivision->id,
-            'start_date' => '2026-06-01', 'end_date' => '2026-08-31',
+            'start_date' => now()->addMonth()->toDateString(), 'end_date' => now()->addMonths(2)->toDateString(),
         ]);
 
         $this->actingAs(User::factory()->hrAdmin()->create())
             ->put(route('hr.master.quotas.update', ['record' => $quota->id]), [
                 'subdivision_id' => $subdivision->id,
-                'period_start' => '2026-01-01', 'period_end' => '2026-12-31', 'quota' => 0,
+                'quota' => 0,
             ])->assertSessionHasErrors('quota');
 
         $this->assertSame(2, $quota->fresh()->quota);
+
+        $this->put(route('hr.master.quotas.update', ['record' => $quota->id]), [
+            'subdivision_id' => $subdivision->id, 'quota' => 1,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(1, $quota->fresh()->quota);
     }
 
     public function test_institutions_locations_and_supervisors_are_created_with_audits_and_queued_setup(): void

@@ -85,7 +85,7 @@
                             </div>
                         @endforeach
                     @empty
-                        <p>Belum ada kuota yang berlaku pada periode saat ini.</p>
+                        <p>Kuota sub-bidang belum tersedia.</p>
                     @endforelse
                 </div>
             </div>

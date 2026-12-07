@@ -256,7 +256,6 @@ class GroupApplicationTest extends TestCase
         $subdivision = Subdivision::factory()->create();
         SubdivisionQuota::factory()->create([
             'subdivision_id' => $subdivision->id, 'quota' => $quota,
-            'period_start' => now()->subDay()->toDateString(), 'period_end' => now()->addMonth()->toDateString(),
         ]);
 
         return [
