@@ -7,8 +7,8 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\BulkActionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LookupController;
-use App\Http\Controllers\FinalReportProductController;
 use App\Http\Controllers\TaskLinkController;
+use App\Http\Controllers\FinalReportProductController;
 use App\Http\Controllers\Hr\AcceptanceLetterController;
 use App\Http\Controllers\Hr\ApplicationController;
 use App\Http\Controllers\Hr\AttendanceReportController;
@@ -101,6 +101,7 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::get('/pengajuan-sertifikat/data', [HrCertificateController::class, 'data'])->name('certificates.data');
     Route::post('/pengajuan-sertifikat/massal', [HrCertificateController::class, 'bulk'])->middleware('throttle:bulk-actions')->name('certificates.bulk');
     Route::post('/pengajuan-sertifikat/{placement}', [HrCertificateController::class, 'create'])->name('certificates.create');
+    Route::get('/sertifikat/preview/{placement}', [HrCertificateController::class, 'preview'])->middleware('throttle:10,1')->name('certificates.preview');
     Route::get('/sertifikat/{certificate}/draft', [HrCertificateController::class, 'draft'])->name('certificates.draft');
     Route::post('/sertifikat/{certificate}/draft', [HrCertificateController::class, 'regenerate'])->name('certificates.regenerate');
     Route::get('/sertifikat/{certificate}/unggah', [HrCertificateController::class, 'issueForm'])->name('certificates.issue-form');
