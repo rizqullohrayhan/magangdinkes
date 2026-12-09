@@ -9,7 +9,7 @@
 | D5 | selesai | 2026-12-07 | ac3a2efcc3ef77663b4beee9b281441ca800947c |
 | Halaman Profil | selesai | 2026-12-07 | `Halaman profil selesai` |
 | Kuota sub-bidang tanpa periode | selesai | 2026-12-07 | 1ca0ab81efaeb0125a5c311e7d5216f58459a77d |
-| Preview Debug Sertifikat | selesai | 2026-12-09 | akan dicatat |
+| Preview Debug Sertifikat | selesai | 2026-12-09 | 6f83539877973f5e13919f82b05fe2c529c139e8 |
 
 ### Preview Debug Sertifikat
 
