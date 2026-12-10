@@ -86,6 +86,10 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::put('/penempatan/{placement}', [PlacementController::class, 'update'])->name('placements.update');
     Route::post('/penempatan/{placement}/batalkan', [PlacementController::class, 'cancel'])->name('placements.cancel');
     // Register identical master data endpoints with a resource key for each model.
+    Route::get('/master/renstra/template', [MasterDataController::class, 'renstraTemplate'])->name('master.renstra.template');
+    Route::post('/master/renstra/import', [MasterDataController::class, 'importRenstra'])->name('master.renstra.import');
+    Route::get('/master/supervisors/template', [MasterDataController::class, 'supervisorTemplate'])->name('master.supervisors.template');
+    Route::post('/master/supervisors/import', [MasterDataController::class, 'importSupervisors'])->name('master.supervisors.import');
     foreach (['divisions', 'subdivisions', 'quotas', 'institutions', 'supervisors', 'locations', 'grade-components', 'renstra'] as $resource) {
         Route::get("/master/{$resource}", [MasterDataController::class, 'index'])->defaults('resource', $resource)->name("master.{$resource}.index");
         Route::post("/master/{$resource}", [MasterDataController::class, 'store'])->defaults('resource', $resource)->name("master.{$resource}.store");

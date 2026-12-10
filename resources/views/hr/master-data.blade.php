@@ -19,6 +19,34 @@
             Penilaian hanya dapat dibuat jika totalnya 100%.
         </div>
     @endif
+    @if(in_array($resource, ['renstra', 'supervisors'], true))
+        @php($uploadField = $resource === 'supervisors' ? 'supervisor_file' : 'renstra_file')
+        @if(session($resource . '_import_status'))
+            <div class="alert alert-success" role="status">{{ session($resource . '_import_status') }}</div>
+        @endif
+        <div class="card mb-3">
+            <h2 class="h5">Impor data {{ $title }}</h2>
+            <p class="small text-muted">Gunakan Excel (.xlsx) atau CSV UTF-8, maksimal 2 MB dan 1.000 baris data. Untuk Excel, gunakan lembar pertama dengan judul kolom sesuai template.</p>
+            @if($resource === 'supervisors')
+                <p class="small text-muted">Nama dan email wajib diisi. Kode sub-bidang dapat dilihat di Master Data Sub-bidang. Simpan NIP, nomor HP, dan kode sub-bidang sebagai teks di Excel agar nol di depan tetap terbaca. Akun baru akan menerima email untuk mengatur kata sandi.</p>
+            @else
+                <p class="small text-muted">Kode boleh kosong. Isi status dengan 1 untuk aktif atau 0 untuk nonaktif. Status kosong dianggap aktif.</p>
+            @endif
+            <form method="POST" action="{{ route('hr.master.' . $resource . '.import') }}" enctype="multipart/form-data">
+                @csrf
+                <label class="form-label" for="{{ $uploadField }}">Berkas Excel atau CSV</label>
+                <input class="form-control @error($uploadField) is-invalid @enderror" type="file"
+                    id="{{ $uploadField }}" name="{{ $uploadField }}" accept=".xlsx,.csv" required>
+                @error($uploadField)
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button class="btn btn-primary">Impor data</button>
+                    <a class="btn btn-outline-secondary" href="{{ route('hr.master.' . $resource . '.template') }}">Unduh template CSV</a>
+                </div>
+            </form>
+        </div>
+    @endif
     <div class="card mb-3">
         <h2 class="h5">Tambah {{ strtolower($title) }}</h2>
         <form method="POST" action="{{ route('hr.master.' . $resource . '.store') }}">

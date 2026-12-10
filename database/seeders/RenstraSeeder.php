@@ -13,7 +13,7 @@ class RenstraSeeder extends Seeder
     {
         $renstras = [
             [
-                'code'
+                'code' 
             ]
         ];
     }
