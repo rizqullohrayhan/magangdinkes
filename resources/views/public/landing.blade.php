@@ -161,15 +161,26 @@
                     @endforelse
                 </div>
             </div>
-            <div class="card">
-                <h3>Syarat Pendaftaran</h3>
-                <ul style="line-height:2;color:var(--muted)">
-                    <li>Mahasiswa/siswa aktif dari institusi terdaftar</li>
-                    <li>Surat pengantar resmi (PDF)</li>
-                    <li>Periode minimal 1 bulan</li>
-                    <li>Bersedia mengikuti aturan presensi dan logbook</li>
+            <article class="card landing-requirements-card">
+                <header class="landing-requirements-heading">
+                    <span class="landing-requirements-icon" aria-hidden="true">✓</span>
+                    <div>
+                        <div class="eyebrow">Persiapan Peserta</div>
+                        <h3>Syarat Pendaftaran</h3>
+                    </div>
+                </header>
+                <p class="landing-requirements-intro">Siapkan empat hal berikut agar pengajuan magang berjalan lancar.</p>
+                <ul class="landing-requirements-list">
+                    <li><span class="landing-requirement-check" aria-hidden="true">✓</span>Mahasiswa/siswa aktif dari institusi terdaftar</li>
+                    <li><span class="landing-requirement-check" aria-hidden="true">✓</span>Surat pengantar resmi (PDF)</li>
+                    <li><span class="landing-requirement-check" aria-hidden="true">✓</span>Periode minimal 1 bulan</li>
+                    <li><span class="landing-requirement-check" aria-hidden="true">✓</span>Bersedia mengikuti aturan presensi dan logbook</li>
                 </ul>
-            </div>
+                <a class="landing-requirements-link" href="{{ route('apply') }}">
+                    Mulai pengajuan
+                    <span class="landing-requirements-arrow" aria-hidden="true">→</span>
+                </a>
+            </article>
         </div>
     </div>
     <div class="container">

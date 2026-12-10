@@ -829,6 +829,109 @@ body:not(.pub) #pub {
     border-bottom: 0
 }
 
+.landing-requirements-card {
+    height: 100%;
+    padding: 26px;
+    border: 1px solid #d7ebe1;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #fff 50%, #f0f8f3 100%)
+}
+
+.landing-requirements-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px
+}
+
+.landing-requirements-icon {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #cce5d8;
+    border-radius: 15px;
+    background: #e7f4ec;
+    color: #0c765a;
+    font-size: 23px;
+    font-weight: 800
+}
+
+.landing-requirements-heading .eyebrow {
+    margin-bottom: 4px
+}
+
+.landing-requirements-heading h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 20px;
+    font-weight: 800
+}
+
+.landing-requirements-intro {
+    margin: 0 0 18px;
+    color: var(--muted);
+    line-height: 1.6
+}
+
+.landing-requirements-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none
+}
+
+.landing-requirements-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 12px;
+    border: 1px solid #e4eee8;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .86);
+    color: var(--ink);
+    line-height: 1.5
+}
+
+.landing-requirement-check {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    margin-top: 1px;
+    border-radius: 50%;
+    background: #e7f4ec;
+    color: #0c765a;
+    font-size: 13px;
+    font-weight: 800
+}
+
+.landing-requirements-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #dcebe2;
+    color: #0c765a;
+    font-weight: 700;
+    text-decoration: none
+}
+
+.landing-requirements-link:hover {
+    color: #075b45;
+    text-decoration: underline
+}
+
+.landing-requirements-arrow {
+    font-size: 20px;
+    line-height: 1
+}
+
 .flow {
     list-style: none;
     margin: 0;
