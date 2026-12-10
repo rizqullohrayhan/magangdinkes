@@ -14,6 +14,11 @@ class LandingBenefitsTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk()
+            ->assertSeeText('Portal Magang dan PKL')
+            ->assertSeeText('Selamat Datang di')
+            ->assertSeeText('SIMAGANG')
+            ->assertSee('img/logo-pack-final.png', false)
+            ->assertSee('href="#manfaat"', false)
             ->assertSeeText('Manfaat Magang bagi Semua Pihak')
             ->assertSeeText('Bagi Mahasiswa')
             ->assertSeeText('Bagi Dinas Kesehatan')

@@ -70,6 +70,13 @@ body {
     font-size: 14px
 }
 
+body.pub #manfaat,
+body.pub #fitur,
+body.pub #alur,
+body.pub #kuota {
+    scroll-margin-top: 120px
+}
+
 a {
     color: inherit;
     text-decoration: none
@@ -452,33 +459,342 @@ body:not(.pub) #pub {
     color: var(--primary)
 }
 
-.hero2 {
-    display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    gap: 30px;
+.landing-topbar {
+    background: #f3f8f6;
+    border-bottom: 1px solid var(--line)
+}
+
+.landing-topbar-inner {
+    min-height: 38px;
+    display: flex;
     align-items: center;
-    margin-top: 26px;
-    border-radius: 26px;
-    padding: 44px;
-    background: linear-gradient(135deg, #DDF3EA, #F4FBF8 60%, #fff);
-    border: 1px solid var(--line)
+    justify-content: space-between;
+    gap: 16px
 }
 
-.hero2 h1 {
-    font-size: 40px;
-    line-height: 1.1;
-    margin: 10px 0
+.landing-topbar-label,
+.landing-topbar-links {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600
 }
 
-.hero2 h1 em {
-    font-style: normal;
+.landing-topbar-label {
+    letter-spacing: .06em;
+    text-transform: uppercase
+}
+
+.landing-topbar-links {
+    display: flex;
+    align-items: center;
+    gap: 14px
+}
+
+.landing-topbar-links span {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--primary)
+}
+
+.landing-topbar-links a:hover,
+.landing-nav-links a:hover,
+.landing-login-link:hover {
     color: var(--primary)
 }
 
-.hero2 p {
-    color: var(--muted);
-    font-size: 15px;
-    max-width: 520px
+.landing-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: 14px 0;
+    background: rgba(255, 255, 255, .96);
+    border-bottom: 1px solid rgba(15, 42, 67, .08);
+    backdrop-filter: blur(12px)
+}
+
+.landing-brand {
+    flex: none;
+    margin-right: 24px;
+    padding: 0
+}
+
+.landing-brand img {
+    display: block;
+    width: min(36vw, 370px);
+    height: auto
+}
+
+.landing-navbar .navbar-collapse {
+    align-items: center
+}
+
+.landing-nav-links {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: clamp(8px, 1.25vw, 22px);
+    margin-left: auto;
+    margin-right: 24px
+}
+
+.landing-nav-links .nav-link {
+    padding: 8px 4px;
+    color: #155e54;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap
+}
+
+.landing-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    white-space: nowrap
+}
+
+.landing-login-link {
+    color: #155e54;
+    font-size: 13px;
+    font-weight: 700
+}
+
+.landing-apply-button {
+    padding: 11px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: #11835e;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700
+}
+
+.landing-apply-button:hover,
+.landing-hero-primary:hover {
+    background: #0c6d4d;
+    color: #fff
+}
+
+.landing-hero {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    background-color: #126f59;
+    background-image:
+        linear-gradient(100deg, rgba(33, 138, 96, .82) 0%, rgba(21, 112, 82, .72) 48%, rgba(11, 80, 68, .68) 100%),
+        url("../img/dinkes-hero.png");
+    background-position: center, center 46%;
+    background-size: cover, cover;
+    background-repeat: no-repeat
+}
+
+.landing-hero::before,
+.landing-hero::after {
+    position: absolute;
+    content: "";
+    pointer-events: none;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 50%
+}
+
+.landing-hero::before {
+    width: 650px;
+    height: 650px;
+    top: -350px;
+    right: -80px;
+    box-shadow: 0 0 0 42px rgba(255, 255, 255, .025), 0 0 0 90px rgba(255, 255, 255, .025)
+}
+
+.landing-hero::after {
+    width: 440px;
+    height: 440px;
+    right: 16%;
+    bottom: -360px
+}
+
+.landing-hero-decoration {
+    position: absolute;
+    pointer-events: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .055)
+}
+
+.landing-hero-decoration-one {
+    width: 18px;
+    height: 18px;
+    top: 17%;
+    right: 38%
+}
+
+.landing-hero-decoration-two {
+    width: 8px;
+    height: 8px;
+    right: 8%;
+    bottom: 20%
+}
+
+.landing-hero-inner {
+    position: relative;
+    z-index: 1;
+    min-height: 510px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(330px, .88fr);
+    align-items: center;
+    gap: clamp(36px, 7vw, 100px);
+    padding-top: 64px;
+    padding-bottom: 72px
+}
+
+.landing-hero-copy {
+    max-width: 740px
+}
+
+.landing-hero-eyebrow {
+    margin-bottom: 18px;
+    color: #d3edca;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase
+}
+
+.landing-hero-copy h1 {
+    margin: 0;
+    color: #fff;
+    font-size: clamp(2.6rem, 4.25vw, 4.25rem);
+    font-weight: 800;
+    letter-spacing: -.055em;
+    line-height: 1.06
+}
+
+.landing-hero-copy h1 span {
+    color: #d6ef70
+}
+
+.landing-hero-copy > p {
+    max-width: 600px;
+    margin: 22px 0 28px;
+    color: rgba(255, 255, 255, .88);
+    font-size: clamp(15px, 1.4vw, 18px);
+    line-height: 1.7
+}
+
+.landing-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px
+}
+
+.landing-hero-primary,
+.landing-hero-secondary {
+    min-height: 50px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 24px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase
+}
+
+.landing-hero-primary {
+    border: 1px solid #d5ef71;
+    background: #d5ef71;
+    color: #173c31
+}
+
+.landing-hero-primary:hover {
+    border-color: #c3df59
+}
+
+.landing-hero-secondary {
+    border: 1px solid rgba(255, 255, 255, .55);
+    color: #fff
+}
+
+.landing-hero-secondary:hover {
+    background: rgba(255, 255, 255, .12);
+    color: #fff
+}
+
+.landing-hero-panel {
+    padding: 30px;
+    border: 1px solid rgba(255, 255, 255, .35);
+    border-radius: 24px;
+    background: rgba(255, 255, 255, .12);
+    box-shadow: 0 24px 70px rgba(5, 48, 39, .16);
+    backdrop-filter: blur(12px)
+}
+
+.landing-panel-label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #e0efcf;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .13em
+}
+
+.landing-panel-label span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #d5ef71;
+    box-shadow: 0 0 0 5px rgba(213, 239, 113, .16)
+}
+
+.landing-hero-panel h2 {
+    margin: 22px 0 8px;
+    color: #fff;
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -.03em
+}
+
+.landing-hero-panel > p {
+    margin: 0;
+    color: rgba(255, 255, 255, .82);
+    font-size: 13px;
+    line-height: 1.7
+}
+
+.landing-panel-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 26px
+}
+
+.landing-panel-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .09)
+}
+
+.landing-panel-stats strong {
+    color: #fff;
+    font-size: 25px;
+    line-height: 1
+}
+
+.landing-panel-stats span {
+    color: rgba(255, 255, 255, .78);
+    font-size: 11px
+}
+
+.landing-panel-footer {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, .2);
+    color: #e0efcf;
+    font-size: 11px;
+    font-weight: 600
 }
 
 .benefit-heading {
@@ -564,29 +880,6 @@ body:not(.pub) #pub {
     border-bottom: 0
 }
 
-.illus {
-    position: relative;
-    height: 260px;
-    border-radius: 20px;
-    background: linear-gradient(160deg, var(--primary), var(--side-b));
-    overflow: hidden;
-    box-shadow: 0 12px 30px rgba(14, 138, 125, .25)
-}
-
-.float {
-    position: absolute;
-    background: #fff;
-    border-radius: 12px;
-    padding: 10px 14px;
-    box-shadow: 0 6px 20px rgba(15, 42, 67, .15);
-    font-size: 12px
-}
-
-.float b {
-    display: block;
-    font-size: 18px
-}
-
 .flow {
     list-style: none;
     margin: 0;
@@ -597,6 +890,51 @@ body:not(.pub) #pub {
 }
 @media (min-width: 768px) {
     .flow { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media(max-width:991.98px) {
+    .landing-brand {
+        margin-right: 12px
+    }
+
+    .landing-brand img {
+        width: min(52vw, 350px)
+    }
+
+    .landing-navbar .navbar-collapse {
+        padding-top: 16px
+    }
+
+    .landing-nav-links {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 0;
+        margin: 0 0 12px
+    }
+
+    .landing-nav-links .nav-link {
+        padding: 10px 0
+    }
+
+    .landing-nav-actions {
+        justify-content: flex-start
+    }
+
+    .landing-hero-inner {
+        min-height: 0;
+        grid-template-columns: 1fr;
+        gap: 38px;
+        padding-top: 58px;
+        padding-bottom: 62px
+    }
+
+    .landing-hero-copy {
+        max-width: 780px
+    }
+
+    .landing-hero-panel {
+        width: min(100%, 620px)
+    }
 }
 
 .flow-item {
@@ -868,19 +1206,8 @@ label.f {
 }
 
 @media(max-width:820px) {
-    .hero2 {
-        grid-template-columns: 1fr;
-        padding: 26px
-    }
-
     .benefit-heading {
-        align-items: start;
-        flex-direction: column;
-        gap: 10px
-    }
-
-    .hero2 h1 {
-        font-size: 30px
+        max-width: 100%
     }
 
     .pnav nav {
@@ -893,6 +1220,63 @@ label.f {
 
     .foot .grid {
         grid-template-columns: 1fr
+    }
+}
+
+@media(max-width:575.98px) {
+    .landing-topbar-inner {
+        min-height: 34px
+    }
+
+    .landing-topbar-label,
+    .landing-topbar-links {
+        font-size: 9px
+    }
+
+    .landing-topbar-links {
+        gap: 8px
+    }
+
+    .landing-navbar {
+        padding: 11px 0
+    }
+
+    .landing-brand img {
+        width: min(62vw, 300px)
+    }
+
+    .landing-hero-inner {
+        gap: 32px;
+        padding-top: 48px;
+        padding-bottom: 48px
+    }
+
+    .landing-hero-copy h1 {
+        font-size: clamp(2.35rem, 11vw, 3.2rem)
+    }
+
+    .landing-hero-copy > p {
+        margin: 18px 0 22px;
+        font-size: 15px
+    }
+
+    .landing-hero-actions {
+        align-items: stretch;
+        flex-direction: column
+    }
+
+    .landing-hero-primary,
+    .landing-hero-secondary {
+        width: 100%
+    }
+
+    .landing-hero-panel {
+        padding: 22px;
+        border-radius: 18px
+    }
+
+    .landing-panel-stats > div {
+        padding: 13px
     }
 }
 

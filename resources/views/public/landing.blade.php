@@ -1,5 +1,41 @@
 @extends('layouts.public')
 @section('title', 'Beranda')
+@section('public-header')
+    <div class="landing-topbar">
+        <div class="container landing-topbar-inner">
+            <span class="landing-topbar-label">Portal Magang dan PKL</span>
+            <div class="landing-topbar-links">
+                <a href="{{ route('status') }}">Cek Status</a>
+                <span aria-hidden="true"></span>
+                <a href="{{ route('verify') }}">Verifikasi Sertifikat</a>
+            </div>
+        </div>
+    </div>
+    <header class="navbar navbar-expand-lg landing-navbar">
+        <div class="container">
+            <a class="navbar-brand landing-brand" href="{{ route('landing') }}" aria-label="SIMAGANG Dinas Kesehatan Jawa Timur">
+                <img src="{{ asset('img/logo-pack-final.png') }}" alt="Lambang Jawa Timur dan Dinas Kesehatan Provinsi Jawa Timur">
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#landing-navigation"
+                aria-controls="landing-navigation" aria-expanded="false" aria-label="Buka navigasi">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="landing-navigation">
+                <nav class="navbar-nav landing-nav-links">
+                    <a class="nav-link" href="#beranda">Beranda</a>
+                    <a class="nav-link" href="#manfaat">Manfaat</a>
+                    <a class="nav-link" href="#fitur">Fitur</a>
+                    <a class="nav-link" href="#alur">Alur Magang</a>
+                    <a class="nav-link" href="#kuota">Kuota</a>
+                </nav>
+                <div class="landing-nav-actions">
+                    <a class="landing-login-link" href="{{ route('login') }}">Masuk</a>
+                    <a class="btn landing-apply-button" href="{{ route('apply') }}">Ajukan Magang</a>
+                </div>
+            </div>
+        </div>
+    </header>
+@endsection
 @section('content')
     @php
         $benefitGroups = [
@@ -51,23 +87,32 @@
             ['Sertifikat',      'Disetujui pimpinan, diunduh dengan QR verifikasi.'],
         ];
     @endphp
-    <div class="container">
-        <section class="hero2">
-            <div>
-                <div class="eyebrow">Dinas Kesehatan Provinsi Jawa Timur</div>
-                <h1>Manajemen Magang &amp; PKL <em>Lebih Tertib dan Transparan</em></h1>
-                <p>Ajukan magang, presensi, catat aktivitas, kerjakan tugas, hingga terima sertifikat dalam satu platform.
-                </p>
-                <a class="btn btn-primary" href="{{ route('apply') }}">Ajukan Magang ›</a> <a class="btn btn-outline-secondary"
-                    href="{{ route('status') }}">Cek Status</a>
+    <section class="landing-hero" id="beranda">
+        <div class="landing-hero-decoration landing-hero-decoration-one" aria-hidden="true"></div>
+        <div class="landing-hero-decoration landing-hero-decoration-two" aria-hidden="true"></div>
+        <div class="container landing-hero-inner">
+            <div class="landing-hero-copy">
+                <div class="landing-hero-eyebrow">Dinas Kesehatan Provinsi Jawa Timur</div>
+                <h1>Selamat Datang di<br><span>SIMAGANG</span><br>Dinas Kesehatan Provinsi Jawa Timur</h1>
+                <p>Platform terpadu untuk pengajuan magang dan PKL, pemantauan aktivitas, hingga penerbitan sertifikat.</p>
+                <div class="landing-hero-actions">
+                    <a class="btn landing-hero-primary" href="{{ route('apply') }}">Ajukan Magang</a>
+                    <a class="btn landing-hero-secondary" href="#manfaat">Pelajari Selengkapnya</a>
+                </div>
             </div>
-            <div class="illus">
-                <div class="float" style="top:14px;left:14px"><b>{{ $activeInterns }}</b>Peserta aktif</div>
-                <div class="float" style="bottom:14px;right:14px"><b>{{ $issuedCertificates }}</b>Sertifikat terbit</div>
-            </div>
-        </section>
-    </div>
-    <div class="container benefit-section py-5">
+            <aside class="landing-hero-panel" aria-label="Informasi program magang">
+                <div class="landing-panel-label"><span aria-hidden="true"></span> PLATFORM MAGANG &amp; PKL</div>
+                <h2>Belajar, berkontribusi, berkembang.</h2>
+                <p>Ikuti proses magang yang terarah bersama Dinas Kesehatan Provinsi Jawa Timur.</p>
+                <div class="landing-panel-stats">
+                    <div><strong>{{ $activeInterns }}</strong><span>Peserta aktif</span></div>
+                    <div><strong>{{ $issuedCertificates }}</strong><span>Sertifikat terbit</span></div>
+                </div>
+                <div class="landing-panel-footer">Proses terintegrasi dari pengajuan hingga sertifikat</div>
+            </aside>
+        </div>
+    </section>
+    <div class="container benefit-section py-5" id="manfaat">
         <div class="benefit-heading">
             <div class="eyebrow">Manfaat</div>
             <h2>Manfaat Magang bagi Semua Pihak</h2>
@@ -92,7 +137,7 @@
             @endforeach
         </div>
     </div>
-    <div class="container py-5">
+    <div class="container py-5" id="fitur">
         <div class="eyebrow">Fitur</div>
         <h2>Semua Kebutuhan Magang</h2>
         <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mt-3">@foreach ($features as $f)
@@ -103,7 +148,7 @@
         </div>@endforeach
         </div>
     </div>
-    <div class="container py-5">
+    <div class="container py-5" id="alur">
         <div class="card dark p-4 p-lg-5">
             <div class="eyebrow" style="color:var(--lime)">Alur</div>
             <h2 class="text-white mb-4">Langkah Magang</h2>
@@ -121,7 +166,7 @@
             </ol>
         </div>
     </div>
-    <div class="container py-5">
+    <div class="container py-5" id="kuota">
         <div class="row row-cols-1 row-cols-md-2 g-3">
             <div class="card">
                 <h3>Bidang &amp; Kuota Tersedia</h3>
