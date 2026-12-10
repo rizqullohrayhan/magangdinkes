@@ -9,6 +9,11 @@ class LandingBenefitsTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Verify the landing page presents benefits and the requested navigation.
+     *
+     * @return void
+     */
     public function test_landing_displays_benefits_for_all_participants(): void
     {
         $response = $this->get('/');
@@ -38,6 +43,8 @@ class LandingBenefitsTest extends TestCase
 
     /**
      * Verify public pages share the Dinkes header for consistent navigation.
+     *
+     * @return void
      */
     public function test_public_pages_share_the_dinkes_header(): void
     {
