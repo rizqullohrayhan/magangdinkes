@@ -12,7 +12,7 @@
 | Preview Debug Sertifikat | selesai | 2026-12-09 | 6f83539877973f5e13919f82b05fe2c529c139e8 |
 | Landing manfaat peserta | selesai | 2026-12-10 | 7b6a4342cee8ae90fc9517cd4b18a58f8d1381e1 |
 | Landing page referensi | selesai | 2026-12-11 | 07649a1e8ddceba85671e4adfe583fd86b7e1d7a |
-| Syarat pendaftaran landing | sedang | 2026-12-11 | 40f4883329b2d20ac5449058f92cd2d878e6f9bf |
+| Syarat pendaftaran landing | selesai | 2026-12-11 | cfc50fb54c14b06e99809f9b78a22f6b26db1d30 |
 
 ### Preview Debug Sertifikat
 
@@ -48,7 +48,7 @@ persetujuan.
 Migrasi dan seeder berhasil pada SQLite in-memory. Database MySQL default tidak
 di-reset karena perintah `migrate:fresh` pada koneksi itu akan menghapus data.
 
-### Syarat pendaftaran landing (sedang)
+### Syarat pendaftaran landing (selesai)
 
 Bagian syarat pendaftaran kini berupa kartu checklist responsif; keempat syarat
 dan maknanya dipertahankan. Tinggi kartu syarat dan kuota sama-sama 596 px pada
