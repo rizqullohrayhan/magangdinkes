@@ -67,7 +67,10 @@ class LandingBenefitsTest extends TestCase
                 ->assertSee('<a class="nav-link" href="'.route('apply').'">Ajukan Magang</a>', false)
                 ->assertSee('<a class="nav-link" href="'.route('status').'">Cek Status</a>', false)
                 ->assertSee('<a class="nav-link" href="'.route('verify').'">Verifikasi Sertifikat</a>', false)
-                ->assertSee('<a class="btn btn-primary public-login-button" href="'.route('login').'">Masuk</a>', false);
+                ->assertSee('<a class="btn btn-primary public-login-button" href="'.route('login').'">Masuk</a>', false)
+                ->assertSee('<nav class="foot-links" aria-label="Navigasi footer">', false)
+                ->assertSee('class="foot-bottom"', false)
+                ->assertSeeText('Dinas Kesehatan Provinsi Jawa Timur. Jatim ©');
         }
     }
 }

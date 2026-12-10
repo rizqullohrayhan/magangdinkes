@@ -25,7 +25,5 @@
 </header>
 @include('partials.flash')
 @yield('content')
-@hasSection('footer')
-    @yield('footer')
-@endif
+@include('public.partials.footer')
 @endsection

@@ -13,6 +13,7 @@
 | Landing manfaat peserta | selesai | 2026-12-10 | 7b6a4342cee8ae90fc9517cd4b18a58f8d1381e1 |
 | Landing page referensi | selesai | 2026-12-11 | 07649a1e8ddceba85671e4adfe583fd86b7e1d7a |
 | Syarat pendaftaran landing | selesai | 2026-12-11 | cfc50fb54c14b06e99809f9b78a22f6b26db1d30 |
+| Footer halaman publik | sedang | 2026-12-11 | — |
 
 ### Preview Debug Sertifikat
 
