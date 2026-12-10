@@ -18,8 +18,8 @@ class ApplicationGroupSummaryNotification extends Notification implements Should
     /**
      * Capture the tracking code and member outcomes, and defer delivery until after commit.
      *
-     * @param string $trackingCode Public tracking reference for the application.
-     * @param array<int, array{name: string, placement: ?string}> $members Member names and placement summaries; a null placement represents rejection.
+     * @param  string  $trackingCode  Public tracking reference for the application.
+     * @param  array<int, array{name: string, placement: ?string}>  $members  Member names and placement summaries; a null placement represents rejection.
      */
     public function __construct(public string $trackingCode, public array $members)
     {
@@ -29,7 +29,7 @@ class ApplicationGroupSummaryNotification extends Notification implements Should
     /**
      * Select the mail channel used for this notification.
      *
-     * @param object $notifiable Laravel recipient or on-demand mail notification target.
+     * @param  object  $notifiable  Laravel recipient or on-demand mail notification target.
      * @return list<string> The mail channel.
      */
     public function via(object $notifiable): array
@@ -40,13 +40,12 @@ class ApplicationGroupSummaryNotification extends Notification implements Should
     /**
      * List each member's placement or rejection under the tracking code and link to public status.
      *
-     * @param object $notifiable Laravel recipient or on-demand mail notification target.
-     * @return MailMessage
+     * @param  object  $notifiable  Laravel recipient or on-demand mail notification target.
      */
     public function toMail(object $notifiable): MailMessage
     {
         $message = (new MailMessage)
-            ->subject('Hasil Verifikasi Pengajuan Magang SIMAGANG')
+            ->subject('Hasil Verifikasi Pengajuan Magang '.config('app.name'))
             ->line("Verifikasi anggota pengajuan {$this->trackingCode} telah selesai.");
 
         foreach ($this->members as $member) {

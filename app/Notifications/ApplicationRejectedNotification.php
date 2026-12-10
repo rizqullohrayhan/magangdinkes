@@ -15,8 +15,8 @@ class ApplicationRejectedNotification extends Notification implements ShouldQueu
     /**
      * Capture the tracking code and rejection reason and defer notification delivery until after commit.
      *
-     * @param string $trackingCode Public tracking reference for the application.
-     * @param string $reason Text explaining the decision, when required by the workflow.
+     * @param  string  $trackingCode  Public tracking reference for the application.
+     * @param  string  $reason  Text explaining the decision, when required by the workflow.
      */
     public function __construct(public string $trackingCode, public string $reason)
     {
@@ -26,7 +26,7 @@ class ApplicationRejectedNotification extends Notification implements ShouldQueu
     /**
      * Select the mail channel used for this notification.
      *
-     * @param object $notifiable Laravel recipient or on-demand mail notification target.
+     * @param  object  $notifiable  Laravel recipient or on-demand mail notification target.
      * @return list<string> The mail channel.
      */
     public function via(object $notifiable): array
@@ -37,13 +37,12 @@ class ApplicationRejectedNotification extends Notification implements ShouldQueu
     /**
      * Compose the rejection email with the reason, tracking code and public status link.
      *
-     * @param object $notifiable Laravel recipient or on-demand mail notification target.
-     * @return MailMessage
+     * @param  object  $notifiable  Laravel recipient or on-demand mail notification target.
      */
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Pembaruan Pengajuan Magang SIMAGANG')
+            ->subject('Pembaruan Pengajuan Magang '.config('app.name'))
             ->greeting('Halo,')
             ->line("Pengajuan dengan kode {$this->trackingCode} belum dapat diterima.")
             ->line("Alasan: {$this->reason}")

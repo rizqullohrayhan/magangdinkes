@@ -1,4 +1,4 @@
-# Keputusan SIMAGANG
+# Keputusan aplikasi
 
 ## R0 — Istilah Pembimbing
 
@@ -22,13 +22,13 @@
 - Template Word resmi menjadi bawaan dan disimpan tanpa perubahan. PHPWord mengisi data pengajuan dan menggandakan baris tabel. Nomor urut selalu berupa titik-titik. Jenjang diploma menggunakan label enum jika jenjang D1 sampai D4 tidak tercantum di isian program studi.
 - Job antrean mulai setelah transaksi verifikasi berhasil. Jika pengaturan kontak atau penanda tangan belum lengkap, SDMK dapat melengkapinya dan membuat draft dari daftar surat. Metadata pengantar lama yang belum tersedia dibiarkan kosong di Word. Penempatan yang telah dibatalkan dikeluarkan saat draft dibuat ulang.
 - Template unggahan disimpan sebagai versi privat. Mengaktifkan kembali bawaan mempertahankan riwayat unggahan. Placeholder tambahan yang tidak dikenal diberi peringatan dan tetap berada di draft.
-- Penempatan yang berubah menandai surat untuk ditinjau. Draft baru mengganti salinan sistem. PDF terbit diperbarui melalui unggah PDF dan alasan oleh SDMK. Nomor dan tanggal final mengikuti isian SDMK, sedangkan pemeriksaan tanda tangan dilakukan di luar SIMAGANG.
+- Penempatan yang berubah menandai surat untuk ditinjau. Draft baru mengganti salinan sistem. PDF terbit diperbarui melalui unggah PDF dan alasan oleh SDMK. Nomor dan tanggal final mengikuti isian SDMK, sedangkan pemeriksaan tanda tangan dilakukan di luar aplikasi.
 - Setelah cek status dengan CAPTCHA berhasil, tautan PDF berlaku sepuluh menit. Peserta yang diterima dapat mengunduh PDF dari dasbor dengan akun sendiri.
 - Pada lingkungan lokal, demo pengajuan `INT-20261101-DEMO01` memiliki draft dan pengaturan contoh. Pengujian migrasi menggunakan basis data terisolasi.
 
 ## R3 - Sertifikat diterbitkan oleh SDMK
 
-- SDMK adalah satu-satunya peran yang membuat draft, menerbitkan, mengganti PDF final, dan mencabut sertifikat. Pimpinan memakai dasbor dan daftar sertifikat baca-saja. Penandatanganan dan pemeriksaan tanda tangan berlangsung di luar SIMAGANG.
+- SDMK adalah satu-satunya peran yang membuat draft, menerbitkan, mengganti PDF final, dan mencabut sertifikat. Pimpinan memakai dasbor dan daftar sertifikat baca-saja. Penandatanganan dan pemeriksaan tanda tangan berlangsung di luar aplikasi.
 - Pembuatan tunggal berjalan sinkron. Pembuatan massal memakai queue dan menyimpan status pekerjaan per penempatan. Alasan kegagalan tetap tampak sampai SDMK mencoba lagi.
 - Nomor dan tanggal terbit diinput SDMK. Tabel `certificate_sequences` deprecated dan dipertahankan untuk data historis. Data lama `requested` dan `approved` menjadi draft. Nomor lama yang sudah ada tetap tersimpan dan baru ditampilkan publik ketika sertifikat terbit atau dicabut. Draft hasil migrasi dibuatkan PDF dari daftar SDMK.
 - Sertifikat lama yang ditolak dapat diproses kembali pada baris yang sama. Pencabutan menutup akses unduhan final dan tetap dapat diperiksa melalui QR. Periode, bidang, dan nama tertera tersedia bagi publik saat sertifikat terbit atau dicabut.

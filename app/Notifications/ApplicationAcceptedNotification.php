@@ -19,10 +19,10 @@ class ApplicationAcceptedNotification extends Notification implements ShouldQueu
     /**
      * Capture the accepted applicant details and defer notification delivery until after commit.
      *
-     * @param string $trackingCode Public tracking reference for the application.
-     * @param string $email Email address presented as the intern account login.
-     * @param string $name Recipient name used in the greeting.
-     * @param Subdivision $subdivision Assigned subdivision whose division is displayed in the message.
+     * @param  string  $trackingCode  Public tracking reference for the application.
+     * @param  string  $email  Email address presented as the intern account login.
+     * @param  string  $name  Recipient name used in the greeting.
+     * @param  Subdivision  $subdivision  Assigned subdivision whose division is displayed in the message.
      */
     public function __construct(public string $trackingCode, public string $email, public string $name, public Subdivision $subdivision)
     {
@@ -32,7 +32,7 @@ class ApplicationAcceptedNotification extends Notification implements ShouldQueu
     /**
      * Select the mail channel used for this notification.
      *
-     * @param object $notifiable Laravel recipient or on-demand mail notification target.
+     * @param  object  $notifiable  Laravel recipient or on-demand mail notification target.
      * @return list<string> The mail channel.
      */
     public function via(object $notifiable): array
@@ -44,13 +44,12 @@ class ApplicationAcceptedNotification extends Notification implements ShouldQueu
      * Compose the acceptance email with subdivision, division, supplied credentials and password reset
      * entry point.
      *
-     * @param object $notifiable Laravel recipient or on-demand mail notification target.
-     * @return MailMessage
+     * @param  object  $notifiable  Laravel recipient or on-demand mail notification target.
      */
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Penerimaan Pengajuan Magang SIMAGANG')
+            ->subject('Penerimaan Pengajuan Magang '.config('app.name'))
             ->greeting("Halo {$this->name},")
             ->line('Selamat! Pengajuan magang Anda telah diterima.')
             ->line("Anda akan ditempatkan di {$this->subdivision->division->name} - {$this->subdivision->name}.")
@@ -63,7 +62,7 @@ class ApplicationAcceptedNotification extends Notification implements ShouldQueu
     /**
      * Return an empty payload for array-based serialization.
      *
-     * @param object $notifiable Laravel recipient or on-demand mail notification target.
+     * @param  object  $notifiable  Laravel recipient or on-demand mail notification target.
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array

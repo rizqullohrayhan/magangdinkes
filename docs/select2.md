@@ -1,4 +1,4 @@
-# Inventaris Select2 SIMAGANG
+# Inventaris Select2 aplikasi
 
 Kecil berarti maksimal 20 opsi. Sedang berarti maksimal 200 opsi. Jumlah opsi dari basis data berubah mengikuti isi master dan periode. Pencarian lokal muncul mulai delapan opsi dan selalu tersedia pada sub-bidang berkuota. AJAX mencari mulai dua karakter dan menampilkan 20 hasil per halaman.
 

@@ -2,7 +2,7 @@
 @section('body-class', 'pub')
 @section('body')
 <header class="navbar navbar-expand-lg bg-white pnav">
-    <a href="{{ route('landing') }}" class="navbar-brand pb"><span class="logo">S</span><b>SIMAGANG</b></a>
+    <a href="{{ route('landing') }}" class="navbar-brand pb"><span class="logo">S</span><b>{{ config('app.name') }}</b></a>
     <nav class="navbar-nav flex-row gap-3">
         <a class="nav-link" href="{{ route('landing') }}">Beranda</a>
         <a class="nav-link" href="{{ route('apply') }}">Ajukan Magang</a>

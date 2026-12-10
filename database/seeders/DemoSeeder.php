@@ -39,7 +39,10 @@ use App\Models\TaskComment;
 use App\Models\User;
 use App\Services\AcceptanceLetterService;
 use App\Services\CertificatePdfService;
+use App\Services\CertificateWorkflowService;
 use App\Services\SettingService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\CarbonPeriod;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -382,7 +385,7 @@ class DemoSeeder extends Seeder
                 );
             }
             if (! Storage::disk('local')->exists($demoGroup->cover_letter_path)) {
-                $letter = \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<h1>Surat Pengantar Magang</h1><p>Dokumen contoh SIMAGANG. Nomor 042/PKL/DEMO.</p>')->output();
+                $letter = Pdf::loadHTML('<h1>Surat Pengantar Magang</h1><p>Dokumen contoh '.config('app.name').'. Nomor 042/PKL/DEMO.</p>')->output();
                 Storage::disk('local')->put($demoGroup->cover_letter_path, $letter);
             }
         }
@@ -537,7 +540,7 @@ class DemoSeeder extends Seeder
         // Populate attendance for completed placements to support historical views.
         foreach ([$anisaPlacement, $kevinPlacement] as $completedPlacement) {
             $dates = $completedPlacement->is($kevinPlacement)
-                ? \Carbon\CarbonPeriod::create($completedPlacement->start_date, $completedPlacement->end_date)->filter(/** Keep weekdays in the completed placement period. */ fn ($date) => $date->isWeekday())
+                ? CarbonPeriod::create($completedPlacement->start_date, $completedPlacement->end_date)->filter(/** Keep weekdays in the completed placement period. */ fn ($date) => $date->isWeekday())
                 : collect(range(1, 3))->map(/** Build sample dates relative to the placement start. */ fn (int $day) => $completedPlacement->start_date->copy()->addDays($day));
             foreach ($dates as $attDate) {
                 $existingAtt = Attendance::query()
@@ -907,7 +910,7 @@ class DemoSeeder extends Seeder
             ]
         );
         if ($kevinCertificate->status === CertificateStatus::Draft && ! $kevinCertificate->draft_path) {
-            app(\App\Services\CertificateWorkflowService::class)->createDraft($kevinPlacement, $hrAdmin, regenerate: true);
+            app(CertificateWorkflowService::class)->createDraft($kevinPlacement, $hrAdmin, regenerate: true);
         }
 
         $settings = app(SettingService::class);
@@ -916,7 +919,7 @@ class DemoSeeder extends Seeder
             'letter_signer_name' => 'dr. Nirmala Putri (Demo)',
             'letter_signer_rank' => 'Penata Tingkat I (Demo)',
             'letter_signer_nip' => '000000000000000000',
-            'letter_contact_name' => 'SDMK SIMAGANG (Demo)',
+            'letter_contact_name' => 'SDMK '.config('app.name').' (Demo)',
             'letter_contact_phone' => '031-0000000',
         ];
         foreach ($letterDemo as $key => $value) {

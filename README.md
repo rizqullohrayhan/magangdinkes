@@ -1,4 +1,4 @@
-# SIMAGANG — Dinas Kesehatan Provinsi Jawa Timur
+# {{APP_NAME}} ï¿½ Dinas Kesehatan Provinsi Jawa Timur
 
 Aplikasi manajemen magang/PKL berbasis Laravel, PHP 8.2+, MySQL, Blade, dan Bootstrap 5.
 
@@ -50,7 +50,7 @@ Tautan lama di `/pembina` dialihkan permanen ke `/pembimbing`.
 
 ## Penerbitan sertifikat
 
-SDMK membuat draft dari `/sdmk/pengajuan-sertifikat`. Draft satu peserta langsung tersedia dan pembuatan massal berjalan melalui queue. SDMK mengunduh draft, menandatanganinya di luar SIMAGANG, lalu mengunggah PDF final beserta nomor dan tanggal terbit. Peserta dapat mengunduh PDF terbit dari `/peserta/sertifikat`. QR menunjukkan status penerbitan atau pencabutan.
+SDMK membuat draft dari `/sdmk/pengajuan-sertifikat`. Draft satu peserta langsung tersedia dan pembuatan massal berjalan melalui queue. SDMK mengunduh draft, menandatanganinya di luar aplikasi, lalu mengunggah PDF final beserta nomor dan tanggal terbit. Peserta dapat mengunduh PDF terbit dari `/peserta/sertifikat`. QR menunjukkan status penerbitan atau pencabutan.
 
 Pada seeder lokal, Kevin Saputra memiliki contoh draft dan Anisa Wulandari memiliki contoh sertifikat terbit.
 

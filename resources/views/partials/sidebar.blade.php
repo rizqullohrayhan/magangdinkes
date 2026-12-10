@@ -1,5 +1,5 @@
 <aside class="side" id="side" aria-label="Menu utama">
-    <div class="brand"><div class="logo bg-warning text-dark">S</div><div><b>SIMAGANG</b><small>Dinkes Provinsi Jawa Timur</small></div></div>
+    <div class="brand"><div class="logo bg-warning text-dark">S</div><div><b>{{ config('app.name') }}</b><small>Dinkes Provinsi Jawa Timur</small></div></div>
     <nav class="nav flex-column">
         @foreach (config('menu.' . $role) as $item)
             @if (is_string($item[1]))

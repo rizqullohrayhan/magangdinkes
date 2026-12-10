@@ -19,6 +19,7 @@ use App\Notifications\QueuedResetPasswordNotification;
 use App\Services\SubdivisionQuotaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -242,7 +243,7 @@ class PhaseThreeApplicationWorkflowTest extends TestCase
     private function applicationInput(Subdivision $subdivision, array $overrides = []): array
     {
         $data = array_merge([
-            'full_name' => 'Pemohon SIMAGANG',
+            'full_name' => 'Pemohon '.config('app.name'),
             'email' => 'pemohon.'.fake()->unique()->numerify('######').'@example.test',
             'phone' => '081234567890',
             'student_number' => 'NIM-2026-001',
@@ -256,8 +257,8 @@ class PhaseThreeApplicationWorkflowTest extends TestCase
         ], $overrides);
         $keys = ['full_name', 'email', 'phone', 'student_number', 'major', 'education_level'];
 
-        return \Illuminate\Support\Arr::except($data, $keys) + [
-            'members' => [\Illuminate\Support\Arr::only($data, $keys)],
+        return Arr::except($data, $keys) + [
+            'members' => [Arr::only($data, $keys)],
             'cover_letter_number' => '01/DEMO',
             'cover_letter_date' => now()->toDateString(),
             'cover_letter_signer_position' => 'Ketua Program Studi',

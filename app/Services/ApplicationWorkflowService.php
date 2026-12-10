@@ -17,9 +17,10 @@ use App\Models\Supervisor;
 use App\Models\User;
 use App\Notifications\ApplicationAcceptedNotification;
 use App\Notifications\ApplicationGroupSummaryNotification;
-use App\Notifications\QueuedResetPasswordNotification;
 use App\Notifications\ApplicationRejectedNotification;
 use App\Notifications\ApplicationSubmittedNotification;
+use App\Notifications\QueuedResetPasswordNotification;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -38,8 +39,8 @@ class ApplicationWorkflowService
     /**
      * Bind quota reservations and auditing for intake and SDMK decisions.
      *
-     * @param SubdivisionQuotaService $quotas Quota validation and placement reservation service.
-     * @param AuditLogger $auditLogger Audit writer for attributable domain operations.
+     * @param  SubdivisionQuotaService  $quotas  Quota validation and placement reservation service.
+     * @param  AuditLogger  $auditLogger  Audit writer for attributable domain operations.
      */
     public function __construct(
         private readonly SubdivisionQuotaService $quotas,
@@ -52,11 +53,11 @@ class ApplicationWorkflowService
      * audit each member and update the initial consent history. Delete the upload on transaction failure
      * and notify the leader after the transaction returns.
      *
-     * @param array<string, mixed> $data Validated application fields including member rows, institution choice, subdivision and requested dates.
-     * @param UploadedFile $coverLetter Validated cover letter uploaded with the application.
-     * @return Application
+     * @param  array<string, mixed>  $data  Validated application fields including member rows, institution choice, subdivision and requested dates.
+     * @param  UploadedFile  $coverLetter  Validated cover letter uploaded with the application.
+     *
      * @throws ValidationException If the requested operation fails the business rules above.
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     * @throws ModelNotFoundException If a required record can no longer be resolved in scope.
      */
     public function submit(array $data, UploadedFile $coverLetter): Application
     {
@@ -141,11 +142,11 @@ class ApplicationWorkflowService
      * Lock and reject a submitted application and every member in one transaction. Update verifier fields
      * and history, audit the decisions and dispatch the rejection notification inside the transaction.
      *
-     * @param Application $application Application targeted by the operation.
-     * @param string $reason Text explaining the decision, when required by the workflow.
-     * @return Application
+     * @param  Application  $application  Application targeted by the operation.
+     * @param  string  $reason  Text explaining the decision, when required by the workflow.
+     *
      * @throws ValidationException If the requested operation fails the business rules above.
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     * @throws ModelNotFoundException If a required record can no longer be resolved in scope.
      */
     public function reject(Application $application, string $reason): Application
     {
@@ -188,11 +189,12 @@ class ApplicationWorkflowService
      * entries. Queue password resets and letter drafting after commit; invoke the group summary
      * notification inside the transaction. Retry the transaction up to three times.
      *
-     * @param Application $application Application targeted by the operation.
-     * @param array $data Decisions keyed by application_member ID, or one shared accepted placement payload for all members.
-     * @return void
+     * @param  Application  $application  Application targeted by the operation.
+     * @param  array  $data  Decisions keyed by application_member ID, or one shared accepted placement payload for all members.
+     *
      * @throws ValidationException If the requested operation fails the business rules above.
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     * @throws ModelNotFoundException If a required record can no longer be resolved in scope.
+     *
      * @see SubdivisionQuotaService::reserve()
      */
     public function accept(Application $application, array $data): void
@@ -223,7 +225,7 @@ class ApplicationWorkflowService
                 try {
                     $this->validatePlacementResources($row, $resources);
                     if ($existingEmails->contains(Str::lower($members[$id]->email))) {
-                        throw ValidationException::withMessages(['email' => 'Email anggota sudah terdaftar pada akun SIMAGANG lain.']);
+                        throw ValidationException::withMessages(['email' => 'Email anggota sudah terdaftar pada akun '.config('app.name').' lain.']);
                     }
                     $this->quotas->reserve($row, $lockedQuotas, $planned);
                 } catch (ValidationException $exception) {
@@ -315,11 +317,10 @@ class ApplicationWorkflowService
      * Persist a member decision and optional resulting intern, then audit the status, reason and
      * placement references.
      *
-     * @param ApplicationMember $member Application member to render or update.
-     * @param ApplicationStatus $status Target enum state to persist.
-     * @param string|null $reason Text explaining the decision, when required by the workflow.
-     * @param Placement|null $placement Placement that owns the records affected by the operation.
-     * @return void
+     * @param  ApplicationMember  $member  Application member to render or update.
+     * @param  ApplicationStatus  $status  Target enum state to persist.
+     * @param  string|null  $reason  Text explaining the decision, when required by the workflow.
+     * @param  Placement|null  $placement  Placement that owns the records affected by the operation.
      */
     private function decideMember(ApplicationMember $member, ApplicationStatus $status, ?string $reason, ?Placement $placement = null): void
     {
@@ -344,11 +345,11 @@ class ApplicationWorkflowService
      * from quota usage, mark the letter stale when its printed assignment fields change, and retry the
      * transaction up to three times.
      *
-     * @param Placement $placement Placement that owns the records affected by the operation.
-     * @param array $data Validated subdivision, supervisor, attendance location and placement date changes.
-     * @return Placement
+     * @param  Placement  $placement  Placement that owns the records affected by the operation.
+     * @param  array  $data  Validated subdivision, supervisor, attendance location and placement date changes.
+     *
      * @throws ValidationException If the requested operation fails the business rules above.
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     * @throws ModelNotFoundException If a required record can no longer be resolved in scope.
      */
     public function updatePlacement(Placement $placement, array $data): Placement
     {
@@ -374,9 +375,9 @@ class ApplicationWorkflowService
      * Lock the application and placement, cancel the placement and flag the letter stale if status
      * changes.
      *
-     * @param Placement $placement Placement that owns the records affected by the operation.
-     * @return Placement
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
+     * @param  Placement  $placement  Placement that owns the records affected by the operation.
+     *
+     * @throws ModelNotFoundException If a required record can no longer be resolved in scope.
      */
     public function cancelPlacement(Placement $placement): Placement
     {
@@ -395,8 +396,7 @@ class ApplicationWorkflowService
     /**
      * Set is_draft_stale on an existing letter and audit the transition only when the flag changes.
      *
-     * @param Application $application Application targeted by the operation.
-     * @return void
+     * @param  Application  $application  Application targeted by the operation.
      */
     private function flagLetterStale(Application $application): void
     {
@@ -412,8 +412,7 @@ class ApplicationWorkflowService
      * Batch-load active divisions and subdivisions, supervisors with active users, and active attendance
      * locations indexed by ID.
      *
-     * @param array $rows Candidate placement rows carrying subdivision, supervisor and attendance location IDs.
-     * @return array
+     * @param  array  $rows  Candidate placement rows carrying subdivision, supervisor and attendance location IDs.
      */
     private function placementResources(array $rows): array
     {
@@ -431,9 +430,9 @@ class ApplicationWorkflowService
      * Require the supervisor to belong to the active subdivision and the active attendance location to be
      * global or in that subdivision.
      *
-     * @param array $data Candidate subdivision_id, supervisor_id and attendance_location_id to reconcile.
-     * @param array $resources Validated placement resource lookups indexed by database ID.
-     * @return void
+     * @param  array  $data  Candidate subdivision_id, supervisor_id and attendance_location_id to reconcile.
+     * @param  array  $resources  Validated placement resource lookups indexed by database ID.
+     *
      * @throws ValidationException If the requested operation fails the business rules above.
      */
     private function validatePlacementResources(array $data, array $resources): void
@@ -454,8 +453,8 @@ class ApplicationWorkflowService
     /**
      * Reject decisions against an application outside submitted status.
      *
-     * @param Application $application Application targeted by the operation.
-     * @return void
+     * @param  Application  $application  Application targeted by the operation.
+     *
      * @throws ValidationException If the requested operation fails the business rules above.
      */
     private function ensurePending(Application $application): void

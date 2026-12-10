@@ -112,7 +112,7 @@
     <footer class="foot">
         <div class="container row row-cols-1 row-cols-md-3 g-3">
             <div>
-                <b style="color:var(--ink)">SIMAGANG</b>
+                <b style="color:var(--ink)">{{ config('app.name') }}</b>
                 <p>Sistem Manajemen Magang / PKL Dinas Kesehatan Provinsi Jawa Timur.</p>
             </div>
             <div>

@@ -2,7 +2,7 @@
 @section('title', 'Masuk')
 @section('content')
 <div class="auth d-flex align-items-center justify-content-center min-vh-100 py-4"><div class="card">
-    <div class="text-center"><span class="logo" style="margin:auto">S</span><h2 style="margin:10px 0 2px">Masuk</h2><p style="color:var(--muted);margin:0">Gunakan akun SIMAGANG Anda</p></div>
+    <div class="text-center"><span class="logo" style="margin:auto">S</span><h2 style="margin:10px 0 2px">Masuk</h2><p style="color:var(--muted);margin:0">Gunakan akun {{ config('app.name') }} Anda</p></div>
     <form method="POST" action="{{ route('login.submit') }}">@csrf
         <label class="form-label" for="email">Email</label><input class="form-control" id="email" name="email" type="email" value="{{ old('email') }}" required>
         <label class="form-label" for="password">Kata sandi</label><input class="form-control" id="password" name="password" type="password" required>

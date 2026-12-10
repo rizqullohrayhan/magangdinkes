@@ -15,14 +15,14 @@ class AcceptanceLetterIssuedNotification extends Notification implements ShouldQ
     /**
      * Capture the tracking code for the letter issuance message.
      *
-     * @param string $trackingCode Public tracking reference for the application.
+     * @param  string  $trackingCode  Public tracking reference for the application.
      */
     public function __construct(public string $trackingCode) {}
 
     /**
      * Select the mail channel used for this notification.
      *
-     * @param object $notifiable Laravel recipient or on-demand mail notification target.
+     * @param  object  $notifiable  Laravel recipient or on-demand mail notification target.
      * @return list<string> The mail channel.
      */
     public function via(object $notifiable): array
@@ -33,13 +33,12 @@ class AcceptanceLetterIssuedNotification extends Notification implements ShouldQ
     /**
      * Compose the issuance notice with the application tracking code and public status link.
      *
-     * @param object $notifiable Laravel recipient or on-demand mail notification target.
-     * @return MailMessage
+     * @param  object  $notifiable  Laravel recipient or on-demand mail notification target.
      */
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Surat Penerimaan Magang SIMAGANG')
+            ->subject('Surat Penerimaan Magang '.config('app.name'))
             ->line("Surat penerimaan untuk pengajuan {$this->trackingCode} telah tersedia.")
             ->action('Cek status pengajuan', route('status'));
     }

@@ -8,7 +8,7 @@
         <a class="alert-link" href="{{ route('hr.settings') }}">Buka pengaturan</a>
     </div>
 @endif
-<p>Unduh draft Word, sesuaikan dan tanda tangani di luar SIMAGANG, lalu unggah PDF final.</p>
+<p>Unduh draft Word, sesuaikan dan tanda tangani di luar {{ config('app.name') }}, lalu unggah PDF final.</p>
 <div class="card p-3">
     <label for="letter-search" class="form-label">Cari kode pengajuan atau institusi</label>
     <input id="letter-search" type="search" class="form-control mb-3">
