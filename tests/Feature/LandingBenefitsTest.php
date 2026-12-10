@@ -20,6 +20,10 @@ class LandingBenefitsTest extends TestCase
             ->assertSeeText('Bagi Perguruan Tinggi')
             ->assertSeeText('Pengalaman kerja nyata di lingkungan instansi pemerintah')
             ->assertSeeText('Dukungan tenaga tambahan dalam pelaksanaan kegiatan dan program kerja')
-            ->assertSeeText('Dukungan pencapaian kurikulum berbasis praktik');
+            ->assertSeeText('Dukungan pencapaian kurikulum berbasis praktik')
+            ->assertSee('https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css', false)
+            ->assertSee('class="fa-solid fa-graduation-cap"', false)
+            ->assertSee('class="fa-solid fa-hospital"', false)
+            ->assertSee('class="fa-solid fa-school"', false);
     }
 }

@@ -1,11 +1,14 @@
 @extends('layouts.public')
 @section('title', 'Beranda')
+@push('head')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css">
+@endpush
 @section('content')
     @php
         $benefitGroups = [
             [
                 'Bagi Mahasiswa',
-                '🎓',
+                'fa-solid fa-graduation-cap',
                 'Memperoleh pengalaman dan bekal kompetensi untuk memasuki dunia kerja.',
                 [
                     'Pengalaman kerja nyata di lingkungan instansi pemerintah, khususnya sektor kesehatan.',
@@ -17,7 +20,7 @@
             ],
             [
                 'Bagi Dinas Kesehatan',
-                '🏥',
+                'fa-solid fa-hospital',
                 'Mendukung pelaksanaan program kerja sekaligus pengembangan institusi.',
                 [
                     'Dukungan tenaga tambahan dalam pelaksanaan kegiatan dan program kerja.',
@@ -29,7 +32,7 @@
             ],
             [
                 'Bagi Perguruan Tinggi',
-                '🤝',
+                'fa-solid fa-school',
                 'Memperkuat keterkaitan pendidikan dengan kebutuhan dunia kerja.',
                 [
                     'Dukungan pencapaian kurikulum berbasis praktik serta link and match dengan dunia kerja.',
@@ -78,7 +81,9 @@
                 <div class="col">
                     <article class="card benefit-card h-100">
                         <header class="benefit-card-header">
-                            <span class="benefit-icon" aria-hidden="true">{{ $group[1] }}</span>
+                            <span class="benefit-icon" aria-hidden="true">
+                                <i class="{{ $group[1] }}"></i>
+                            </span>
                             <h3>{{ $group[0] }}</h3>
                         </header>
                         <p class="benefit-summary">{{ $group[2] }}</p>
