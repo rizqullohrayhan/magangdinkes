@@ -912,6 +912,7 @@ class DemoSeeder extends Seeder
 
         $settings = app(SettingService::class);
         $letterDemo = [
+            'letter_signer_position' => 'Kepala Dinas Kesehatan Provinsi Jawa Timur (Demo)',
             'letter_signer_name' => 'dr. Nirmala Putri (Demo)',
             'letter_signer_rank' => 'Penata Tingkat I (Demo)',
             'letter_signer_nip' => '000000000000000000',
