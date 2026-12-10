@@ -19,6 +19,15 @@ use Illuminate\Support\Str;
 class CertificatePdfService
 {
     /**
+     * Bind template resolution, signer settings for certificate generation.
+     *
+     * @param SettingService $settings Source of persisted workflow settings.
+     */
+    public function __construct(
+        private readonly SettingService $settings,
+    ) {}
+
+    /**
      * Render a browser-only preview using persisted certificate details when available, or temporary draft
      * details otherwise. This method does not create database rows or write files.
      *
@@ -72,9 +81,10 @@ class CertificatePdfService
             }
         }
 
-        $transparentBackground = 'data:image/svg+xml;base64,'.base64_encode(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="842" height="595"></svg>'
-        );
+        $background_path = public_path('img/certificate.png');
+        $background_type = pathinfo($background_path, PATHINFO_EXTENSION);
+        $background_data = file_get_contents($background_path);
+        $background_base64 = 'data:image/' . $background_type . ';base64,' . base64_encode($background_data);
 
         return Pdf::loadView('certificates.pdf', [
             'certificate' => $certificate,
@@ -82,14 +92,16 @@ class CertificatePdfService
             'logos' => $logos,
             'name' => $certificate->printed_name,
             'nameTop' => 241,
-            'background' => $transparentBackground,
+            'background' => $background_base64,
             'division' => $placement->subdivision->division->name,
             'period' => $placement->start_date->translatedFormat('j F Y').' sampai '.$placement->end_date->translatedFormat('j F Y'),
             'issuedAt' => ($certificate->issue_date ?? now())->translatedFormat('j F Y'),
+            'signerPosition' => $this->settings->getString('letter_signer_position'),
             'signature' => null,
-            'signerName' => 'Nama Penandatangan (Pratinjau)',
-            'signerNip' => '0000000000000000',
+            'signerName' => $this->settings->getString('letter_signer_name'),
+            'signerNip' => $this->settings->getString('letter_signer_nip'),
         ])
-            ->setPaper('a4', 'landscape')->output();
+        ->setPaper('a4', 'landscape')
+        ->output();
     }
 }
