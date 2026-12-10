@@ -925,29 +925,6 @@ body:not(.pub) #pub {
     font-weight: 800
 }
 
-.landing-requirements-link {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 18px;
-    padding-top: 16px;
-    border-top: 1px solid #dcebe2;
-    color: #0c765a;
-    font-weight: 700;
-    text-decoration: none
-}
-
-.landing-requirements-link:hover {
-    color: #075b45;
-    text-decoration: underline
-}
-
-.landing-requirements-arrow {
-    font-size: 20px;
-    line-height: 1
-}
-
 .flow {
     list-style: none;
     margin: 0;
@@ -1127,13 +1104,14 @@ body:not(.pub) #pub {
 .foot-bottom {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 18px;
     margin-top: 36px;
     padding-top: 18px;
     border-top: 1px solid rgba(255, 255, 255, .18);
     color: rgba(255, 255, 255, .64);
-    font-size: 12px
+    font-size: 12px;
+    text-align: center
 }
 
 .auth {
@@ -1421,10 +1399,11 @@ label.f {
     }
 
     .foot-bottom {
-        align-items: flex-start;
+        align-items: center;
         flex-direction: column;
         gap: 12px;
-        margin-top: 28px
+        margin-top: 28px;
+        text-align: center
     }
 }
 

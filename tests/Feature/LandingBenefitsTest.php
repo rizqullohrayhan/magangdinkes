@@ -44,10 +44,9 @@ class LandingBenefitsTest extends TestCase
             ->assertSeeText('Surat pengantar resmi (PDF)')
             ->assertSeeText('Periode minimal 1 bulan')
             ->assertSeeText('Bersedia mengikuti aturan presensi dan logbook')
-            ->assertSee('<a class="landing-requirements-link" href="'.route('apply').'"', false)
-            ->assertSeeText('Mulai pengajuan')
             ->assertSee('<nav class="foot-links" aria-label="Navigasi footer">', false)
-            ->assertSeeText('Kembali ke atas')
+            ->assertSee('class="foot-bottom"', false)
+            ->assertSeeText('Dinas Kesehatan Provinsi Jawa Timur. Jatim ©')
             ->assertSee('🎓')
             ->assertSee('🏥')
             ->assertSee('🏫');

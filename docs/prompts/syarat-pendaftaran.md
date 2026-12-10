@@ -9,7 +9,9 @@ menambah dependency atau mengubah alur pendaftaran.
 Samakan tinggi kartu syarat dengan kartu "Bidang & Kuota Tersedia" pada desktop
 dan gunakan gaya heading yang sama untuk kedua kartu. Percantik footer dengan
 tetap mempertahankan informasi serta tautan yang sudah ada, dan pastikan
-tampilannya tetap baik pada layar kecil.
+tampilannya tetap baik pada layar kecil. Pusatkan teks copyright di footer;
+jangan tampilkan tautan "Mulai pengajuan" pada kartu syarat atau "Kembali ke
+atas" pada footer.
 
 Tambahkan atau sesuaikan feature test untuk memastikan judul dan seluruh
 persyaratan tetap tampil. Jalankan test terarah, kompilasi Blade, dan periksa

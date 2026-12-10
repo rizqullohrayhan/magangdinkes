@@ -182,10 +182,6 @@
                     <li><span class="landing-requirement-check" aria-hidden="true">✓</span>Periode minimal 1 bulan</li>
                     <li><span class="landing-requirement-check" aria-hidden="true">✓</span>Bersedia mengikuti aturan presensi dan logbook</li>
                 </ul>
-                <a class="landing-requirements-link" href="{{ route('apply') }}">
-                    Mulai pengajuan
-                    <span class="landing-requirements-arrow" aria-hidden="true">→</span>
-                </a>
             </article>
         </div>
     </div>
@@ -221,7 +217,6 @@
             </div>
             <div class="foot-bottom">
                 <span>Dinas Kesehatan Provinsi Jawa Timur. Jatim © {{ date('Y') }}. All Rights Reserved</span>
-                <a href="#beranda">Kembali ke atas <span aria-hidden="true">↑</span></a>
             </div>
         </div>
     </footer>
