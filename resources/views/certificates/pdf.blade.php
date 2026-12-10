@@ -25,7 +25,7 @@
         .t { position: absolute; left: 0; width: 842pt; text-align: center; }
 
         .name {
-            top: {{ $nameTop ?? 241 }}pt;
+            top: {{ $nameTop ?? 250 }}pt;
             font-family: 'Times-Roman', 'DejaVu Serif', serif;
             font-weight: bold;
             color: #C99A3E;           /* emas (dompdf tidak mendukung gradient pada teks) */

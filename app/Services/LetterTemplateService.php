@@ -38,6 +38,7 @@ class LetterTemplateService
         'penempatan' => 'Sub-bidang, bidang, dan periode bila berbeda',
         'nama_kontak' => 'Nama narahubung Dinas Kesehatan',
         'telp_kontak' => 'Telepon narahubung Dinas Kesehatan',
+        'jabatan' => 'Jabatan penanda tangan surat penerimaan',
         'nama_kepala' => 'Nama penanda tangan surat penerimaan',
         'pangkat' => 'Pangkat penanda tangan surat penerimaan',
         'nip' => 'NIP penanda tangan surat penerimaan',

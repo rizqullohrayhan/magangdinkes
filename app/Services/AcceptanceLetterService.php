@@ -30,6 +30,7 @@ use Throwable;
 class AcceptanceLetterService
 {
     public const CONTACT_FIELDS = [
+        'letter_signer_position' => 'Jabatan penanda tangan',
         'letter_signer_name' => 'Nama penanda tangan',
         'letter_signer_rank' => 'Pangkat penanda tangan',
         'letter_signer_nip' => 'NIP penanda tangan',
@@ -63,7 +64,8 @@ class AcceptanceLetterService
     /**
      * Lock the application and return an existing letter on ordinary generation. Regeneration is blocked
      * after issuance. Render a private DOCX for accepted members with non-cancelled placements, requiring
-     * signer and contact settings. Use the earliest start and latest end, adding each member's dates when
+     * signer and contact settings and using the configured signer position when provided. Use the earliest
+     * start and latest end, adding each member's dates when
      * placements differ. Enable PHPWord output escaping, persist and audit the draft, remove its previous
      * file after commit and delete any orphaned new file on error.
      *
@@ -126,6 +128,7 @@ class AcceptanceLetterService
                     'tanggal_selesai' => $this->date($dates->max('end_date')),
                     'nama_kontak' => $this->settings->getString('letter_contact_name'),
                     'telp_kontak' => $this->settings->getString('letter_contact_phone'),
+                    'jabatan' => $this->settings->getString('letter_signer_position'),
                     'nama_kepala' => $this->settings->getString('letter_signer_name'),
                     'pangkat' => $this->settings->getString('letter_signer_rank'),
                     'nip' => $this->settings->getString('letter_signer_nip'),

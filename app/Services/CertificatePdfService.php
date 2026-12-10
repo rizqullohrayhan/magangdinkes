@@ -56,7 +56,7 @@ class CertificatePdfService
 
     /**
      * Build an A4 landscape PDF with a verification QR code and local PNG or JPEG logos no larger than 2
-     * MiB. Supply neutral background and signer placeholders for the current template until real assets are configured.
+     * MiB, using the signer details shared with acceptance letters.
      *
      * @param  Certificate  $certificate  Certificate whose draft or final state is being used.
      * @return string Rendered PDF bytes.
@@ -91,7 +91,7 @@ class CertificatePdfService
             'qr' => $qr->getDataUri(),
             'logos' => $logos,
             'name' => $certificate->printed_name,
-            'nameTop' => 241,
+            'nameTop' => 250,
             'background' => $background_base64,
             'division' => $placement->subdivision->division->name,
             'period' => $placement->start_date->translatedFormat('j F Y').' sampai '.$placement->end_date->translatedFormat('j F Y'),
