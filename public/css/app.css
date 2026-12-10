@@ -512,33 +512,7 @@ body:not(.pub) #pub {
 .benefit-card-header {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 58px;
     margin-bottom: 12px
-}
-
-.benefit-card-header > div {
-    min-width: 0
-}
-
-.benefit-icon {
-    flex: none;
-    width: 48px;
-    height: 48px;
-    display: grid;
-    place-items: center;
-    border-radius: 14px;
-    background: #e7f4ef;
-    font-size: 22px
-}
-
-.benefit-index {
-    display: block;
-    margin-bottom: 2px;
-    color: var(--primary);
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: .12em
 }
 
 .benefit-card h3 {
@@ -565,29 +539,17 @@ body:not(.pub) #pub {
 }
 
 .benefit-list li {
-    display: grid;
-    grid-template-columns: 26px 1fr;
-    gap: 8px;
-    align-items: start;
-    margin-bottom: 12px;
+    position: relative;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(15, 42, 67, .06);
     line-height: 1.55
 }
 
-.benefit-list li::before {
-    content: "✓";
-    width: 26px;
-    height: 26px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: #e7f4ef;
-    color: var(--primary);
-    font-size: 12px;
-    font-weight: 800
-}
-
 .benefit-list li:last-child {
-    margin-bottom: 0
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0
 }
 
 .illus {
