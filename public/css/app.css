@@ -459,47 +459,7 @@ body:not(.pub) #pub {
     color: var(--primary)
 }
 
-.landing-topbar {
-    background: #f3f8f6;
-    border-bottom: 1px solid var(--line)
-}
-
-.landing-topbar-inner {
-    min-height: 38px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px
-}
-
-.landing-topbar-label,
-.landing-topbar-links {
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 600
-}
-
-.landing-topbar-label {
-    letter-spacing: .06em;
-    text-transform: uppercase
-}
-
-.landing-topbar-links {
-    display: flex;
-    align-items: center;
-    gap: 14px
-}
-
-.landing-topbar-links span {
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background: var(--primary)
-}
-
-.landing-topbar-links a:hover,
-.landing-nav-links a:hover,
-.landing-login-link:hover {
+.landing-nav-links a:hover {
     color: var(--primary)
 }
 
@@ -534,8 +494,9 @@ body:not(.pub) #pub {
     flex-direction: row;
     align-items: center;
     gap: clamp(8px, 1.25vw, 22px);
-    margin-left: auto;
-    margin-right: 24px
+    flex: 1;
+    justify-content: center;
+    margin: 0 24px
 }
 
 .landing-nav-links .nav-link {
@@ -553,23 +514,11 @@ body:not(.pub) #pub {
     white-space: nowrap
 }
 
-.landing-login-link {
-    color: #155e54;
-    font-size: 13px;
+.landing-login-button {
+    min-width: 94px;
     font-weight: 700
 }
 
-.landing-apply-button {
-    padding: 11px 18px;
-    border: 0;
-    border-radius: 8px;
-    background: #11835e;
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700
-}
-
-.landing-apply-button:hover,
 .landing-hero-primary:hover {
     background: #0c6d4d;
     color: #fff
@@ -1224,19 +1173,6 @@ label.f {
 }
 
 @media(max-width:575.98px) {
-    .landing-topbar-inner {
-        min-height: 34px
-    }
-
-    .landing-topbar-label,
-    .landing-topbar-links {
-        font-size: 9px
-    }
-
-    .landing-topbar-links {
-        gap: 8px
-    }
-
     .landing-navbar {
         padding: 11px 0
     }

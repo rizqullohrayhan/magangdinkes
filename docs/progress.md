@@ -25,11 +25,16 @@ skip. Migrasi dan seeder SQLite in-memory berhasil.
 ### Landing page referensi (sedang)
 
 Header khusus landing, logo lokal, foto gedung Dinkes yang dioptimalkan, hero
-hijau, navigasi anchor, panel statistik, dan tata letak responsif sudah
+hijau, panel statistik, dan tata letak responsif sudah
 diterapkan. Navigasi fallback untuk halaman publik lainnya tetap tersedia.
 Browser visual check lulus pada desktop dan ponsel tanpa horizontal overflow;
 menu collapse dapat dibuka. Blade berhasil dikompilasi dan
 `LandingBenefitsTest` lulus (1 test, 16 assertions).
+
+Pada revisi navigasi, baris "Portal Magang dan PKL" serta tautan anchor bagian
+dihapus. Header landing kini memakai logo Dinkes dan tautan Beranda, Ajukan
+Magang, Cek Status, Verifikasi Sertifikat, serta tombol Masuk. Test landing
+diperbarui untuk memastikan menu dan ketiadaan baris portal.
 
 Suite lengkap menghasilkan 154 passed, 2 failed, 3 errors, dan 1 skipped.
 Kegagalan terpisah dari file landing dan tetap muncul saat dua test terkait

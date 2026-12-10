@@ -1,16 +1,6 @@
 @extends('layouts.public')
 @section('title', 'Beranda')
 @section('public-header')
-    <div class="landing-topbar">
-        <div class="container landing-topbar-inner">
-            <span class="landing-topbar-label">Portal Magang dan PKL</span>
-            <div class="landing-topbar-links">
-                <a href="{{ route('status') }}">Cek Status</a>
-                <span aria-hidden="true"></span>
-                <a href="{{ route('verify') }}">Verifikasi Sertifikat</a>
-            </div>
-        </div>
-    </div>
     <header class="navbar navbar-expand-lg landing-navbar">
         <div class="container">
             <a class="navbar-brand landing-brand" href="{{ route('landing') }}" aria-label="SIMAGANG Dinas Kesehatan Jawa Timur">
@@ -22,15 +12,13 @@
             </button>
             <div class="collapse navbar-collapse" id="landing-navigation">
                 <nav class="navbar-nav landing-nav-links">
-                    <a class="nav-link" href="#beranda">Beranda</a>
-                    <a class="nav-link" href="#manfaat">Manfaat</a>
-                    <a class="nav-link" href="#fitur">Fitur</a>
-                    <a class="nav-link" href="#alur">Alur Magang</a>
-                    <a class="nav-link" href="#kuota">Kuota</a>
+                    <a class="nav-link" href="{{ route('landing') }}">Beranda</a>
+                    <a class="nav-link" href="{{ route('apply') }}">Ajukan Magang</a>
+                    <a class="nav-link" href="{{ route('status') }}">Cek Status</a>
+                    <a class="nav-link" href="{{ route('verify') }}">Verifikasi Sertifikat</a>
                 </nav>
                 <div class="landing-nav-actions">
-                    <a class="landing-login-link" href="{{ route('login') }}">Masuk</a>
-                    <a class="btn landing-apply-button" href="{{ route('apply') }}">Ajukan Magang</a>
+                    <a class="btn btn-primary landing-login-button" href="{{ route('login') }}">Masuk</a>
                 </div>
             </div>
         </div>
