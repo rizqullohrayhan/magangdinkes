@@ -12,7 +12,7 @@
 | Preview Debug Sertifikat | selesai | 2026-12-09 | 6f83539877973f5e13919f82b05fe2c529c139e8 |
 | Landing manfaat peserta | selesai | 2026-12-10 | 7b6a4342cee8ae90fc9517cd4b18a58f8d1381e1 |
 | Landing page referensi | selesai | 2026-12-11 | 07649a1e8ddceba85671e4adfe583fd86b7e1d7a |
-| Syarat pendaftaran landing | sedang | 2026-12-11 | 688485d67b8f1cfe3fb0b261ec05682047c7720d |
+| Syarat pendaftaran landing | selesai | 2026-12-11 | 40f4883329b2d20ac5449058f92cd2d878e6f9bf |
 
 ### Preview Debug Sertifikat
 
@@ -48,23 +48,21 @@ persetujuan.
 Migrasi dan seeder berhasil pada SQLite in-memory. Database MySQL default tidak
 di-reset karena perintah `migrate:fresh` pada koneksi itu akan menghapus data.
 
-### Syarat pendaftaran landing (sedang)
+### Syarat pendaftaran landing (selesai)
 
-Bagian syarat pendaftaran kini berupa kartu checklist yang responsif dengan
-tautan langsung ke formulir. Keempat syarat dan maknanya dipertahankan.
-`LandingBenefitsTest` lulus (2 tests, 62 assertions); Blade berhasil
-dikompilasi. Migrasi dan seeder berhasil di SQLite in-memory. Browser check
-lulus di desktop dan ponsel tanpa horizontal overflow.
+Bagian syarat pendaftaran kini berupa kartu checklist responsif dengan tautan
+langsung ke formulir. Keempat syarat dan maknanya dipertahankan. Tinggi kartu
+syarat dan kuota sama-sama 596 px pada viewport desktop 1440 px, dengan ukuran
+judul 20 px yang seragam. Footer diperbarui dengan identitas visual, kolom
+navigasi, tautan kembali ke atas, dan tata letak responsif.
 
 Suite lengkap menghasilkan 155 passed, 2 failed, 3 errors, dan 1 skipped.
 Kegagalan `AcceptanceLetterTest` dan `DataFoundationTest`, serta tiga error
 PhpSpreadsheet yang belum terpasang, sama dengan baseline sebelum tahap ini;
-tidak ada kegagalan baru. Dependensi tidak diubah dan database MySQL tidak
-di-reset.
-
-Penyempurnaan lanjutan sedang dikerjakan: tinggi kartu syarat akan disamakan
-dengan kartu kuota, heading kedua kartu akan diseragamkan, dan footer akan
-dipercantik tanpa mengubah isi tautannya.
+tidak ada kegagalan baru. `LandingBenefitsTest` lulus (2 tests, 65 assertions),
+Blade berhasil dikompilasi, dan migrasi serta seeder berhasil di SQLite
+in-memory. Browser check di desktop dan ponsel tidak menunjukkan horizontal
+overflow. Dependensi tidak diubah dan database MySQL tidak di-reset.
 
 The `pre-docs` tag points to `9bf4234`, the independent commit that
 incorporated the existing PHP changes before D1. The working copy of
