@@ -16,10 +16,9 @@ class AttendanceLocationSeeder extends Seeder
             [
                 'subdivision_id' => null,
                 'address' => 'Jl. Ahmad Yani No. 118, Ketintang, Kec. Gayungan, Kota Surabaya, Jawa Timur 60231',
-                // These are placeholder coordinates for the provincial health office.
-                'latitude' => -7.3198700,
-                'longitude' => 112.7327000,
-                'radius_m' => 100,
+                'latitude' => -7.325239,
+                'longitude' => 112.730027,
+                'radius_m' => 173,
                 'is_active' => true,
             ]
         );

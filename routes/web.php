@@ -7,8 +7,8 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\BulkActionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LookupController;
-use App\Http\Controllers\FinalReportProductController;
 use App\Http\Controllers\TaskLinkController;
+use App\Http\Controllers\FinalReportProductController;
 use App\Http\Controllers\Hr\AcceptanceLetterController;
 use App\Http\Controllers\Hr\ApplicationController;
 use App\Http\Controllers\Hr\AttendanceReportController;
@@ -86,6 +86,10 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::put('/penempatan/{placement}', [PlacementController::class, 'update'])->name('placements.update');
     Route::post('/penempatan/{placement}/batalkan', [PlacementController::class, 'cancel'])->name('placements.cancel');
     // Register identical master data endpoints with a resource key for each model.
+    Route::get('/master/renstra/template', [MasterDataController::class, 'renstraTemplate'])->name('master.renstra.template');
+    Route::post('/master/renstra/import', [MasterDataController::class, 'importRenstra'])->name('master.renstra.import');
+    Route::get('/master/supervisors/template', [MasterDataController::class, 'supervisorTemplate'])->name('master.supervisors.template');
+    Route::post('/master/supervisors/import', [MasterDataController::class, 'importSupervisors'])->name('master.supervisors.import');
     foreach (['divisions', 'subdivisions', 'quotas', 'institutions', 'supervisors', 'locations', 'grade-components', 'renstra'] as $resource) {
         Route::get("/master/{$resource}", [MasterDataController::class, 'index'])->defaults('resource', $resource)->name("master.{$resource}.index");
         Route::post("/master/{$resource}", [MasterDataController::class, 'store'])->defaults('resource', $resource)->name("master.{$resource}.store");
@@ -101,6 +105,7 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::get('/pengajuan-sertifikat/data', [HrCertificateController::class, 'data'])->name('certificates.data');
     Route::post('/pengajuan-sertifikat/massal', [HrCertificateController::class, 'bulk'])->middleware('throttle:bulk-actions')->name('certificates.bulk');
     Route::post('/pengajuan-sertifikat/{placement}', [HrCertificateController::class, 'create'])->name('certificates.create');
+    Route::get('/sertifikat/preview/{placement}', [HrCertificateController::class, 'preview'])->middleware('throttle:10,1')->name('certificates.preview');
     Route::get('/sertifikat/{certificate}/draft', [HrCertificateController::class, 'draft'])->name('certificates.draft');
     Route::post('/sertifikat/{certificate}/draft', [HrCertificateController::class, 'regenerate'])->name('certificates.regenerate');
     Route::get('/sertifikat/{certificate}/unggah', [HrCertificateController::class, 'issueForm'])->name('certificates.issue-form');

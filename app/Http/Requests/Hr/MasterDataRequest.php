@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Hr;
 
 use App\Enums\InstitutionType;
+use App\Services\MasterDataService;
+use App\Services\RenstraImportService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -22,7 +24,7 @@ class MasterDataRequest extends FormRequest
 
     /**
      * Validate active parent divisions and scoped uniqueness where applicable. Constrain location coordinates to Indonesia's bounding box and radius to configured bounds.
-     * Use the linked user ID when excluding the current supervisor email from uniqueness.
+     * Use the linked user ID for supervisor emails and share field rules with master data imports.
      *
      * @return array<string, mixed>
      */
@@ -51,9 +53,9 @@ class MasterDataRequest extends FormRequest
                 'address' => ['nullable', 'string', 'max:5000'], 'contact' => ['nullable', 'string', 'max:50'],
             ],
             'supervisors' => [
-                'name' => ['required', 'string', 'max:255'], 'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($supervisorUserId)],
+                ...MasterDataService::SUPERVISOR_FIELDS,
+                'email' => [...MasterDataService::SUPERVISOR_FIELDS['email'], Rule::unique('users', 'email')->ignore($supervisorUserId)],
                 'subdivision_id' => ['nullable', 'integer', Rule::exists('subdivisions', 'id')->where('is_active', true)->whereNull('deleted_at')],
-                'employee_number' => ['nullable', 'string', 'max:30'], 'position' => ['nullable', 'string', 'max:100'], 'phone' => ['nullable', 'string', 'max:20'],
             ],
             'locations' => [
                 'subdivision_id' => ['nullable', 'integer', Rule::exists('subdivisions', 'id')->whereNull('deleted_at')],
@@ -65,12 +67,7 @@ class MasterDataRequest extends FormRequest
                 'name' => ['required', 'string', 'max:255'], 'weight' => ['required', 'numeric', 'min:0', 'max:100'],
                 'sort_order' => ['required', 'integer', 'min:0', 'max:65535'], 'is_active' => ['required', 'boolean'],
             ],
-            'renstra' => [
-                'code' => ['nullable', 'string', 'max:50'],
-                'program_name' => ['required', 'string', 'max:5000'],
-                'indicator' => ['required', 'string', 'max:5000'],
-                'is_active' => ['required', 'boolean'],
-            ],
+            'renstra' => RenstraImportService::RULES,
             default => [],
         };
     }

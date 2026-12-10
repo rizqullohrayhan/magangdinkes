@@ -35,7 +35,7 @@
             </form>
         </div>
         <div class="card">
-            <h3>Surat Penerimaan</h3>
+            <h3>Surat Penerimaan dan Sertifikat</h3>
             <form method="POST" action="{{ route('hr.settings.letters') }}">
                 @csrf @method('PUT')
                 @foreach ($letterFields as $field => $label)
@@ -44,7 +44,7 @@
                         value="{{ old($field, $letterValues[$field] ?? '') }}">
                     @error($field)<p class="text-danger">{{ $message }}</p>@enderror
                 @endforeach
-                <button class="btn btn-primary mt-3">Simpan pengaturan surat</button>
+                <button class="btn btn-primary mt-3">Simpan pengaturan dokumen</button>
             </form>
         </div>
     </div>

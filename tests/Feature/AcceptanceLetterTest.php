@@ -16,17 +16,21 @@ use App\Models\Supervisor;
 use App\Models\User;
 use App\Notifications\AcceptanceLetterIssuedNotification;
 use App\Services\AcceptanceLetterService;
+use App\Services\CertificatePdfService;
 use App\Services\SettingService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Mockery;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
 use Tests\TestCase;
 use ZipArchive;
 
+/** Verifies acceptance letters, template management and the shared document settings. */
 class AcceptanceLetterTest extends TestCase
 {
     use RefreshDatabase;
@@ -38,10 +42,26 @@ class AcceptanceLetterTest extends TestCase
         Notification::fake();
     }
 
+    /**
+     * Verify the official draft includes only accepted members and that both document renderers
+     * use the signer position saved by SDMK.
+     *
+     * @return void
+     */
     public function test_automatic_draft_uses_official_template_and_only_accepted_members(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 5));
-        $this->configureLetter();
+        $position = 'Kepala Bidang & <Uji>';
+        $settings = array_fill_keys(array_keys(AcceptanceLetterService::CONTACT_FIELDS), 'Data Uji');
+        $url = route('hr.settings.letters');
+        $this->actingAs(User::factory()->intern()->create())
+            ->put($url, $settings + ['letter_signer_position' => $position])
+            ->assertForbidden();
+        $this->actingAs(User::factory()->hrAdmin()->create());
+        $this->put($url, $settings + ['letter_signer_position' => str_repeat('a', 256)])
+            ->assertSessionHasErrors('letter_signer_position');
+        $this->put($url, $settings + ['letter_signer_position' => $position])->assertSessionHasNoErrors();
+        $this->get(route('hr.settings'))->assertOk()->assertSee($position);
         [$application, $rows] = $this->reviewGroup();
         $letter = $application->acceptanceLetter()->sole();
         $this->assertSame(LetterStatus::DRAFT, $letter->status);
@@ -49,10 +69,17 @@ class AcceptanceLetterTest extends TestCase
         $text = $this->draftText($letter);
         $this->assertStringNotContainsString('${', $text);
         foreach (['........', '5 Desember 2026', 'Ketua Program Studi', 'Mahasiswa/Siswa', 'S1 Informatika', 'SMA/SMK IPA',
-            'Ketua & <Contoh> (NIM01)', 'Siswa Uji', 'Sub-bidang Data & <Informasi>', 'periode:', '1 Desember 2026', '20 Desember 2026'] as $expected) {
+            'Ketua & <Contoh> (NIM01)', 'Siswa Uji', 'Sub-bidang Data & <Informasi>', 'periode:', '1 Desember 2026', '20 Desember 2026', $position] as $expected) {
             $this->assertStringContainsString($expected, $text);
         }
         $this->assertStringNotContainsString('Anggota Ditolak', $text);
+
+        Pdf::shouldReceive('loadView')->once()->with('certificates.pdf', Mockery::on(
+            fn (array $data): bool => $data['signerPosition'] === $position,
+        ))->andReturnSelf();
+        Pdf::shouldReceive('setPaper')->once()->with('a4', 'landscape')->andReturnSelf();
+        Pdf::shouldReceive('output')->once()->andReturn('%PDF-');
+        $this->assertSame('%PDF-', app(CertificatePdfService::class)->renderPreview($application->placements()->firstOrFail()));
 
         $this->get(route('hr.acceptance-letters.draft', $letter))->assertDownload("Surat-Penerimaan-{$application->tracking_code}.docx");
         $this->actingAs(User::factory()->intern()->create())->get(route('hr.acceptance-letters.draft', $letter))->assertForbidden();

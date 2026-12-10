@@ -91,3 +91,13 @@
 - Persetujuan dan perubahan penempatan memakai penguncian bersama perubahan master kuota. Penurunan kuota harus tetap mencakup puncak penempatan aktif hari ini dan mendatang.
 - Formulir keputusan kelompok menghitung sisa kuota dari perubahan keterisian per tanggal yang dikirim API SDMK, ditambah penempatan anggota lain yang dipilih dalam formulir. Persetujuan tetap memvalidasi ulang ketersediaan di server.
 - Migration memilih kapasitas periode yang mencakup hari migration. Jika tidak ada, migration memilih baris dengan tanggal mulai terbaru. Kolom tanggal dan baris duplikat dihapus. Simpan cadangan tabel sebelum menjalankan migration pada basis data yang digunakan karena rollback hanya mengembalikan struktur periode dengan tanggal pengganti.
+## Impor Renstra
+
+- SDMK dapat mengunduh template dan mengimpor CSV UTF-8 dengan pemisah koma atau titik koma dari halaman Master Data Renstra. Kolom yang didukung adalah `code`, `program_name`, `indicator`, dan `is_active`. Kode boleh kosong, sedangkan status kosong berarti aktif.
+- Berkas dibatasi 2 MiB dan 1.000 baris data. Semua baris divalidasi sebelum penyimpanan. Kombinasi kode, program, dan indikator yang persis sama dilewati agar impor ulang tidak menimpa status atau mengubah referensi proyek. Penambahan tercatat melalui audit model.
+- Impor XLSX membaca lembar pertama dengan urutan kolom yang sama seperti CSV. Gunakan nilai biasa di sel dan gunakan format Teks untuk kode dengan nol di depan. Ukuran XLSX setelah diekstrak dibatasi 8 MiB.
+
+## Impor Pembimbing
+
+- SDMK dapat mengimpor CSV UTF-8 atau XLSX dengan kolom `name`, `email`, `employee_number`, `position`, `phone`, dan `subdivision_code`. Hanya nama dan email yang wajib diisi. Kode yang diisi harus merujuk ke satu sub-bidang aktif.
+- Email Pembimbing yang sudah terdaftar atau berulang dalam berkas dilewati. Email milik peran lain atau akun yang telah dihapus menghentikan impor. Akun dan profil dibuat dalam satu transaksi, lalu akun baru menerima tautan pengaturan kata sandi setelah transaksi berhasil.

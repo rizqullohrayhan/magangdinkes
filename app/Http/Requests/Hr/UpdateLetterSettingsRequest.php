@@ -6,7 +6,7 @@ use App\Models\AcceptanceLetter;
 use App\Services\AcceptanceLetterService;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Validates SDMK contact and signer settings for acceptance letter rendering. */
+/** Validates SDMK contact settings and signer details shared by acceptance letters and certificates. */
 class UpdateLetterSettingsRequest extends FormRequest
 {
     /**
@@ -20,13 +20,15 @@ class UpdateLetterSettingsRequest extends FormRequest
     }
 
     /**
-     * Require the signer name, rank and NIP and the contact name and phone used in draft generation.
+     * Require existing signer and contact details and accept an optional signer position.
      *
      * @return array<string, mixed>
      */
     public function rules(): array
     {
-        return array_fill_keys(array_keys(AcceptanceLetterService::CONTACT_FIELDS), ['required', 'string', 'max:255']);
+        return [
+            ...array_fill_keys(array_keys(AcceptanceLetterService::CONTACT_FIELDS), ['required', 'string', 'max:255']),
+        ];
     }
 
     /**
@@ -36,6 +38,8 @@ class UpdateLetterSettingsRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return AcceptanceLetterService::CONTACT_FIELDS;
+        return [
+            ...AcceptanceLetterService::CONTACT_FIELDS,
+        ];
     }
 }

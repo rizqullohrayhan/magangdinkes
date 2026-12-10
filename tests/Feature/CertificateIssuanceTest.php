@@ -75,6 +75,44 @@ class CertificateIssuanceTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'certificate_draft_regenerated', 'record_id' => $certificate->id]);
     }
 
+    /**
+     * Ensure SDMK can inspect the rendered PDF inline without persisting a draft or file.
+     *
+     * @return void
+     */
+    public function test_hr_can_preview_certificate_pdf_without_saving_a_draft(): void
+    {
+        $placement = Placement::factory()->active()->create();
+
+        $response = $this->actingAs(User::factory()->hrAdmin()->create())
+            ->get(route('hr.certificates.preview', $placement));
+
+        $response->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeaderContains('content-disposition', 'inline');
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+        $this->assertDatabaseCount('certificates', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    /**
+     * Keep the temporary preview limited to authenticated SDMK accounts in local or testing environments.
+     *
+     * @return void
+     */
+    public function test_certificate_preview_rejects_guests_other_roles_and_production(): void
+    {
+        $placement = Placement::factory()->active()->create();
+        $url = route('hr.certificates.preview', $placement);
+
+        $this->get($url)->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->intern()->create())->get($url)->assertForbidden();
+
+        $this->app->instance('env', 'production');
+        $this->actingAs(User::factory()->hrAdmin()->create())->get($url)->assertNotFound();
+        $this->assertDatabaseCount('certificates', 0);
+    }
+
     public function test_bulk_request_stays_pending_until_the_job_creates_the_pdf(): void
     {
         Queue::fake();

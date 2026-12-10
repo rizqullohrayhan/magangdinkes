@@ -27,6 +27,14 @@ class MasterDataService
 {
     public const RESOURCES = ['divisions', 'subdivisions', 'quotas', 'institutions', 'supervisors', 'locations', 'grade-components', 'renstra'];
 
+    public const SUPERVISOR_FIELDS = [
+        'name' => ['required', 'string', 'max:255'],
+        'email' => ['required', 'email', 'max:255'],
+        'employee_number' => ['nullable', 'string', 'max:30'],
+        'position' => ['nullable', 'string', 'max:100'],
+        'phone' => ['nullable', 'string', 'max:20'],
+    ];
+
     /**
      * Bind the quota rules used by master data writes.
      *
@@ -75,12 +83,13 @@ class MasterDataService
      *
      * @param string $resource Supported SDMK master data resource key.
      * @param array<string, mixed> $data Validated attributes for the selected resource.
+     * @param bool $deferSetup Defer the supervisor setup link until the surrounding import commits.
      * @return Model
      * @throws ValidationException If the requested operation fails the business rules above.
      * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If a required record can no longer be resolved in scope.
      * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the request fails an explicit access, resource or input check.
      */
-    public function create(string $resource, array $data): Model
+    public function create(string $resource, array $data, bool $deferSetup = false): Model
     {
         $this->ensureResource($resource);
 
@@ -89,7 +98,7 @@ class MasterDataService
             'subdivisions' => Subdivision::query()->create($data),
             'quotas' => $this->saveQuota(null, $data),
             'institutions' => Institution::query()->create($data),
-            'supervisors' => $this->saveSupervisor(null, $data),
+            'supervisors' => $this->saveSupervisor(null, $data, $deferSetup),
             'locations' => AttendanceLocation::query()->create($data),
             'grade-components' => $this->saveGradeComponent(null, $data),
             'renstra' => RenstraItem::query()->create($data),
@@ -195,9 +204,10 @@ class MasterDataService
      *
      * @param Model|null $record Master data record to modify, or null for a create operation where supported.
      * @param array $data Account name and email plus supervisor profile attributes.
+     * @param bool $deferSetup Send the initial setup link only after the surrounding transaction commits.
      * @return Supervisor
      */
-    private function saveSupervisor(?Model $record, array $data): Supervisor
+    private function saveSupervisor(?Model $record, array $data, bool $deferSetup = false): Supervisor
     {
         if ($record instanceof Supervisor) {
             $record->user->update(['name' => $data['name'], 'email' => $data['email']]);
@@ -217,7 +227,11 @@ class MasterDataService
             'position' => $data['position'] ?? null,
             'phone' => $data['phone'] ?? null,
         ]);
-        $user->sendPasswordResetNotification(Password::createToken($user));
+        if ($deferSetup) {
+            DB::afterCommit(/** Dispatch onboarding only after all imported accounts are stored. */ fn () => $user->sendPasswordResetNotification(Password::createToken($user)));
+        } else {
+            $user->sendPasswordResetNotification(Password::createToken($user));
+        }
 
         return $supervisor;
     }

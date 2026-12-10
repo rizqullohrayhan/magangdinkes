@@ -3,15 +3,87 @@
 namespace App\Http\Controllers\Hr;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Hr\ImportMasterDataRequest;
 use App\Http\Requests\Hr\MasterDataRequest;
 use App\Services\MasterDataService;
+use App\Services\RenstraImportService;
+use App\Services\SupervisorImportService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /** Routes SDMK master data pages and writes through MasterDataPolicy and MasterDataService. */
 class MasterDataController extends Controller
 {
+    /**
+     * Download the CSV column headings accepted by the Renstra importer.
+     *
+     * @return Response
+     * @throws \Illuminate\Auth\Access\AuthorizationException If master data management is denied.
+     */
+    public function renstraTemplate(): Response
+    {
+        Gate::authorize('manage', MasterDataService::class);
+
+        return response(implode(',', array_keys(RenstraImportService::RULES))."\r\n", 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template-renstra.csv"',
+        ]);
+    }
+
+    /**
+     * Import Renstra rows and report the counts of new and duplicate records.
+     *
+     * @param ImportMasterDataRequest $request Authorized request with a validated spreadsheet upload.
+     * @param RenstraImportService $service Transactional Renstra importer.
+     * @return RedirectResponse
+     * @throws \Illuminate\Validation\ValidationException If the spreadsheet contents are invalid.
+     */
+    public function importRenstra(ImportMasterDataRequest $request, RenstraImportService $service): RedirectResponse
+    {
+        $result = $service->import($request->file('renstra_file'));
+
+        return to_route('hr.master.renstra.index')->with(
+            'renstra_import_status',
+            "Impor Renstra selesai. {$result['created']} data ditambahkan dan {$result['skipped']} duplikat dilewati.",
+        );
+    }
+
+    /**
+     * Download the CSV column headings for importing Pembimbing accounts.
+     *
+     * @return Response
+     * @throws \Illuminate\Auth\Access\AuthorizationException If master data management is denied.
+     */
+    public function supervisorTemplate(): Response
+    {
+        Gate::authorize('manage', MasterDataService::class);
+
+        return response(implode(',', array_keys(SupervisorImportService::RULES))."\r\n", 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template-pembimbing.csv"',
+        ]);
+    }
+
+    /**
+     * Import Pembimbing accounts and report the new and duplicate row counts.
+     *
+     * @param ImportMasterDataRequest $request Authorized spreadsheet upload.
+     * @param SupervisorImportService $service Transactional account importer.
+     * @return RedirectResponse
+     * @throws \Illuminate\Validation\ValidationException If the spreadsheet contents are invalid.
+     */
+    public function importSupervisors(ImportMasterDataRequest $request, SupervisorImportService $service): RedirectResponse
+    {
+        $result = $service->import($request->file('supervisor_file'));
+
+        return to_route('hr.master.supervisors.index')->with(
+            'supervisors_import_status',
+            "Impor Pembimbing selesai. {$result['created']} akun dibuat dan {$result['skipped']} duplikat dilewati.",
+        );
+    }
+
     /**
      * Authorize master data access and render the requested resource page.
      *

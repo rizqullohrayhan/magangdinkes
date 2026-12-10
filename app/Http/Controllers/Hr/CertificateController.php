@@ -13,9 +13,11 @@ use App\Models\Certificate;
 use App\Models\Placement;
 use App\Services\CertificateDownloadService;
 use App\Services\CertificateDraftQueue;
+use App\Services\CertificatePdfService;
 use App\Services\CertificateWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -77,6 +79,27 @@ class CertificateController extends Controller
         $workflow->createDraft($placement, $request->user());
 
         return back()->with('status', 'Draft sertifikat siap diunduh.');
+    }
+
+    /**
+     * Render a temporary certificate PDF inline for SDMK layout debugging without storing it.
+     *
+     * @param Placement $placement Placement used to populate the preview certificate.
+     * @param CertificatePdfService $pdf Renderer that produces the preview bytes without persistence.
+     * @return Response Inline PDF response with private, no-store caching.
+     * @throws \Illuminate\Auth\Access\AuthorizationException If the certificate creation ability is denied.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the application is not local or testing.
+     */
+    public function preview(Placement $placement, CertificatePdfService $pdf): Response
+    {
+        Gate::authorize('create', Certificate::class);
+        abort_unless(app()->environment('local', 'testing'), 404);
+
+        return response($pdf->renderPreview($placement), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="sertifikat-preview.pdf"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     /**
@@ -191,9 +214,10 @@ class CertificateController extends Controller
     /**
      * Pass the validated reason and actor to CertificateWorkflowService and redirect after revocation.
      *
-     * @param RevokeCertificateRequest $request Validated revoke certificate form request.
-     * @param Certificate $certificate Certificate selected for issuance, verification or download.
-     * @param CertificateWorkflowService $workflow Draft, issuance and revocation workflow.
+     * @param  RevokeCertificateRequest  $request  Validated revoke certificate form request.
+     * @param  Certificate  $certificate  Certificate selected for issuance, verification or download.
+     * @param  CertificateWorkflowService  $workflow  Draft, issuance and revocation workflow.
+     *
      * @return RedirectResponse
      * @throws \Illuminate\Validation\ValidationException If request input or the delegated workflow fails validation.
      * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If the delegated lookup cannot resolve a required record.

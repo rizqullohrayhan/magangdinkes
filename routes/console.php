@@ -12,3 +12,5 @@ Artisan::command('inspire', /** Print a framework-selected quote to the console.
 Schedule::command('attendance:mark-absent')->dailyAt('23:30')->timezone('Asia/Jakarta')->withoutOverlapping();
 // Apply photo retention overnight in Jakarta. Both commands avoid overlapping runs.
 Schedule::command('photos:purge')->dailyAt('02:30')->timezone('Asia/Jakarta')->withoutOverlapping();
+// Run the queue worker every minute, stopping when empty, with a 55-second max runtime and 3 retries per job.
+Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=55')->everyMinute()->withoutOverlapping();

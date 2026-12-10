@@ -50,7 +50,7 @@ class SettingController extends Controller
     {
         $settings->setMany($request->validated());
 
-        return back()->with('status', 'Pengaturan surat penerimaan berhasil disimpan.');
+        return back()->with('status', 'Pengaturan surat penerimaan dan sertifikat berhasil disimpan.');
     }
 
     /**

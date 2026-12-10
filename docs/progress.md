@@ -9,7 +9,20 @@
 | D5 | selesai | 2026-12-07 | ac3a2efcc3ef77663b4beee9b281441ca800947c |
 | Halaman Profil | selesai | 2026-12-07 | `Halaman profil selesai` |
 | Kuota sub-bidang tanpa periode | selesai | 2026-12-07 | 1ca0ab81efaeb0125a5c311e7d5216f58459a77d |
+<<<<<<< HEAD
 | Landing manfaat peserta | selesai | 2026-12-10 | 7b6a4342cee8ae90fc9517cd4b18a58f8d1381e1 |
+=======
+| Preview Debug Sertifikat | selesai | 2026-12-09 | 6f83539877973f5e13919f82b05fe2c529c139e8 |
+
+### Preview Debug Sertifikat
+
+Route preview terproteksi dan respons PDF inline sudah ditambahkan. Atas
+persetujuan pengguna, renderer mengirim nilai sementara untuk template lokal:
+latar transparan, tanpa gambar tanda tangan, dan identitas penanda tangan
+bertuliskan pratinjau. Preview tidak menulis file atau membuat record
+sertifikat. Targeted test lulus 9/9; seluruh suite lulus 152 test dengan satu
+skip. Migrasi dan seeder SQLite in-memory berhasil.
+>>>>>>> b4b9036e9852695afa57e0b1c0bdf78502a68886
 
 The `pre-docs` tag points to `9bf4234`, the independent commit that
 incorporated the existing PHP changes before D1. The working copy of
