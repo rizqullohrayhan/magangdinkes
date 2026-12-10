@@ -11,7 +11,7 @@
 | Kuota sub-bidang tanpa periode | selesai | 2026-12-07 | 1ca0ab81efaeb0125a5c311e7d5216f58459a77d |
 | Preview Debug Sertifikat | selesai | 2026-12-09 | 6f83539877973f5e13919f82b05fe2c529c139e8 |
 | Landing manfaat peserta | selesai | 2026-12-10 | 7b6a4342cee8ae90fc9517cd4b18a58f8d1381e1 |
-| Landing page referensi | sedang | 2026-12-11 | d2154f8a2e01d0da2ce04ea93a6b34c920c9d2ce |
+| Landing page referensi | sedang | 2026-12-11 | 1197e721e439625c946f8ba5abddc13ceac3045e |
 
 ### Preview Debug Sertifikat
 
