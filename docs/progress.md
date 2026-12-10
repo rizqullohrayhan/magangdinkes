@@ -12,7 +12,7 @@
 | Preview Debug Sertifikat | selesai | 2026-12-09 | 6f83539877973f5e13919f82b05fe2c529c139e8 |
 | Landing manfaat peserta | selesai | 2026-12-10 | 7b6a4342cee8ae90fc9517cd4b18a58f8d1381e1 |
 | Landing page referensi | selesai | 2026-12-11 | 07649a1e8ddceba85671e4adfe583fd86b7e1d7a |
-| Syarat pendaftaran landing | selesai | 2026-12-11 | 688485d67b8f1cfe3fb0b261ec05682047c7720d |
+| Syarat pendaftaran landing | sedang | 2026-12-11 | 688485d67b8f1cfe3fb0b261ec05682047c7720d |
 
 ### Preview Debug Sertifikat
 
@@ -48,7 +48,7 @@ persetujuan.
 Migrasi dan seeder berhasil pada SQLite in-memory. Database MySQL default tidak
 di-reset karena perintah `migrate:fresh` pada koneksi itu akan menghapus data.
 
-### Syarat pendaftaran landing (selesai)
+### Syarat pendaftaran landing (sedang)
 
 Bagian syarat pendaftaran kini berupa kartu checklist yang responsif dengan
 tautan langsung ke formulir. Keempat syarat dan maknanya dipertahankan.
@@ -61,6 +61,10 @@ Kegagalan `AcceptanceLetterTest` dan `DataFoundationTest`, serta tiga error
 PhpSpreadsheet yang belum terpasang, sama dengan baseline sebelum tahap ini;
 tidak ada kegagalan baru. Dependensi tidak diubah dan database MySQL tidak
 di-reset.
+
+Penyempurnaan lanjutan sedang dikerjakan: tinggi kartu syarat akan disamakan
+dengan kartu kuota, heading kedua kartu akan diseragamkan, dan footer akan
+dipercantik tanpa mengubah isi tautannya.
 
 The `pre-docs` tag points to `9bf4234`, the independent commit that
 incorporated the existing PHP changes before D1. The working copy of

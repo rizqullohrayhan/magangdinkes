@@ -36,6 +36,7 @@ class LandingBenefitsTest extends TestCase
             ->assertSeeText('Pengalaman kerja nyata di lingkungan instansi pemerintah')
             ->assertSeeText('Dukungan tenaga tambahan dalam pelaksanaan kegiatan dan program kerja')
             ->assertSeeText('Dukungan pencapaian kurikulum berbasis praktik')
+            ->assertSeeText('Bidang & Kuota Tersedia')
             ->assertSee('class="card landing-requirements-card"', false)
             ->assertSeeText('Persiapan Peserta')
             ->assertSeeText('Syarat Pendaftaran')
@@ -45,6 +46,8 @@ class LandingBenefitsTest extends TestCase
             ->assertSeeText('Bersedia mengikuti aturan presensi dan logbook')
             ->assertSee('<a class="landing-requirements-link" href="'.route('apply').'"', false)
             ->assertSeeText('Mulai pengajuan')
+            ->assertSee('<nav class="foot-links" aria-label="Navigasi footer">', false)
+            ->assertSeeText('Kembali ke atas')
             ->assertSee('🎓')
             ->assertSee('🏥')
             ->assertSee('🏫');

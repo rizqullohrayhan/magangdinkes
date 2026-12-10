@@ -829,22 +829,38 @@ body:not(.pub) #pub {
     border-bottom: 0
 }
 
+.landing-info-grid {
+    align-items: stretch
+}
+
+.landing-quota-card,
 .landing-requirements-card {
-    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    height: auto;
+    padding: 26px;
+    border-radius: 20px
+}
+
+.landing-quota-card .quota-scroll {
+    flex: 1 1 auto
+}
+
+.landing-requirements-card {
     padding: 26px;
     border: 1px solid #d7ebe1;
-    border-radius: 20px;
     background: linear-gradient(145deg, #fff 50%, #f0f8f3 100%)
 }
 
-.landing-requirements-heading {
+.landing-info-card-heading {
     display: flex;
     align-items: center;
     gap: 14px;
     margin-bottom: 14px
 }
 
-.landing-requirements-icon {
+.landing-info-card-icon {
     flex: none;
     width: 48px;
     height: 48px;
@@ -858,11 +874,11 @@ body:not(.pub) #pub {
     font-weight: 800
 }
 
-.landing-requirements-heading .eyebrow {
+.landing-info-card-heading .eyebrow {
     margin-bottom: 4px
 }
 
-.landing-requirements-heading h3 {
+.landing-info-card-heading h3 {
     margin: 0;
     color: var(--ink);
     font-size: 20px;
@@ -1029,27 +1045,95 @@ body:not(.pub) #pub {
 }
 
 .foot {
-    background: #fff;
-    border-top: 1px solid var(--line);
-    padding: 36px 0 20px;
-    margin-top: 40px;
-    color: var(--muted);
-    display: grid;
-    place-items: center
+    margin-top: 48px;
+    padding: 52px 0 22px;
+    background: linear-gradient(135deg, #103f36, #0b5b4b);
+    color: rgba(255, 255, 255, .76)
 }
 
-.foot .grid {
-    grid-template-columns: 2fr 1fr 1fr
+.foot-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(150px, 1fr) minmax(120px, .7fr);
+    gap: 40px;
+    align-items: start
+}
+
+.foot-brand {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    max-width: 520px
+}
+
+.foot-brand-mark {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(213, 239, 113, .32);
+    border-radius: 15px;
+    background: rgba(213, 239, 113, .12);
+    color: #d5ef71;
+    font-size: 23px;
+    font-weight: 800
+}
+
+.foot-brand-title {
+    display: inline-flex;
+    margin: 2px 0 8px;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: .02em;
+    text-decoration: none
+}
+
+.foot-brand p {
+    max-width: 420px;
+    margin: 0;
+    color: rgba(255, 255, 255, .72);
+    line-height: 1.7
+}
+
+.foot-links {
+    display: grid;
+    align-content: start;
+    gap: 10px
 }
 
 .foot h4 {
-    color: var(--ink);
-    margin: 0 0 8px
+    margin: 0 0 4px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .04em
 }
 
 .foot a {
-    display: block;
-    padding: 3px 0
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    color: rgba(255, 255, 255, .76);
+    text-decoration: none;
+    transition: color .18s ease
+}
+
+.foot a:hover {
+    color: #d5ef71
+}
+
+.foot-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 36px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, .18);
+    color: rgba(255, 255, 255, .64);
+    font-size: 12px
 }
 
 .auth {
@@ -1270,8 +1354,13 @@ label.f {
         justify-content: space-between
     }
 
-    .foot .grid {
-        grid-template-columns: 1fr
+    .foot-main {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px
+    }
+
+    .foot-brand {
+        grid-column: 1 / -1
     }
 }
 
@@ -1316,6 +1405,26 @@ label.f {
 
     .landing-panel-stats > div {
         padding: 13px
+    }
+
+    .foot {
+        padding: 40px 0 18px
+    }
+
+    .foot-main {
+        grid-template-columns: 1fr;
+        gap: 26px
+    }
+
+    .foot-brand {
+        grid-column: auto
+    }
+
+    .foot-bottom {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 28px
     }
 }
 

@@ -131,9 +131,15 @@
         </div>
     </div>
     <div class="container py-5" id="kuota">
-        <div class="row row-cols-1 row-cols-md-2 g-3">
-            <div class="card">
-                <h3>Bidang &amp; Kuota Tersedia</h3>
+        <div class="row row-cols-1 row-cols-md-2 g-3 landing-info-grid">
+            <div class="card landing-quota-card">
+                <header class="landing-info-card-heading">
+                    <span class="landing-info-card-icon" aria-hidden="true">▦</span>
+                    <div>
+                        <div class="eyebrow">Kuota Magang</div>
+                        <h3>Bidang &amp; Kuota Tersedia</h3>
+                    </div>
+                </header>
                 <style>
                     .quota-scroll {
                         max-height: min(60vh, 30rem); /* maksimal 60% tinggi layar atau 30rem */
@@ -162,8 +168,8 @@
                 </div>
             </div>
             <article class="card landing-requirements-card">
-                <header class="landing-requirements-heading">
-                    <span class="landing-requirements-icon" aria-hidden="true">✓</span>
+                <header class="landing-info-card-heading">
+                    <span class="landing-info-card-icon" aria-hidden="true">✓</span>
                     <div>
                         <div class="eyebrow">Persiapan Peserta</div>
                         <h3>Syarat Pendaftaran</h3>
@@ -193,23 +199,30 @@
 @endsection
 @section('footer')
     <footer class="foot">
-        <div class="container row row-cols-1 row-cols-md-3 g-3">
-            <div>
-                <b style="color:var(--ink)">SIMAGANG</b>
-                <p>Sistem Manajemen Magang / PKL Dinas Kesehatan Provinsi Jawa Timur.</p>
+        <div class="container">
+            <div class="foot-main">
+                <div class="foot-brand">
+                    <span class="foot-brand-mark" aria-hidden="true">S</span>
+                    <div>
+                        <a class="foot-brand-title" href="{{ route('landing') }}">SIMAGANG</a>
+                        <p>Sistem Manajemen Magang / PKL Dinas Kesehatan Provinsi Jawa Timur.</p>
+                    </div>
+                </div>
+                <nav class="foot-links" aria-label="Navigasi footer">
+                    <h4>Navigasi</h4>
+                    <a href="{{ route('apply') }}">Ajukan Magang</a>
+                    <a href="{{ route('status') }}">Cek Status</a>
+                    <a href="{{ route('verify') }}">Verifikasi Sertifikat</a>
+                </nav>
+                <div class="foot-links">
+                    <h4>Akun</h4>
+                    <a href="{{ route('login') }}">Masuk</a>
+                </div>
             </div>
-            <div>
-                <h4>Navigasi</h4>
-                <a href="{{ route('apply') }}">Ajukan Magang</a>
-                <a href="{{ route('status') }}">Cek Status</a>
-                <a href="{{ route('verify') }}">Verifikasi Sertifikat</a>
+            <div class="foot-bottom">
+                <span>Dinas Kesehatan Provinsi Jawa Timur. Jatim © {{ date('Y') }}. All Rights Reserved</span>
+                <a href="#beranda">Kembali ke atas <span aria-hidden="true">↑</span></a>
             </div>
-            <div>
-                <h4>Akun</h4>
-                <a href="{{ route('login') }}">Masuk</a>
-            </div>
-        </div>
-        <div class="container mt-3 small">Dinas Kesehatan Provinsi Jawa Timur. Jatim © {{ date('Y') }}. All Rights Reserved
         </div>
     </footer>
 @endsection
