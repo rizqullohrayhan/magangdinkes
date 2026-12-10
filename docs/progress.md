@@ -11,7 +11,7 @@
 | Kuota sub-bidang tanpa periode | selesai | 2026-12-07 | 1ca0ab81efaeb0125a5c311e7d5216f58459a77d |
 | Preview Debug Sertifikat | selesai | 2026-12-09 | 6f83539877973f5e13919f82b05fe2c529c139e8 |
 | Landing manfaat peserta | selesai | 2026-12-10 | 7b6a4342cee8ae90fc9517cd4b18a58f8d1381e1 |
-| Landing page referensi | sedang | 2026-12-11 | 1197e721e439625c946f8ba5abddc13ceac3045e |
+| Landing page referensi | selesai | 2026-12-11 | 1197e721e439625c946f8ba5abddc13ceac3045e |
 
 ### Preview Debug Sertifikat
 
@@ -22,19 +22,19 @@ bertuliskan pratinjau. Preview tidak menulis file atau membuat record
 sertifikat. Targeted test lulus 9/9; seluruh suite lulus 152 test dengan satu
 skip. Migrasi dan seeder SQLite in-memory berhasil.
 
-### Landing page referensi (sedang)
+### Landing page referensi (selesai)
 
-Header khusus landing, logo lokal, foto gedung Dinkes yang dioptimalkan, hero
+Header publik bersama, logo lokal, foto gedung Dinkes yang dioptimalkan, hero
 hijau, panel statistik, dan tata letak responsif sudah
-diterapkan. Navigasi fallback untuk halaman publik lainnya tetap tersedia.
-Browser visual check lulus pada desktop dan ponsel tanpa horizontal overflow;
-menu collapse dapat dibuka. Blade berhasil dikompilasi dan
-`LandingBenefitsTest` lulus (1 test, 16 assertions).
+diterapkan. Browser visual check lulus pada desktop dan ponsel tanpa horizontal
+overflow; menu collapse dapat dibuka. Blade berhasil dikompilasi dan
+`LandingBenefitsTest` lulus (2 tests, 53 assertions).
 
 Pada revisi navigasi, baris "Portal Magang dan PKL" serta tautan anchor bagian
-dihapus. Header landing kini memakai logo Dinkes dan tautan Beranda, Ajukan
-Magang, Cek Status, Verifikasi Sertifikat, serta tombol Masuk. Test landing
-diperbarui untuk memastikan menu dan ketiadaan baris portal.
+dihapus. Header publik yang sama kini digunakan pada landing, Ajukan Magang,
+Cek Status, Verifikasi Sertifikat, dan Masuk; semua halaman memakai logo Dinkes
+dan tautan yang sama. Header dipindahkan ke layout publik bersama, dan test
+feature memverifikasi header pada halaman publik tersebut.
 
 Suite lengkap menghasilkan 154 passed, 2 failed, 3 errors, dan 1 skipped.
 Kegagalan terpisah dari file landing dan tetap muncul saat dua test terkait

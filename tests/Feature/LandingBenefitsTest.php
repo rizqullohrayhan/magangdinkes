@@ -18,11 +18,11 @@ class LandingBenefitsTest extends TestCase
             ->assertSeeText('SIMAGANG')
             ->assertSee('img/logo-pack-final.png', false)
             ->assertDontSee('Portal Magang dan PKL')
-            ->assertSee('class="navbar-nav landing-nav-links"', false)
+            ->assertSee('class="navbar-nav public-nav-links"', false)
             ->assertSee('<a class="nav-link" href="'.route('apply').'">Ajukan Magang</a>', false)
             ->assertSee('<a class="nav-link" href="'.route('status').'">Cek Status</a>', false)
             ->assertSee('<a class="nav-link" href="'.route('verify').'">Verifikasi Sertifikat</a>', false)
-            ->assertSee('<a class="btn btn-primary landing-login-button" href="'.route('login').'">Masuk</a>', false)
+            ->assertSee('<a class="btn btn-primary public-login-button" href="'.route('login').'">Masuk</a>', false)
             ->assertDontSee('<a class="nav-link" href="#manfaat"', false)
             ->assertSeeText('Manfaat Magang bagi Semua Pihak')
             ->assertSeeText('Bagi Mahasiswa')
@@ -34,5 +34,22 @@ class LandingBenefitsTest extends TestCase
             ->assertSee('🎓')
             ->assertSee('🏥')
             ->assertSee('🏫');
+    }
+
+    /**
+     * Verify public pages share the Dinkes header for consistent navigation.
+     */
+    public function test_public_pages_share_the_dinkes_header(): void
+    {
+        foreach ([route('apply'), route('status'), route('verify'), route('login')] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee('img/logo-pack-final.png', false)
+                ->assertSee('class="navbar-nav public-nav-links"', false)
+                ->assertSee('<a class="nav-link" href="'.route('landing').'">Beranda</a>', false)
+                ->assertSee('<a class="nav-link" href="'.route('apply').'">Ajukan Magang</a>', false)
+                ->assertSee('<a class="nav-link" href="'.route('status').'">Cek Status</a>', false)
+                ->assertSee('<a class="nav-link" href="'.route('verify').'">Verifikasi Sertifikat</a>', false)
+                ->assertSee('<a class="btn btn-primary public-login-button" href="'.route('login').'">Masuk</a>', false);
+        }
     }
 }
