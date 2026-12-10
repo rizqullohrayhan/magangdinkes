@@ -507,21 +507,32 @@ body:not(.pub) #pub {
     box-shadow: 0 12px 28px rgba(15, 42, 67, .12)
 }
 
-.benefit-icon {
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    margin-bottom: 14px;
-    border-radius: 14px;
-    background: #e7f4ef;
-    font-size: 21px
+.benefit-card h3 {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--ink)
 }
 
-.benefit-card p {
-    margin: 0;
+.benefit-card .benefit-summary {
+    margin: 0 0 14px;
     color: var(--muted);
     line-height: 1.65
+}
+
+.benefit-list {
+    margin: 0;
+    padding-left: 1.15rem;
+    color: var(--ink)
+}
+
+.benefit-list li {
+    margin-bottom: 9px;
+    padding-left: 3px;
+    line-height: 1.55
+}
+
+.benefit-list li:last-child {
+    margin-bottom: 0
 }
 
 .illus {

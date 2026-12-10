@@ -2,11 +2,40 @@
 @section('title', 'Beranda')
 @section('content')
     @php
-        $benefits = [
-            ['📋', 'Administrasi Lebih Tertib', 'Alur pengajuan, verifikasi, penempatan, dan penilaian terdokumentasi dalam satu sistem.'],
-            ['⏱️', 'Pemantauan Lebih Akurat', 'Data presensi, lokasi, dan aktivitas peserta dapat dipantau secara langsung dan terverifikasi.'],
-            ['⚡', 'Pelayanan Lebih Efisien', 'SDMK dan '.__('terms.supervisor_lower').' dapat memproses berkas, tugas, revisi, serta sertifikat lebih cepat.'],
-            ['🔎', 'Transparansi & Akuntabilitas', 'Riwayat proses dan penilaian tersimpan, sehingga setiap keputusan dapat ditelusuri dengan jelas.'],
+        $benefitGroups = [
+            [
+                'Bagi Mahasiswa',
+                'Memperoleh pengalaman dan bekal kompetensi untuk memasuki dunia kerja.',
+                [
+                    'Pengalaman kerja nyata di lingkungan instansi pemerintah, khususnya sektor kesehatan.',
+                    'Peningkatan kompetensi teknis dan soft skills, seperti komunikasi, kerja tim, dan etika kerja.',
+                    'Pemahaman tentang sistem kerja birokrasi dan pelayanan publik.',
+                    'Penambahan portofolio dan kesiapan memasuki dunia kerja.',
+                    'Bimbingan langsung dari praktisi di lapangan.',
+                ],
+            ],
+            [
+                'Bagi Dinas Kesehatan',
+                'Mendukung pelaksanaan program kerja sekaligus pengembangan institusi.',
+                [
+                    'Dukungan tenaga tambahan dalam pelaksanaan kegiatan dan program kerja.',
+                    'Peningkatan kinerja unit kerja melalui kontribusi ide dan inovasi mahasiswa.',
+                    'Sarana berbagi pengetahuan dan pengalaman kepada calon tenaga kesehatan.',
+                    'Penguatan citra institusi sebagai tempat pembelajaran dan pengembangan SDM.',
+                    'Pembentukan jaringan kerja sama dengan perguruan tinggi.',
+                ],
+            ],
+            [
+                'Bagi Perguruan Tinggi',
+                'Memperkuat keterkaitan pendidikan dengan kebutuhan dunia kerja.',
+                [
+                    'Dukungan pencapaian kurikulum berbasis praktik serta link and match dengan dunia kerja.',
+                    'Perluasan jejaring kerja sama dengan instansi pemerintah.',
+                    'Umpan balik mengenai kompetensi mahasiswa dari dunia kerja.',
+                    'Peningkatan kualitas lulusan agar lebih siap kerja dan kompetitif.',
+                    'Implementasi Tri Dharma Perguruan Tinggi, khususnya pendidikan dan pengabdian.',
+                ],
+            ],
         ];
         $features = [['📍', 'Presensi Berbasis Lokasi', 'Foto, lokasi, dan waktu server dengan radius per lokasi.', 'primary'], ['📝', 'Log Aktivitas Harian', 'Catat kegiatan dan '.__('terms.supervisor_lower').' memvalidasinya.', 'success'], ['📌', 'Project & Tugas', 'Papan kanban bersama '.__('terms.supervisor_lower').'.', 'info'], ['📄', 'Laporan Akhir', 'Unggah, riwayat versi, catatan revisi.', 'warning'], ['⭐', 'Penilaian Berbobot', 'Komponen nilai transparan, bisa dikunci.', 'primary'], ['🎓', 'Sertifikat dengan QR', 'PDF resmi dengan QR verifikasi publik.', 'success']];
         $steps = [
@@ -38,18 +67,22 @@
     <div class="container py-5">
         <div class="benefit-heading">
             <div>
-                <div class="eyebrow">Manfaat untuk Dinas</div>
-                <h2>Pengelolaan Magang yang Lebih Baik</h2>
+                <div class="eyebrow">Manfaat</div>
+                <h2>Manfaat Magang bagi Semua Pihak</h2>
             </div>
-            <p>Satu sistem terpadu untuk mendukung tata kelola peserta magang dari pengajuan hingga penyelesaian.</p>
+            <p>Program magang memberi dampak positif bagi peserta, Dinas Kesehatan, dan perguruan tinggi.</p>
         </div>
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-3 mt-2">
-            @foreach ($benefits as $benefit)
+        <div class="row row-cols-1 row-cols-lg-3 g-3 mt-2">
+            @foreach ($benefitGroups as $group)
                 <div class="col">
                     <article class="card benefit-card h-100">
-                        <div class="benefit-icon" aria-hidden="true">{{ $benefit[0] }}</div>
-                        <h3>{{ $benefit[1] }}</h3>
-                        <p>{{ $benefit[2] }}</p>
+                        <h3>{{ $group[0] }}</h3>
+                        <p class="benefit-summary">{{ $group[1] }}</p>
+                        <ol class="benefit-list">
+                            @foreach ($group[2] as $benefit)
+                                <li>{{ $benefit }}</li>
+                            @endforeach
+                        </ol>
                     </article>
                 </div>
             @endforeach
