@@ -482,53 +482,108 @@ body:not(.pub) #pub {
 }
 
 .benefit-heading {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 24px
+    max-width: 760px
 }
 
 .benefit-heading h2 {
-    margin: 6px 0 0
+    margin: 7px 0 8px;
+    font-size: 32px
 }
 
 .benefit-heading > p {
-    max-width: 460px;
-    margin: 0 0 4px;
+    max-width: 680px;
+    margin: 0;
     color: var(--muted)
 }
 
 .benefit-card {
-    transition: transform .2s ease, box-shadow .2s ease
+    height: 100%;
+    padding: 24px;
+    border-radius: 18px;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease
 }
 
 .benefit-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 12px 28px rgba(15, 42, 67, .12)
+    border-color: rgba(14, 138, 125, .28);
+    box-shadow: 0 14px 32px rgba(15, 42, 67, .10)
+}
+
+.benefit-card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    margin-bottom: 12px
+}
+
+.benefit-card-header > div {
+    min-width: 0
+}
+
+.benefit-icon {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: #e7f4ef;
+    font-size: 22px
+}
+
+.benefit-index {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .12em
 }
 
 .benefit-card h3 {
+    margin: 0;
     font-size: 19px;
     font-weight: 800;
     color: var(--ink)
 }
 
 .benefit-card .benefit-summary {
-    margin: 0 0 14px;
+    min-height: 78px;
+    margin: 0 0 16px;
+    padding-bottom: 16px;
     color: var(--muted);
-    line-height: 1.65
+    line-height: 1.65;
+    border-bottom: 1px solid var(--line)
 }
 
 .benefit-list {
     margin: 0;
-    padding-left: 1.15rem;
+    padding: 0;
+    list-style: none;
     color: var(--ink)
 }
 
 .benefit-list li {
-    margin-bottom: 9px;
-    padding-left: 3px;
+    display: grid;
+    grid-template-columns: 26px 1fr;
+    gap: 8px;
+    align-items: start;
+    margin-bottom: 12px;
     line-height: 1.55
+}
+
+.benefit-list li::before {
+    content: "✓";
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #e7f4ef;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 800
 }
 
 .benefit-list li:last-child {

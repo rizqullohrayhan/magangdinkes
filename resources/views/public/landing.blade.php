@@ -5,6 +5,7 @@
         $benefitGroups = [
             [
                 'Bagi Mahasiswa',
+                '🎓',
                 'Memperoleh pengalaman dan bekal kompetensi untuk memasuki dunia kerja.',
                 [
                     'Pengalaman kerja nyata di lingkungan instansi pemerintah, khususnya sektor kesehatan.',
@@ -16,6 +17,7 @@
             ],
             [
                 'Bagi Dinas Kesehatan',
+                '🏥',
                 'Mendukung pelaksanaan program kerja sekaligus pengembangan institusi.',
                 [
                     'Dukungan tenaga tambahan dalam pelaksanaan kegiatan dan program kerja.',
@@ -27,6 +29,7 @@
             ],
             [
                 'Bagi Perguruan Tinggi',
+                '🤝',
                 'Memperkuat keterkaitan pendidikan dengan kebutuhan dunia kerja.',
                 [
                     'Dukungan pencapaian kurikulum berbasis praktik serta link and match dengan dunia kerja.',
@@ -64,23 +67,27 @@
             </div>
         </section>
     </div>
-    <div class="container py-5">
+    <div class="container benefit-section py-5">
         <div class="benefit-heading">
-            <div>
-                <div class="eyebrow">Manfaat</div>
-                <h2>Manfaat Magang bagi Semua Pihak</h2>
-            </div>
-            <p>Program magang memberi dampak positif bagi peserta, Dinas Kesehatan, dan perguruan tinggi.</p>
+            <div class="eyebrow">Manfaat</div>
+            <h2>Manfaat Magang bagi Semua Pihak</h2>
+            <p>Program magang memberikan dampak positif yang saling mendukung bagi peserta, instansi, dan institusi pendidikan.</p>
         </div>
-        <div class="row row-cols-1 row-cols-lg-3 g-3 mt-2">
-            @foreach ($benefitGroups as $group)
+        <div class="row row-cols-1 row-cols-lg-3 g-4 mt-3">
+            @foreach ($benefitGroups as $index => $group)
                 <div class="col">
                     <article class="card benefit-card h-100">
-                        <h3>{{ $group[0] }}</h3>
-                        <p class="benefit-summary">{{ $group[1] }}</p>
-                        <ol class="benefit-list">
-                            @foreach ($group[2] as $benefit)
-                                <li>{{ $benefit }}</li>
+                        <header class="benefit-card-header">
+                            <span class="benefit-icon" aria-hidden="true">{{ $group[1] }}</span>
+                            <div>
+                                <span class="benefit-index">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                                <h3>{{ $group[0] }}</h3>
+                            </div>
+                        </header>
+                        <p class="benefit-summary">{{ $group[2] }}</p>
+                        <ol class="benefit-list" start="1">
+                            @foreach ($group[3] as $benefit)
+                                <li><span>{{ $benefit }}</span></li>
                             @endforeach
                         </ol>
                     </article>
