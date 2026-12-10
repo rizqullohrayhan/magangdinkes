@@ -512,7 +512,19 @@ body:not(.pub) #pub {
 .benefit-card-header {
     display: flex;
     align-items: center;
+    gap: 12px;
     margin-bottom: 12px
+}
+
+.benefit-icon {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: #e7f4ef;
+    font-size: 21px
 }
 
 .benefit-card h3 {

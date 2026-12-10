@@ -5,6 +5,7 @@
         $benefitGroups = [
             [
                 'Bagi Mahasiswa',
+                '🎓',
                 'Memperoleh pengalaman dan bekal kompetensi untuk memasuki dunia kerja.',
                 [
                     'Pengalaman kerja nyata di lingkungan instansi pemerintah, khususnya sektor kesehatan.',
@@ -16,6 +17,7 @@
             ],
             [
                 'Bagi Dinas Kesehatan',
+                '🏥',
                 'Mendukung pelaksanaan program kerja sekaligus pengembangan institusi.',
                 [
                     'Dukungan tenaga tambahan dalam pelaksanaan kegiatan dan program kerja.',
@@ -27,6 +29,7 @@
             ],
             [
                 'Bagi Perguruan Tinggi',
+                '🤝',
                 'Memperkuat keterkaitan pendidikan dengan kebutuhan dunia kerja.',
                 [
                     'Dukungan pencapaian kurikulum berbasis praktik serta link and match dengan dunia kerja.',
@@ -75,11 +78,12 @@
                 <div class="col">
                     <article class="card benefit-card h-100">
                         <header class="benefit-card-header">
+                            <span class="benefit-icon" aria-hidden="true">{{ $group[1] }}</span>
                             <h3>{{ $group[0] }}</h3>
                         </header>
-                        <p class="benefit-summary">{{ $group[1] }}</p>
+                        <p class="benefit-summary">{{ $group[2] }}</p>
                         <ul class="benefit-list">
-                            @foreach ($group[2] as $benefit)
+                            @foreach ($group[3] as $benefit)
                                 <li>{{ $benefit }}</li>
                             @endforeach
                         </ul>
