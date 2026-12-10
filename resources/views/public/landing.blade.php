@@ -2,6 +2,12 @@
 @section('title', 'Beranda')
 @section('content')
     @php
+        $benefits = [
+            ['📋', 'Administrasi Lebih Tertib', 'Alur pengajuan, verifikasi, penempatan, dan penilaian terdokumentasi dalam satu sistem.'],
+            ['⏱️', 'Pemantauan Lebih Akurat', 'Data presensi, lokasi, dan aktivitas peserta dapat dipantau secara langsung dan terverifikasi.'],
+            ['⚡', 'Pelayanan Lebih Efisien', 'SDMK dan '.__('terms.supervisor_lower').' dapat memproses berkas, tugas, revisi, serta sertifikat lebih cepat.'],
+            ['🔎', 'Transparansi & Akuntabilitas', 'Riwayat proses dan penilaian tersimpan, sehingga setiap keputusan dapat ditelusuri dengan jelas.'],
+        ];
         $features = [['📍', 'Presensi Berbasis Lokasi', 'Foto, lokasi, dan waktu server dengan radius per lokasi.', 'primary'], ['📝', 'Log Aktivitas Harian', 'Catat kegiatan dan '.__('terms.supervisor_lower').' memvalidasinya.', 'success'], ['📌', 'Project & Tugas', 'Papan kanban bersama '.__('terms.supervisor_lower').'.', 'info'], ['📄', 'Laporan Akhir', 'Unggah, riwayat versi, catatan revisi.', 'warning'], ['⭐', 'Penilaian Berbobot', 'Komponen nilai transparan, bisa dikunci.', 'primary'], ['🎓', 'Sertifikat dengan QR', 'PDF resmi dengan QR verifikasi publik.', 'success']];
         $steps = [
             ['Pengajuan',       'Isi form dan unggah surat pengantar.'],
@@ -28,6 +34,26 @@
                 <div class="float" style="bottom:14px;right:14px"><b>{{ $issuedCertificates }}</b>Sertifikat terbit</div>
             </div>
         </section>
+    </div>
+    <div class="container py-5">
+        <div class="benefit-heading">
+            <div>
+                <div class="eyebrow">Manfaat untuk Dinas</div>
+                <h2>Pengelolaan Magang yang Lebih Baik</h2>
+            </div>
+            <p>Satu sistem terpadu untuk mendukung tata kelola peserta magang dari pengajuan hingga penyelesaian.</p>
+        </div>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-3 mt-2">
+            @foreach ($benefits as $benefit)
+                <div class="col">
+                    <article class="card benefit-card h-100">
+                        <div class="benefit-icon" aria-hidden="true">{{ $benefit[0] }}</div>
+                        <h3>{{ $benefit[1] }}</h3>
+                        <p>{{ $benefit[2] }}</p>
+                    </article>
+                </div>
+            @endforeach
+        </div>
     </div>
     <div class="container py-5">
         <div class="eyebrow">Fitur</div>
