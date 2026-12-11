@@ -31,6 +31,23 @@ use Illuminate\Support\Facades\Route;
 
 // Public landing page, account session and password reset.
 Route::get('/', [PublicController::class, 'landing'])->name('landing');
+Route::get('/manifest.webmanifest', /** Describe the installable app using the configured name and public icons. */ function () {
+    return response()->json([
+        'name' => config('app.name'),
+        'short_name' => config('app.name'),
+        'lang' => 'id',
+        'id' => './',
+        'start_url' => './',
+        'scope' => './',
+        'display' => 'standalone',
+        'background_color' => '#ffffff',
+        'theme_color' => '#0e8a7d',
+        'icons' => [
+            ['src' => 'icons/icon-192x192.png', 'sizes' => '192x192', 'type' => 'image/png'],
+            ['src' => 'icons/icon-512x512.png', 'sizes' => '512x512', 'type' => 'image/png'],
+        ],
+    ], headers: ['Content-Type' => 'application/manifest+json']);
+})->name('pwa.manifest');
 Route::get('/login', [LoginController::class, 'create'])->name('login');
 Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login')->name('login.submit');
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
