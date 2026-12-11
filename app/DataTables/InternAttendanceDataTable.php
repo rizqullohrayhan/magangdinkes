@@ -23,7 +23,7 @@ class InternAttendanceDataTable extends ScopedDataTable
     {
         $internId = $request->user()->intern?->id;
 
-        return Attendance::query()->select(['id', 'placement_id', 'date', 'check_in_at', 'check_out_at', 'status', 'approval_status', 'check_in_distance_m', 'radius_snapshot_m'])
+        return Attendance::query()->select(['id', 'placement_id', 'date', 'check_in_at', 'check_out_at', 'check_in_photo', 'check_out_photo', 'status', 'approval_status', 'check_in_distance_m', 'radius_snapshot_m'])
             ->whereHas('placement', /** Scope rows to the intern and require an active placement. */ fn ($q) => $q->where('intern_id', $internId)->where('status', 'active'))
             ->with('placement:id,intern_id');
     }
