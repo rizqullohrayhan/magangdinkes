@@ -2,6 +2,44 @@
 @section('title', 'Beranda')
 @section('content')
     @php
+        $benefitGroups = [
+            [
+                'Bagi Mahasiswa',
+                '🎓',
+                'Memperoleh pengalaman dan bekal kompetensi untuk memasuki dunia kerja.',
+                [
+                    'Pengalaman kerja nyata di lingkungan instansi pemerintah, khususnya sektor kesehatan.',
+                    'Peningkatan kompetensi teknis dan soft skills, seperti komunikasi, kerja tim, dan etika kerja.',
+                    'Pemahaman tentang sistem kerja birokrasi dan pelayanan publik.',
+                    'Penambahan portofolio dan kesiapan memasuki dunia kerja.',
+                    'Bimbingan langsung dari praktisi di lapangan.',
+                ],
+            ],
+            [
+                'Bagi Dinas Kesehatan',
+                '🏥',
+                'Mendukung pelaksanaan program kerja sekaligus pengembangan institusi.',
+                [
+                    'Dukungan tenaga tambahan dalam pelaksanaan kegiatan dan program kerja.',
+                    'Peningkatan kinerja unit kerja melalui kontribusi ide dan inovasi mahasiswa.',
+                    'Sarana berbagi pengetahuan dan pengalaman kepada calon tenaga kesehatan.',
+                    'Penguatan citra institusi sebagai tempat pembelajaran dan pengembangan SDM.',
+                    'Pembentukan jaringan kerja sama dengan perguruan tinggi.',
+                ],
+            ],
+            [
+                'Bagi Perguruan Tinggi',
+                '🏫',
+                'Memperkuat keterkaitan pendidikan dengan kebutuhan dunia kerja.',
+                [
+                    'Dukungan pencapaian kurikulum berbasis praktik serta link and match dengan dunia kerja.',
+                    'Perluasan jejaring kerja sama dengan instansi pemerintah.',
+                    'Umpan balik mengenai kompetensi mahasiswa dari dunia kerja.',
+                    'Peningkatan kualitas lulusan agar lebih siap kerja dan kompetitif.',
+                    'Implementasi Tri Dharma Perguruan Tinggi, khususnya pendidikan dan pengabdian.',
+                ],
+            ],
+        ];
         $features = [['📍', 'Presensi Berbasis Lokasi', 'Foto, lokasi, dan waktu server dengan radius per lokasi.', 'primary'], ['📝', 'Log Aktivitas Harian', 'Catat kegiatan dan '.__('terms.supervisor_lower').' memvalidasinya.', 'success'], ['📌', 'Project & Tugas', 'Papan kanban bersama '.__('terms.supervisor_lower').'.', 'info'], ['📄', 'Laporan Akhir', 'Unggah, riwayat versi, catatan revisi.', 'warning'], ['⭐', 'Penilaian Berbobot', 'Komponen nilai transparan, bisa dikunci.', 'primary'], ['🎓', 'Sertifikat dengan QR', 'PDF resmi dengan QR verifikasi publik.', 'success']];
         $steps = [
             ['Pengajuan',       'Isi form dan unggah surat pengantar.'],
@@ -13,23 +51,57 @@
             ['Sertifikat',      'Disetujui pimpinan, diunduh dengan QR verifikasi.'],
         ];
     @endphp
-    <div class="container">
-        <section class="hero2">
-            <div>
-                <div class="eyebrow">Dinas Kesehatan Provinsi Jawa Timur</div>
-                <h1>Manajemen Magang &amp; PKL <em>Lebih Tertib dan Transparan</em></h1>
-                <p>Ajukan magang, presensi, catat aktivitas, kerjakan tugas, hingga terima sertifikat dalam satu platform.
-                </p>
-                <a class="btn btn-primary" href="{{ route('apply') }}">Ajukan Magang ›</a> <a class="btn btn-outline-secondary"
-                    href="{{ route('status') }}">Cek Status</a>
+    <section class="landing-hero" id="beranda">
+        <div class="landing-hero-decoration landing-hero-decoration-one" aria-hidden="true"></div>
+        <div class="landing-hero-decoration landing-hero-decoration-two" aria-hidden="true"></div>
+        <div class="container landing-hero-inner">
+            <div class="landing-hero-copy">
+                <div class="landing-hero-eyebrow">Dinas Kesehatan Provinsi Jawa Timur</div>
+                <h1>Selamat Datang di<br><span>SIMAGANG</span><br>Dinas Kesehatan Provinsi Jawa Timur</h1>
+                <p>Platform terpadu untuk pengajuan magang dan PKL, pemantauan aktivitas, hingga penerbitan sertifikat.</p>
+                <div class="landing-hero-actions">
+                    <a class="btn landing-hero-primary" href="{{ route('apply') }}">Ajukan Magang</a>
+                    <a class="btn landing-hero-secondary" href="#manfaat">Pelajari Selengkapnya</a>
+                </div>
             </div>
-            <div class="illus">
-                <div class="float" style="top:14px;left:14px"><b>{{ $activeInterns }}</b>Peserta aktif</div>
-                <div class="float" style="bottom:14px;right:14px"><b>{{ $issuedCertificates }}</b>Sertifikat terbit</div>
-            </div>
-        </section>
+            <aside class="landing-hero-panel" aria-label="Informasi program magang">
+                <div class="landing-panel-label"><span aria-hidden="true"></span> PLATFORM MAGANG &amp; PKL</div>
+                <h2>Belajar, berkontribusi, berkembang.</h2>
+                <p>Ikuti proses magang yang terarah bersama Dinas Kesehatan Provinsi Jawa Timur.</p>
+                <div class="landing-panel-stats">
+                    <div><strong>{{ $activeInterns }}</strong><span>Peserta aktif</span></div>
+                    <div><strong>{{ $issuedCertificates }}</strong><span>Sertifikat terbit</span></div>
+                </div>
+                <div class="landing-panel-footer">Proses terintegrasi dari pengajuan hingga sertifikat</div>
+            </aside>
+        </div>
+    </section>
+    <div class="container benefit-section py-5" id="manfaat">
+        <div class="benefit-heading">
+            <div class="eyebrow">Manfaat</div>
+            <h2>Manfaat Magang bagi Semua Pihak</h2>
+            <p>Program magang memberikan dampak positif yang saling mendukung bagi peserta, instansi, dan institusi pendidikan.</p>
+        </div>
+        <div class="row row-cols-1 row-cols-lg-3 g-4 mt-3">
+            @foreach ($benefitGroups as $group)
+                <div class="col">
+                    <article class="card benefit-card h-100">
+                        <header class="benefit-card-header">
+                            <span class="benefit-icon" aria-hidden="true">{{ $group[1] }}</span>
+                            <h3>{{ $group[0] }}</h3>
+                        </header>
+                        <p class="benefit-summary">{{ $group[2] }}</p>
+                        <ul class="benefit-list">
+                            @foreach ($group[3] as $benefit)
+                                <li>{{ $benefit }}</li>
+                            @endforeach
+                        </ul>
+                    </article>
+                </div>
+            @endforeach
+        </div>
     </div>
-    <div class="container py-5">
+    <div class="container py-5" id="fitur">
         <div class="eyebrow">Fitur</div>
         <h2>Semua Kebutuhan Magang</h2>
         <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mt-3">@foreach ($features as $f)
@@ -40,7 +112,7 @@
         </div>@endforeach
         </div>
     </div>
-    <div class="container py-5">
+    <div class="container py-5" id="alur">
         <div class="card dark p-4 p-lg-5">
             <div class="eyebrow" style="color:var(--lime)">Alur</div>
             <h2 class="text-white mb-4">Langkah Magang</h2>
@@ -58,10 +130,16 @@
             </ol>
         </div>
     </div>
-    <div class="container py-5">
-        <div class="row row-cols-1 row-cols-md-2 g-3">
-            <div class="card">
-                <h3>Bidang &amp; Kuota Tersedia</h3>
+    <div class="container py-5" id="kuota">
+        <div class="row row-cols-1 row-cols-md-2 g-3 landing-info-grid">
+            <div class="card landing-quota-card">
+                <header class="landing-info-card-heading">
+                    <span class="landing-info-card-icon" aria-hidden="true">▦</span>
+                    <div>
+                        <div class="eyebrow">Kuota Magang</div>
+                        <h3>Bidang &amp; Kuota Tersedia</h3>
+                    </div>
+                </header>
                 <style>
                     .quota-scroll {
                         max-height: min(60vh, 30rem); /* maksimal 60% tinggi layar atau 30rem */
@@ -89,15 +167,22 @@
                     @endforelse
                 </div>
             </div>
-            <div class="card">
-                <h3>Syarat Pendaftaran</h3>
-                <ul style="line-height:2;color:var(--muted)">
-                    <li>Mahasiswa/siswa aktif dari institusi terdaftar</li>
-                    <li>Surat pengantar resmi (PDF)</li>
-                    <li>Periode minimal 1 bulan</li>
-                    <li>Bersedia mengikuti aturan presensi dan logbook</li>
+            <article class="card landing-requirements-card">
+                <header class="landing-info-card-heading">
+                    <span class="landing-info-card-icon" aria-hidden="true">✓</span>
+                    <div>
+                        <div class="eyebrow">Persiapan Peserta</div>
+                        <h3>Syarat Pendaftaran</h3>
+                    </div>
+                </header>
+                <p class="landing-requirements-intro">Siapkan empat hal berikut agar pengajuan magang berjalan lancar.</p>
+                <ul class="landing-requirements-list">
+                    <li><span class="landing-requirement-check" aria-hidden="true">✓</span>Mahasiswa/siswa aktif dari institusi terdaftar</li>
+                    <li><span class="landing-requirement-check" aria-hidden="true">✓</span>Surat pengantar resmi (PDF)</li>
+                    <li><span class="landing-requirement-check" aria-hidden="true">✓</span>Periode minimal 1 bulan</li>
+                    <li><span class="landing-requirement-check" aria-hidden="true">✓</span>Bersedia mengikuti aturan presensi dan logbook</li>
                 </ul>
-            </div>
+            </article>
         </div>
     </div>
     <div class="container">

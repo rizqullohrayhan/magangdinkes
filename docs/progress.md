@@ -10,6 +10,10 @@
 | Halaman Profil | selesai | 2026-12-07 | `Halaman profil selesai` |
 | Kuota sub-bidang tanpa periode | selesai | 2026-12-07 | 1ca0ab81efaeb0125a5c311e7d5216f58459a77d |
 | Preview Debug Sertifikat | selesai | 2026-12-09 | 6f83539877973f5e13919f82b05fe2c529c139e8 |
+| Landing manfaat peserta | selesai | 2026-12-10 | 7b6a4342cee8ae90fc9517cd4b18a58f8d1381e1 |
+| Landing page referensi | selesai | 2026-12-11 | 07649a1e8ddceba85671e4adfe583fd86b7e1d7a |
+| Syarat pendaftaran landing | selesai | 2026-12-11 | cfc50fb54c14b06e99809f9b78a22f6b26db1d30 |
+| Footer halaman publik | selesai | 2026-12-11 | 5137ebab53fed6ae8c824c028623e388fcb1a161 |
 
 ### Preview Debug Sertifikat
 
@@ -19,6 +23,50 @@ latar transparan, tanpa gambar tanda tangan, dan identitas penanda tangan
 bertuliskan pratinjau. Preview tidak menulis file atau membuat record
 sertifikat. Targeted test lulus 9/9; seluruh suite lulus 152 test dengan satu
 skip. Migrasi dan seeder SQLite in-memory berhasil.
+
+### Landing page referensi (selesai)
+
+Header publik bersama, logo lokal, foto gedung Dinkes yang dioptimalkan, hero
+hijau, panel statistik, dan tata letak responsif sudah
+diterapkan. Browser visual check lulus pada desktop dan ponsel tanpa horizontal
+overflow; menu collapse dapat dibuka. Blade berhasil dikompilasi dan
+`LandingBenefitsTest` lulus (2 tests, 53 assertions).
+
+Pada revisi navigasi, baris "Portal Magang dan PKL" serta tautan anchor bagian
+dihapus. Header publik yang sama kini digunakan pada landing, Ajukan Magang,
+Cek Status, Verifikasi Sertifikat, dan Masuk; semua halaman memakai logo Dinkes
+dan tautan yang sama. Header dipindahkan ke layout publik bersama, dan test
+feature memverifikasi header pada halaman publik tersebut.
+
+Suite lengkap menghasilkan 154 passed, 2 failed, 3 errors, dan 1 skipped.
+Kegagalan terpisah dari file landing dan tetap muncul saat dua test terkait
+dijalankan sendiri: `AcceptanceLetterTest` tidak menemukan session errors dan
+`DataFoundationTest` mengharapkan satu record tetapi mendapat nol. Tiga error
+lainnya berasal dari kelas `PhpOffice\PhpSpreadsheet\Spreadsheet` yang tidak
+terpasang, dikonfirmasi lewat Composer. Dependensi tidak ditambahkan tanpa
+persetujuan.
+
+Migrasi dan seeder berhasil pada SQLite in-memory. Database MySQL default tidak
+di-reset karena perintah `migrate:fresh` pada koneksi itu akan menghapus data.
+
+### Syarat pendaftaran landing (selesai)
+
+Bagian syarat pendaftaran kini berupa kartu checklist responsif; keempat syarat
+dan maknanya dipertahankan. Tinggi kartu syarat dan kuota sama-sama 596 px pada
+viewport desktop 1440 px, dengan ukuran judul 20 px yang seragam. Footer
+diperbarui dengan identitas visual, kolom navigasi, dan copyright yang
+terpusat. Sesuai konfirmasi pengguna, tautan "Mulai pengajuan" dan "Kembali ke
+atas" tetap dihapus; penutup anchor yang tersisa juga dibersihkan.
+
+`LandingBenefitsTest` lulus (2 tests, 64 assertions); Blade berhasil
+dikompilasi. Migrasi dan seeder berhasil di SQLite in-memory. Browser check
+desktop dan ponsel mengonfirmasi posisi tengah copyright tanpa horizontal
+overflow.
+
+Suite lengkap menghasilkan 155 passed, 2 failed, 3 errors, dan 1 skipped.
+Kegagalan `AcceptanceLetterTest` dan `DataFoundationTest`, serta tiga error
+PhpSpreadsheet yang belum terpasang, sama dengan baseline; tidak ada kegagalan
+baru. Database MySQL dan dependency tidak diubah.
 
 The `pre-docs` tag points to `9bf4234`, the independent commit that
 incorporated the existing PHP changes before D1. The working copy of

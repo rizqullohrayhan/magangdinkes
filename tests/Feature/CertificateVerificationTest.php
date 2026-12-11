@@ -16,12 +16,19 @@ class CertificateVerificationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Verify a public certificate result contains minimum details and the shared footer.
+     *
+     * @return void
+     */
     public function test_public_verification_shows_only_minimum_fields_and_revoked_status(): void
     {
         $certificate = Certificate::factory()->revoked()->create(['printed_name' => 'Nama Tertera', 'number' => 'SERT/DINKES/2026/0001']);
         $response = $this->get(route('certificate.verify.code', $certificate->verification_code));
         $response->assertOk()->assertSee('Nama Tertera')->assertSee('SERT/DINKES/2026/0001')->assertSee('DICABUT')
-            ->assertDontSee($certificate->placement->intern->student_number)->assertDontSee($certificate->placement->intern->phone);
+            ->assertDontSee($certificate->placement->intern->student_number)->assertDontSee($certificate->placement->intern->phone)
+            ->assertSee('<nav class="foot-links" aria-label="Navigasi footer">', false)
+            ->assertSee('class="foot-bottom"', false);
     }
 
     public function test_intern_cannot_download_another_intern_certificate(): void
