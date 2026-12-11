@@ -21,7 +21,7 @@ class CertificatePdfService
     /**
      * Bind template resolution, signer settings for certificate generation.
      *
-     * @param SettingService $settings Source of persisted workflow settings.
+     * @param  SettingService  $settings  Source of persisted workflow settings.
      */
     public function __construct(
         private readonly SettingService $settings,
@@ -84,7 +84,7 @@ class CertificatePdfService
         $background_path = public_path('img/certificate.png');
         $background_type = pathinfo($background_path, PATHINFO_EXTENSION);
         $background_data = file_get_contents($background_path);
-        $background_base64 = 'data:image/' . $background_type . ';base64,' . base64_encode($background_data);
+        $background_base64 = 'data:image/'.$background_type.';base64,'.base64_encode($background_data);
 
         return Pdf::loadView('certificates.pdf', [
             'certificate' => $certificate,
@@ -94,6 +94,7 @@ class CertificatePdfService
             'nameTop' => 250,
             'background' => $background_base64,
             'division' => $placement->subdivision->division->name,
+            'subdivision' => $placement->subdivision->name,
             'period' => $placement->start_date->translatedFormat('j F Y').' sampai '.$placement->end_date->translatedFormat('j F Y'),
             'issuedAt' => ($certificate->issue_date ?? now())->translatedFormat('j F Y'),
             'signerPosition' => $this->settings->getString('letter_signer_position'),
@@ -101,7 +102,7 @@ class CertificatePdfService
             'signerName' => $this->settings->getString('letter_signer_name'),
             'signerNip' => $this->settings->getString('letter_signer_nip'),
         ])
-        ->setPaper('a4', 'landscape')
-        ->output();
+            ->setPaper('a4', 'landscape')
+            ->output();
     }
 }
