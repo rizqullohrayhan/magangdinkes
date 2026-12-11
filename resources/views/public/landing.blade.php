@@ -57,7 +57,7 @@
         <div class="container landing-hero-inner">
             <div class="landing-hero-copy">
                 <div class="landing-hero-eyebrow">Dinas Kesehatan Provinsi Jawa Timur</div>
-                <h1>Selamat Datang di<br><span>SIMAGANG</span><br>Dinas Kesehatan Provinsi Jawa Timur</h1>
+                <h1>Selamat Datang di<br><span>{{ config('app.name') }}</span><br>Dinas Kesehatan Provinsi Jawa Timur</h1>
                 <p>Platform terpadu untuk pengajuan magang dan PKL, pemantauan aktivitas, hingga penerbitan sertifikat.</p>
                 <div class="landing-hero-actions">
                     <a class="btn landing-hero-primary" href="{{ route('apply') }}">Ajukan Magang</a>
@@ -79,7 +79,7 @@
     <div class="container benefit-section py-5" id="manfaat">
         <div class="benefit-heading">
             <div class="eyebrow">Manfaat</div>
-            <h2>Manfaat Magang bagi Semua Pihak</h2>
+            <h2>Manfaat Magang di Dinas Kesehatan Jawa Timur</h2>
             <p>Program magang memberikan dampak positif yang saling mendukung bagi peserta, instansi, dan institusi pendidikan.</p>
         </div>
         <div class="row row-cols-1 row-cols-lg-3 g-4 mt-3">
@@ -192,26 +192,4 @@
                 Magang</a>
         </div>
     </div>
-@endsection
-@section('footer')
-    <footer class="foot">
-        <div class="container row row-cols-1 row-cols-md-3 g-3">
-            <div>
-                <b style="color:var(--ink)">{{ config('app.name') }}</b>
-                <p>Sistem Manajemen Magang / PKL Dinas Kesehatan Provinsi Jawa Timur.</p>
-            </div>
-            <div>
-                <h4>Navigasi</h4>
-                <a href="{{ route('apply') }}">Ajukan Magang</a>
-                <a href="{{ route('status') }}">Cek Status</a>
-                <a href="{{ route('verify') }}">Verifikasi Sertifikat</a>
-            </div>
-            <div>
-                <h4>Akun</h4>
-                <a href="{{ route('login') }}">Masuk</a>
-            </div>
-        </div>
-        <div class="container mt-3 small">Dinas Kesehatan Provinsi Jawa Timur. Jatim © {{ date('Y') }}. All Rights Reserved
-        </div>
-    </footer>
 @endsection

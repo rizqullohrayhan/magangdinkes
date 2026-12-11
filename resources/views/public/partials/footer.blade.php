@@ -4,7 +4,7 @@
             <div class="foot-brand">
                 <span class="foot-brand-mark" aria-hidden="true">S</span>
                 <div>
-                    <a class="foot-brand-title" href="{{ route('landing') }}">SIMAGANG</a>
+                    <a class="foot-brand-title" href="{{ route('landing') }}">{{ config('app.name') }}</a>
                     <p>Sistem Manajemen Magang / PKL Dinas Kesehatan Provinsi Jawa Timur.</p>
                 </div>
             </div>
