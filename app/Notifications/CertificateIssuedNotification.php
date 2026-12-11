@@ -41,6 +41,6 @@ class CertificateIssuedNotification extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject('Sertifikat Magang '.config('app.name'))
             ->line("Sertifikat magang nomor {$this->number} telah terbit.")
-            ->action('Unduh sertifikat final', route('in.certificate.download', $this->certificateId));
+            ->action('Lihat sertifikat final', route('in.certificate.download', $this->certificateId));
     }
 }

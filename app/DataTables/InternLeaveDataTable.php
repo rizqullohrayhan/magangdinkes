@@ -34,7 +34,8 @@ class InternLeaveDataTable extends ScopedDataTable
     {
         return $table->addColumn('period', /** Format the inclusive start and end dates for display. */ fn (LeaveRequest $l) => $l->start_date?->translatedFormat('d M Y').' – '.$l->end_date?->translatedFormat('d M Y'))
             ->addColumn('type_label', /** Display the localized leave type label. */ fn (LeaveRequest $l) => $l->type->label())
-            ->addColumn('attachment', /** Link to the authorized private leave attachment download. */ fn (LeaveRequest $l) => '<a class="btn btn-sm btn-outline-primary" href="'.e(route('in.leaves.attachment', $l)).'">Unduh</a>');
+            ->addColumn('attachment', /** Link to preview a private PDF or download an image attachment. */ fn (LeaveRequest $leave) => '<a class="btn btn-sm btn-outline-primary" href="'.e(route('in.leaves.attachment', $leave)).'"'
+                .($leave->hasPdfAttachment() ? ' target="_blank" rel="noopener">Lihat PDF' : '>Unduh').'</a>');
     }
 
     /**

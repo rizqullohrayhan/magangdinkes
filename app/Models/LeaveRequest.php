@@ -47,6 +47,16 @@ class LeaveRequest extends Model
         ];
     }
 
+    /**
+     * Identify PDF attachments from the extension generated for the validated upload.
+     *
+     * @return bool Whether the attachment can be shown in the PDF viewer.
+     */
+    public function hasPdfAttachment(): bool
+    {
+        return strcasecmp(pathinfo($this->attachment_path ?? '', PATHINFO_EXTENSION), 'pdf') === 0;
+    }
+
     /** Retrieve the placement associated with this leave request. */
     public function placement(): BelongsTo
     {

@@ -103,6 +103,7 @@
         form.dataset.defaultLocation = button.dataset.location;
         form.elements.start_date.value = button.dataset.start;
         form.elements.end_date.value = button.dataset.end;
+        form.elements.end_date.dispatchEvent(new Event('date:sync'));
         form.elements.start_date.dispatchEvent(new Event('change'));
         bootstrap.Modal.getOrCreateInstance(document.getElementById('edit-placement-modal')).show();
     });

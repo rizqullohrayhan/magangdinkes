@@ -140,16 +140,18 @@ class AcceptanceLetterTest extends TestCase
         ])->assertSessionHasErrors('captcha');
         $response = $this->withSession(['captcha_answer' => 6])->post(route('status.submit'), [
             'tracking_code' => $application->tracking_code, 'captcha' => '6',
-        ])->assertOk()->assertSee('Unduh surat penerimaan')->assertDontSee('Ketua &amp;', false);
+        ])->assertOk()->assertSee('Lihat surat penerimaan')->assertSee('target="_blank" rel="noopener"', false)->assertDontSee('Ketua &amp;', false);
         preg_match('/href="([^"]*signature=[^"]*)"/', $response->getContent(), $link);
         $this->assertArrayHasKey(1, $link);
         $download = html_entity_decode($link[1]);
-        $this->get($download)->assertDownload($filename);
+        $this->get($download)->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'inline; filename='.$filename);
         $this->get(URL::temporarySignedRoute('acceptance-letters.public-download', now()->subMinute(), ['letter' => $letter->id]))->assertForbidden();
 
         $participant = $application->members()->where('is_leader', true)->sole()->intern->user;
-        $this->actingAs($participant)->get(route('in.dashboard'))->assertOk()->assertSee('Unduh surat penerimaan');
-        $this->get(route('in.acceptance-letters.final', $letter))->assertDownload($filename);
+        $this->actingAs($participant)->get(route('in.dashboard'))->assertOk()->assertSee('Lihat surat penerimaan')->assertSee('target="_blank" rel="noopener"', false);
+        $this->get(route('in.acceptance-letters.final', $letter))->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'inline; filename='.$filename);
         $this->post(route('logout'))->assertRedirect(route('login'));
         $this->actingAs(User::factory()->intern()->create())->get(route('in.acceptance-letters.final', $letter))->assertForbidden();
         Storage::disk('local')->delete($letter->refresh()->final_path);

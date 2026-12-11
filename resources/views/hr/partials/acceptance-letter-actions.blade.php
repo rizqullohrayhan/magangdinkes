@@ -3,7 +3,7 @@
     @if ($letter)
         <a href="{{ route('hr.acceptance-letters.draft', $letter) }}" class="btn btn-outline-primary btn-sm">Unduh draft (.docx)</a>
         @if ($letter->status === \App\Enums\LetterStatus::ISSUED)
-            <a href="{{ route('hr.acceptance-letters.final', $letter) }}" class="btn btn-outline-primary btn-sm">Unduh PDF final</a>
+            <a href="{{ route('hr.acceptance-letters.final', $letter) }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">Lihat PDF final</a>
         @endif
     @endif
     @if (! $letter || $letter->status === \App\Enums\LetterStatus::DRAFT)

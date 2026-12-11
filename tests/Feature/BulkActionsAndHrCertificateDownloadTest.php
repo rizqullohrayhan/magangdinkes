@@ -259,14 +259,14 @@ class BulkActionsAndHrCertificateDownloadTest extends TestCase
         $this->actingAs($admin)->get(route('hr.certificate-requests'))->assertOk();
         $page = $this->getJson(route('hr.certificates.data'))->assertOk();
         $links = implode(' ', array_column($page->json('data'), 'actions'));
-        $this->assertStringContainsString(route('hr.certificates.download', $issued), $links);
+        $this->assertStringContainsString(route('hr.certificates.download', $issued).'" target="_blank" rel="noopener"', $links);
         foreach ([$draft, $rejected, $revoked] as $unavailable) {
             $this->assertStringNotContainsString(route('hr.certificates.download', $unavailable), $links);
         }
 
         $this->actingAs($admin)->get(route('hr.certificates.download', $issued))
             ->assertOk()->assertHeader('content-type', 'application/pdf')
-            ->assertHeader('content-disposition', 'attachment; filename=Sertifikat-SERT-DINKES-2026-0001-nama-peserta.pdf');
+            ->assertHeader('content-disposition', 'inline; filename=Sertifikat-SERT-DINKES-2026-0001-nama-peserta.pdf');
         $this->assertDatabaseHas('audit_logs', [
             'user_id' => $admin->id, 'action' => 'certificate_downloaded', 'table_name' => 'certificates', 'record_id' => $issued->id,
         ]);

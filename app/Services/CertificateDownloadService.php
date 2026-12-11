@@ -27,7 +27,7 @@ class CertificateDownloadService
      *
      * @param Certificate $certificate Certificate whose draft or final state is being used.
      * @param bool $draft Whether to stream the draft path instead of the issued final path.
-     * @return StreamedResponse Attachment response streaming the selected PDF.
+     * @return StreamedResponse Inline response streaming the selected PDF.
      * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the request fails an explicit access, resource or input check.
      */
     public function download(Certificate $certificate, bool $draft = false): StreamedResponse
@@ -43,6 +43,6 @@ class CertificateDownloadService
         $number = trim((string) preg_replace('/[^A-Za-z0-9.-]+/', '-', $certificate->number ?? ''), '-') ?: 'tanpa-nomor';
         $label = $draft ? 'Draft-Sertifikat' : 'Sertifikat-'.$number;
 
-        return $disk->download($path, "{$label}-{$name}.pdf", ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store']);
+        return $disk->response($path, "{$label}-{$name}.pdf", ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 }

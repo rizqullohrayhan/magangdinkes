@@ -195,7 +195,10 @@
         for (const [key, field] of Object.entries(fields(row))) {
           if (!values[key].value) continue;
           if (field.tagName === 'SELECT') field.dataset.selected = values[key].value;
-          else field.value = values[key].value;
+          else {
+            field.value = values[key].value;
+            if (field.type === 'date') field.dispatchEvent(new Event('date:sync'));
+          }
         }
       });
       refresh();

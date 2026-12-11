@@ -9,7 +9,7 @@
         @if ($certificate->status === \App\Enums\CertificateStatus::ISSUED)
             <p>{{ $certificate->number }}</p>
             @if ($certificate->file_path)
-                <a class="btn btn-primary" href="{{ route('in.certificate.download', $certificate) }}">Unduh final</a>
+                <a class="btn btn-primary" href="{{ route('in.certificate.download', $certificate) }}" target="_blank" rel="noopener">Lihat sertifikat final</a>
             @endif
         @endif
     </div>

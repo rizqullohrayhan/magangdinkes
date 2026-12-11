@@ -67,7 +67,9 @@ class CertificateIssuanceTest extends TestCase
         $this->assertSame($placement->intern->user->name, $certificate->printed_name);
         $path = $certificate->draft_path;
         $this->assertStringStartsWith('%PDF-', Storage::disk('local')->get($path));
-        $this->get(route('hr.certificates.draft', $certificate))->assertOk()->assertDownload();
+        $response = $this->get(route('hr.certificates.draft', $certificate))
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('inline;', $response->headers->get('Content-Disposition'));
         $this->assertDatabaseHas('audit_logs', ['action' => 'certificate_draft_downloaded', 'record_id' => $certificate->id]);
         $this->post(route('hr.certificates.regenerate', $certificate))->assertSessionHasNoErrors();
         Storage::disk('local')->assertMissing($path);
@@ -209,7 +211,9 @@ class CertificateIssuanceTest extends TestCase
         ]);
         $certificateOwner = $issued->placement->intern;
         Storage::disk('local')->put($issued->file_path, '%PDF-final');
-        $this->actingAs($certificateOwner->user)->get(route('in.certificate.download', $issued))->assertDownload();
+        $response = $this->actingAs($certificateOwner->user)->get(route('in.certificate.download', $issued))
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('inline;', $response->headers->get('Content-Disposition'));
         $this->assertDatabaseHas('audit_logs', ['user_id' => $certificateOwner->user_id, 'action' => 'certificate_downloaded', 'record_id' => $issued->id]);
         $this->get(route('certificate.verify.code', $issued->verification_code))->assertOk()
             ->assertSee('SAH')->assertSee($issued->number)->assertSee($issued->printed_name)->assertDontSee($certificateOwner->phone);

@@ -70,12 +70,12 @@
                     <div class="form-check mt-3"><input class="form-check-input" type="checkbox" value="0"
                             id="bulk-custom-period" data-toggle-bulk-period><label class="form-check-label"
                             for="bulk-custom-period">Gunakan satu periode untuk semua pengajuan</label></div>
-                    <div class="row g-3 mt-1" data-bulk-period-fields hidden>
+                    <fieldset class="row g-3 mt-1" data-bulk-period-fields hidden disabled>
                         <div class="col-md-6"><label class="form-label" for="bulk-start-date">Mulai</label><input
                                 class="form-control" id="bulk-start-date" type="date" name="start_date"></div>
                         <div class="col-md-6"><label class="form-label" for="bulk-end-date">Selesai</label><input
                                 class="form-control" id="bulk-end-date" type="date" name="end_date"></div>
-                    </div>
+                    </fieldset>
                 </div>
                 <div class="modal-footer"><button class="btn btn-outline-secondary" type="button"
                         data-bs-dismiss="modal">Batal</button><button class="btn btn-primary" type="submit">Terima dan

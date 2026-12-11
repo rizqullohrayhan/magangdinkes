@@ -214,7 +214,17 @@ class SupervisorPortalController extends Controller
         abort_unless($this->portal->activePlacements(request()->user())->whereKey($leave->placement_id)->exists(), 403);
         abort_if(! $leave->attachment_path || ! Storage::disk('local')->exists($leave->attachment_path), 404);
 
-        return Storage::disk('local')->download($leave->attachment_path);
+        $disk = Storage::disk('local');
+
+        if ($leave->hasPdfAttachment()) {
+            return $disk->response($leave->attachment_path, null, [
+                'Content-Type' => 'application/pdf',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
+        return $disk->download($leave->attachment_path);
     }
 
     /**
@@ -303,7 +313,11 @@ class SupervisorPortalController extends Controller
         abort_unless(in_array($report->placement?->status, [PlacementStatus::ACTIVE, PlacementStatus::COMPLETED], true), 403);
         abort_unless(Storage::disk('local')->exists($report->file_path), 404);
 
-        return Storage::disk('local')->download($report->file_path, "laporan-v{$report->version}.pdf");
+        return Storage::disk('local')->response($report->file_path, "laporan-v{$report->version}.pdf", [
+            'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**

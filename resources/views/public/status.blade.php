@@ -24,7 +24,7 @@
                 <x-badge :label="$result['status']" :color="$result['color']" />
                 <p class="mt-3 mb-0">Anggota diterima: {{ $result['accepted_count'] }} | Ditolak: {{ $result['rejected_count'] }}</p>
                 @if ($result['letter_url'])
-                    <a class="btn btn-primary mt-3" href="{{ $result['letter_url'] }}">Unduh surat penerimaan</a>
+                    <a class="btn btn-primary mt-3" href="{{ $result['letter_url'] }}" target="_blank" rel="noopener">Lihat surat penerimaan</a>
                 @endif
                 <h3 class="h5 mt-4">Riwayat pengajuan</h3>
                 <ol class="list-group list-group-numbered">

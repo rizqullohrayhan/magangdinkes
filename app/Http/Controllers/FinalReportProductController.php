@@ -80,7 +80,7 @@ class FinalReportProductController extends Controller
     }
 
     /**
-     * Authorize product visibility and stream only an existing private file product with a sanitized name.
+     * Authorize product visibility and serve the private file with a sanitized name, displaying PDFs inline.
      *
      * @param FinalReportProduct $product Placement deliverable being modified or downloaded.
      * @return StreamedResponse
@@ -96,8 +96,8 @@ class FinalReportProductController extends Controller
         $extension = pathinfo($product->file_path, PATHINFO_EXTENSION);
         $name = Str::limit(Str::slug(pathinfo($product->original_name ?? '', PATHINFO_FILENAME)), 100, '') ?: 'hasil-produk';
 
-        return $disk->download($product->file_path, $name.'.'.$extension, [
+        return $disk->response($product->file_path, $name.'.'.$extension, [
             'Content-Type' => $product->mime, 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ], $product->isPdf() ? 'inline' : 'attachment');
     }
 }

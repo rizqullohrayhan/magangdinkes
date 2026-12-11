@@ -24,7 +24,7 @@ class AcceptanceLetterDownloadController extends Controller
     {
         Gate::authorize('manage', AcceptanceLetter::class);
 
-        return $this->download($letter, $letter->draft_path, 'docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        return $this->serve($letter, $letter->draft_path, 'docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     }
 
     /**
@@ -54,12 +54,11 @@ class AcceptanceLetterDownloadController extends Controller
     {
         abort_unless($letter->status === LetterStatus::ISSUED, 404, 'Surat penerimaan belum tersedia.');
 
-        return $this->download($letter, $letter->final_path, 'pdf', 'application/pdf');
+        return $this->serve($letter, $letter->final_path, 'pdf', 'application/pdf');
     }
 
     /**
-     * Require an existing private file and stream it using a filename derived from the application
-     * tracking code.
+     * Serve an existing private file under its tracking code, with inline display for PDFs.
      *
      * @param AcceptanceLetter $letter Acceptance letter selected for issuance or download.
      * @param string|null $path Relative path on the private local disk.
@@ -68,15 +67,15 @@ class AcceptanceLetterDownloadController extends Controller
      * @return StreamedResponse
      * @throws \Symfony\Component\HttpKernel\Exception\HttpException If an explicit access or availability check fails.
      */
-    private function download(AcceptanceLetter $letter, ?string $path, string $extension, string $mime): StreamedResponse
+    private function serve(AcceptanceLetter $letter, ?string $path, string $extension, string $mime): StreamedResponse
     {
         if (! $path || ! Storage::disk('local')->exists($path)) {
             throw new HttpResponseException(response()->view('public.letter-unavailable', [], 404));
         }
         $code = preg_replace('/[^A-Za-z0-9_-]/', '-', $letter->application->tracking_code);
 
-        return Storage::disk('local')->download($path, "Surat-Penerimaan-{$code}.{$extension}", [
-            'Content-Type' => $mime, 'Cache-Control' => 'private, no-store',
-        ]);
+        return Storage::disk('local')->response($path, "Surat-Penerimaan-{$code}.{$extension}", [
+            'Content-Type' => $mime, 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
+        ], $mime === 'application/pdf' ? 'inline' : 'attachment');
     }
 }

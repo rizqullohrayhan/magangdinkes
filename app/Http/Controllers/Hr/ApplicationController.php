@@ -141,10 +141,10 @@ class ApplicationController extends Controller
 
         $safeCode = preg_replace('/[^A-Za-z0-9_-]/', '-', $application->tracking_code);
 
-        return Storage::disk('local')->download(
+        return Storage::disk('local')->response(
             $application->cover_letter_path,
             "Surat-Pengantar-{$safeCode}.pdf",
-            ['Content-Type' => 'application/pdf']
+            ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']
         );
     }
 

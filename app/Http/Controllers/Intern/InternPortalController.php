@@ -36,6 +36,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -211,11 +212,11 @@ class InternPortalController extends Controller
      *
      * @param Attendance $attendance Attendance row selected for review, correction or photo access.
      * @param string $type Attendance direction for the route, in or out.
-     * @return StreamedResponse
+     * @return BinaryFileResponse
      * @throws \Illuminate\Auth\Access\AuthorizationException If the applicable Gate ability is denied.
      * @throws \Symfony\Component\HttpKernel\Exception\HttpException If an explicit access or availability check fails.
      */
-    public function attendancePhoto(Attendance $attendance, string $type): StreamedResponse
+    public function attendancePhoto(Attendance $attendance, string $type): BinaryFileResponse
     {
         $this->assertCurrentPlacement((int) $attendance->placement_id);
         Gate::authorize('view', $attendance);
@@ -223,7 +224,8 @@ class InternPortalController extends Controller
         $path = $type === 'in' ? $attendance->check_in_photo : $attendance->check_out_photo;
         abort_if(! $path || ! Storage::disk('local')->exists($path), 404);
 
-        return Storage::disk('local')->download($path);
+        // return Storage::disk('local')->download($path);
+        return response()->file(Storage::disk('local')->path($path));
     }
 
     /**
@@ -294,7 +296,17 @@ class InternPortalController extends Controller
         Gate::authorize('view', $leave);
         abort_if(! $leave->attachment_path || ! Storage::disk('local')->exists($leave->attachment_path), 404);
 
-        return Storage::disk('local')->download($leave->attachment_path);
+        $disk = Storage::disk('local');
+
+        if ($leave->hasPdfAttachment()) {
+            return $disk->response($leave->attachment_path, null, [
+                'Content-Type' => 'application/pdf',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
+        return $disk->download($leave->attachment_path);
     }
 
     /**
@@ -557,6 +569,10 @@ class InternPortalController extends Controller
         Gate::authorize('view', $report);
         abort_unless(Storage::disk('local')->exists($report->file_path), 404);
 
-        return Storage::disk('local')->download($report->file_path, "laporan-akhir-v{$report->version}.pdf");
+        return Storage::disk('local')->response($report->file_path, "laporan-akhir-v{$report->version}.pdf", [
+            'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

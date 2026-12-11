@@ -27,6 +27,16 @@ class FinalReportProduct extends Model
         return ['type' => FinalReportProductType::class, 'size' => 'integer', 'sort_order' => 'integer'];
     }
 
+    /**
+     * Identify a PDF file from the MIME type recorded when validating the upload.
+     *
+     * @return bool Whether the file can be shown in the PDF viewer.
+     */
+    public function isPdf(): bool
+    {
+        return $this->type === FinalReportProductType::FILE && $this->mime === 'application/pdf';
+    }
+
     /** Retrieve the placement associated with this final report product. */
     public function placement(): BelongsTo
     {

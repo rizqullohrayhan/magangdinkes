@@ -105,12 +105,14 @@ class ProjectLinksAndFinalProductsTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertSame(2, $report->placement->finalReports()->count());
         $this->assertSame([$file->id, $link->id], $placement->finalReportProducts()->pluck('id')->all());
-        $this->get(route('in.final-report-products.download', $file))->assertDownload('produk.pdf');
+        $this->get(route('in.final-report-products.download', $file))->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'inline; filename=produk.pdf');
 
         $this->actingAs($placement->supervisor->user)->get(route('sv.final-reports'))->assertOk()
             ->assertSee($file->title)->assertSee('Buka tautan produk')
             ->assertDontSee('<script>teks</script>', false);
-        $this->get(route('sv.final-report-products.download', $file))->assertDownload('produk.pdf');
+        $this->get(route('sv.final-report-products.download', $file))->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'inline; filename=produk.pdf');
         $this->get(route('sv.final-report-products.download', $link))->assertNotFound();
         $this->actingAs(Supervisor::factory()->create()->user)->get(route('sv.final-report-products.download', $file))->assertForbidden();
         $this->actingAs(Placement::factory()->active()->create()->intern->user);
@@ -120,9 +122,14 @@ class ProjectLinksAndFinalProductsTest extends TestCase
 
         $placement->update(['status' => PlacementStatus::COMPLETED]);
         $latest = $placement->finalReports()->orderByDesc('version')->firstOrFail();
-        $this->actingAs($placement->supervisor->user)->get(route('sv.final-reports.file', $latest))->assertDownload();
+        $this->actingAs($placement->supervisor->user)->get(route('sv.final-reports.file', $latest))
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', "inline; filename=laporan-v{$latest->version}.pdf");
         $this->actingAs($participant)->get(route('in.final-report'))->assertOk()->assertSee($file->title)
             ->assertDontSee('Simpan hasil produk');
+        $this->get(route('in.final-report.download', $latest))
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', "inline; filename=laporan-akhir-v{$latest->version}.pdf");
     }
 
     public function test_file_metadata_can_change_without_upload_and_approval_freezes_all_writes(): void
@@ -146,6 +153,9 @@ class ProjectLinksAndFinalProductsTest extends TestCase
         $this->actingAs($placement->supervisor->user)->post(route('sv.final-reports.decision', $report), ['decision' => 'approve'])
             ->assertSessionHasNoErrors();
         $this->actingAs($placement->intern->user)->get(route('in.final-report'))->assertOk()->assertDontSee('Simpan hasil produk');
+        $this->get(route('in.final-report.download', $latest))
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', "inline; filename=laporan-akhir-v{$latest->version}.pdf");
         $this->put($target, ['title' => 'Ubah terkunci', 'type' => 'link', 'url' => 'https://example.test'])->assertForbidden();
         $this->delete(route('in.final-report-products.destroy', $file))->assertForbidden();
         $this->post(route('in.final-report-products.store'), ['products' => [['title' => 'Baru', 'type' => 'link', 'url' => 'https://example.test']]])->assertForbidden();

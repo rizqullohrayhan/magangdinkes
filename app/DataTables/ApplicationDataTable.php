@@ -109,7 +109,7 @@ class ApplicationDataTable
             ->addColumn(
                 'cover_letter',
                 /** Link to the authorized private cover letter download. */
-                fn(Application $application): string => '<a class="btn btn-outline-primary btn-sm" href="' . e(route('hr.applications.cover-letter', $application)) . '">Unduh PDF</a>'
+                fn(Application $application): string => '<a class="btn btn-outline-primary btn-sm" href="' . e(route('hr.applications.cover-letter', $application)) . '" target="_blank" rel="noopener">Lihat PDF</a>'
             )
             ->addColumn(
                 'actions',

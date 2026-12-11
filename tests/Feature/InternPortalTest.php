@@ -26,6 +26,34 @@ class InternPortalTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Verify that both portals open private PDF attachments inline and still download images.
+     */
+    public function test_portals_preview_pdf_leave_attachments_and_download_images(): void
+    {
+        $disk = Storage::fake('local');
+        $placement = Placement::factory()->active()->create();
+        $pdf = LeaveRequest::factory()->for($placement)->create(['attachment_path' => 'leaves/izin.pdf']);
+        $image = LeaveRequest::factory()->for($placement)->create(['attachment_path' => 'leaves/izin.png']);
+        $disk->put($pdf->attachment_path, '%PDF-1.4');
+        $disk->put($image->attachment_path, 'image');
+
+        foreach ([
+            [$placement->intern->user, 'in.leaves.data', 'in.leaves.attachment'],
+            [$placement->supervisor->user, 'sv.approvals.leaves.data', 'sv.approvals.leave-attachment'],
+        ] as [$user, $tableRoute, $attachmentRoute]) {
+            $rows = $this->actingAs($user)->getJson(route($tableRoute))->assertOk()->json('data');
+            $links = implode(' ', array_column($rows, 'attachment'));
+            $this->assertStringContainsString(route($attachmentRoute, $pdf).'" target="_blank" rel="noopener"', $links);
+            $this->assertStringContainsString(route($attachmentRoute, $image).'">Unduh', $links);
+
+            $this->get(route($attachmentRoute, $pdf))->assertOk()
+                ->assertHeader('Content-Type', 'application/pdf')
+                ->assertHeader('Content-Disposition', 'inline; filename=izin.pdf');
+            $this->get(route($attachmentRoute, $image))->assertDownload('izin.png');
+        }
+    }
+
     protected function tearDown(): void
     {
         Carbon::setTestNow();

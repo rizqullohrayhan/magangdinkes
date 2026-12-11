@@ -3,7 +3,7 @@
 @section('content')
 <x-page-title title="Laporan Akhir Peserta" />
 <div class="card"><x-datatable id="supervisor-final-reports-table" :columns="[['title' => 'Peserta'], ['title' => 'Versi'], ['title' => 'Dikirim'], ['title' => 'Berkas'], ['title' => 'Hasil Produk'], ['title' => 'Tinjauan']]" mode="client"><tbody>
-@forelse($reports as $report)<tr><td>{{ $report->placement->intern->user->name }}</td><td>v{{ $report->version }} · <x-badge :label="$report->status->label()" :color="$report->status->color()" /></td><td>{{ $report->submitted_at?->translatedFormat('j M Y H:i') }}</td><td><a href="{{ route('sv.final-reports.file',$report) }}">Unduh PDF</a></td>
+@forelse($reports as $report)<tr><td>{{ $report->placement->intern->user->name }}</td><td>v{{ $report->version }} · <x-badge :label="$report->status->label()" :color="$report->status->color()" /></td><td>{{ $report->submitted_at?->translatedFormat('j M Y H:i') }}</td><td><a href="{{ route('sv.final-reports.file',$report) }}" target="_blank" rel="noopener">Lihat PDF</a></td>
 <td>
     <details>
         <summary>{{ $report->placement->finalReportProducts->count() }} hasil produk</summary>

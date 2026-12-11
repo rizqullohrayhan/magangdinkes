@@ -100,7 +100,8 @@ class PhaseThreeApplicationWorkflowTest extends TestCase
         $this->actingAs(User::factory()->hrAdmin()->create())
             ->get(route('hr.applications.cover-letter', $application))
             ->assertOk()
-            ->assertDownload("Surat-Pengantar-{$application->tracking_code}.pdf");
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', "inline; filename=Surat-Pengantar-{$application->tracking_code}.pdf");
     }
 
     public function test_rejection_requires_reason_updates_history_and_queues_email(): void

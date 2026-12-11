@@ -42,7 +42,8 @@ class SupervisorLeaveDataTable extends ScopedDataTable
         return $table->addColumn('intern_name', /** Resolve intern name for the table row. */ fn (LeaveRequest $l) => $l->placement?->intern?->user?->name)
             ->addColumn('type_label', /** Display the localized leave type label. */ fn (LeaveRequest $l) => $l->type->label())
             ->addColumn('period', /** Format the inclusive start and end dates for display. */ fn (LeaveRequest $l) => $l->start_date?->translatedFormat('d M Y').' – '.$l->end_date?->translatedFormat('d M Y'))
-            ->addColumn('attachment', /** Link to the authorized private leave attachment download. */ fn (LeaveRequest $l) => '<a href="'.e(route('sv.approvals.leave-attachment', $l)).'">Unduh lampiran</a>')
+            ->addColumn('attachment', /** Link to preview a private PDF or download an image attachment. */ fn (LeaveRequest $leave) => '<a href="'.e(route('sv.approvals.leave-attachment', $leave)).'"'
+                .($leave->hasPdfAttachment() ? ' target="_blank" rel="noopener">Lihat PDF' : '>Unduh lampiran').'</a>')
             ->addColumn('actions', /** Render row actions for the current screen. */ fn (LeaveRequest $l) => view('sv.partials.approval-action', ['route' => route('sv.approvals.leave', $l), 'id' => 'leave-'.$l->id])->render())
             ->orderColumn('intern_name', 'placement_id $1')
             ->filterColumn('intern_name', /** Apply search to the related intern name column. */ fn ($q, $keyword) => $q->whereHas('placement.intern.user', /** Apply the search keyword through placement.intern.user. */ fn ($u) => $u->where('name', 'like', "%{$keyword}%")));

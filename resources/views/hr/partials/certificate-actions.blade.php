@@ -11,7 +11,7 @@
         </form>
     @elseif ($status === \App\Enums\CertificateStatus::Draft)
         @if ($certificate->draft_path)
-            <a class="btn btn-outline-primary btn-sm" href="{{ route('hr.certificates.draft', $certificate) }}">Unduh Draft</a>
+            <a class="btn btn-outline-primary btn-sm" href="{{ route('hr.certificates.draft', $certificate) }}" target="_blank" rel="noopener">Lihat draft</a>
             <a class="btn btn-primary btn-sm" href="{{ route('hr.certificates.issue-form', $certificate) }}">Unggah Sertifikat Final</a>
         @endif
         <form method="POST" action="{{ route('hr.certificates.regenerate', $certificate) }}" data-disable-on-submit>
@@ -20,7 +20,7 @@
         </form>
     @elseif ($status === \App\Enums\CertificateStatus::ISSUED)
         @if ($certificate->file_path)
-            <a class="btn btn-outline-primary btn-sm" href="{{ route('hr.certificates.download', $certificate) }}">Unduh Final</a>
+            <a class="btn btn-outline-primary btn-sm" href="{{ route('hr.certificates.download', $certificate) }}" target="_blank" rel="noopener">Lihat sertifikat final</a>
         @endif
         <a class="btn btn-outline-secondary btn-sm" href="{{ route('hr.certificates.issue-form', $certificate) }}">Ganti PDF Final</a>
         <button type="button" class="btn btn-outline-danger btn-sm" data-decision="reject"

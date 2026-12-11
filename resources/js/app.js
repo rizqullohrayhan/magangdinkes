@@ -320,7 +320,10 @@ document.querySelector('[data-toggle-bulk-period]')?.addEventListener('change', 
     const form = checkbox.closest('form');
     const fields = form?.querySelector('[data-bulk-period-fields]');
     const mode = form?.querySelector('[name="use_requested_period"]');
-    if (fields) fields.hidden = !checkbox.checked;
+    if (fields) {
+        fields.hidden = !checkbox.checked;
+        fields.disabled = !checkbox.checked;
+    }
     if (mode) mode.value = checkbox.checked ? '0' : '1';
     form?.querySelector('[name="start_date"]')?.toggleAttribute('required', checkbox.checked);
     form?.querySelector('[name="end_date"]')?.toggleAttribute('required', checkbox.checked);
