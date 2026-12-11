@@ -12,11 +12,14 @@ class GradeComponentSeeder extends Seeder
     public function run(): void
     {
         $components = [
-            ['name' => 'Disiplin & kehadiran', 'weight' => 20.00, 'sort_order' => 1],
-            ['name' => 'Kualitas pekerjaan', 'weight' => 30.00, 'sort_order' => 2],
-            ['name' => 'Inisiatif', 'weight' => 15.00, 'sort_order' => 3],
-            ['name' => 'Komunikasi & kerja sama', 'weight' => 15.00, 'sort_order' => 4],
-            ['name' => 'Laporan akhir', 'weight' => 20.00, 'sort_order' => 5],
+            ['name' => 'Kedisiplian dan Kehadiran', 'weight' => 12.50, 'sort_order' => 1],
+            ['name' => 'Berfikir Kritis, Kreatifitas dan Analitis', 'weight' => 12.50, 'sort_order' => 2],
+            ['name' => 'Kemampuan Komunikasi Lisan', 'weight' => 12.50, 'sort_order' => 3],
+            ['name' => 'Kemampuan Komunikasi Tertulis', 'weight' => 12.50, 'sort_order' => 4],
+            ['name' => 'Penampilan', 'weight' => 12.50, 'sort_order' => 5],
+            ['name' => 'Kemampuan Teknikal', 'weight' => 12.50, 'sort_order' => 6],
+            ['name' => 'Kemampuan Bekerja Sama dalam Tim', 'weight' => 12.50, 'sort_order' => 7],
+            ['name' => 'Hasil Pekerjaan (Kontribusi)', 'weight' => 12.50, 'sort_order' => 8],
         ];
 
         foreach ($components as $component) {
