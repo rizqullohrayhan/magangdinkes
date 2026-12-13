@@ -40,6 +40,19 @@ class PhaseThreeMasterDataTest extends TestCase
             ->get(route('hr.master.divisions.index'))->assertForbidden();
     }
 
+    /** Keep hidden division options in row actions out of the subdivision search index. */
+    public function test_subdivision_search_excludes_the_edit_form_column(): void
+    {
+        $this->actingAs(User::factory()->hrAdmin()->create());
+
+        $this->get(route('hr.master.subdivisions.index'))->assertOk()->assertSee('data-dt-columns="'.e(json_encode([
+            ['title' => 'Data'],
+            ['title' => 'Informasi'],
+            ['title' => 'Status'],
+            ['title' => 'Aksi', 'searchable' => false],
+        ])).'"', false);
+    }
+
     public function test_division_subdivision_and_quota_crud_allow_one_quota_per_subdivision(): void
     {
         $this->actingAs(User::factory()->hrAdmin()->create());

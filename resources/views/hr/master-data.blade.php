@@ -11,7 +11,13 @@
                 ['title' => 'Status'],
                 ['title' => 'Aksi'],
             ]
-            : [['title' => 'Data'], ['title' => 'Informasi'], ['title' => 'Status'], ['title' => 'Aksi']];
+            : [
+                ['title' => 'Data'],
+                ['title' => 'Informasi'],
+                ['title' => 'Status'],
+                // Subdivision edit forms repeat every division name in their dropdown.
+                ['title' => 'Aksi', 'searchable' => $resource !== 'subdivisions'],
+            ];
     @endphp
     @if($resource === 'grade-components')
         <div class="alert {{ abs($activeWeightTotal - 100) < 0.01 ? 'alert-success' : 'alert-warning' }}">
