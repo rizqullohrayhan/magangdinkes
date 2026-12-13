@@ -20,7 +20,7 @@ class LandingBenefitsTest extends TestCase
 
         $response->assertOk()
             ->assertSeeText('Selamat Datang di')
-            ->assertSeeText('SIMAGANG')
+            ->assertSeeText(config('app.name'))
             ->assertSee('img/logo-pack-final.png', false)
             ->assertDontSee('Portal Magang dan PKL')
             ->assertSee('class="navbar-nav public-nav-links"', false)
@@ -29,7 +29,7 @@ class LandingBenefitsTest extends TestCase
             ->assertSee('<a class="nav-link" href="'.route('verify').'">Verifikasi Sertifikat</a>', false)
             ->assertSee('<a class="btn btn-primary public-login-button" href="'.route('login').'">Masuk</a>', false)
             ->assertDontSee('<a class="nav-link" href="#manfaat"', false)
-            ->assertSeeText('Manfaat Magang bagi Semua Pihak')
+            ->assertSeeText('Manfaat Magang di Dinas Kesehatan Jawa Timur')
             ->assertSeeText('Bagi Mahasiswa')
             ->assertSeeText('Bagi Dinas Kesehatan')
             ->assertSeeText('Bagi Perguruan Tinggi')

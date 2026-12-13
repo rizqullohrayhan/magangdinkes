@@ -276,13 +276,13 @@ class DataFoundationTest extends TestCase
         $this->assertSame('365', Setting::getValue('photo_retention_days'));
         $this->assertSame('1,2,3,4,5', Setting::getValue('working_days'));
 
-        $this->assertSame(5, GradeComponent::active()->count());
+        $this->assertSame(8, GradeComponent::active()->count());
         $this->assertEquals(100.00, (float) GradeComponent::active()->sum('weight'));
 
         $this->assertSame(7, Division::count());
         $this->assertSame(17, Subdivision::count());
         $this->assertSame(17, SubdivisionQuota::count());
-        $this->assertSame(1, AttendanceLocation::where('name', 'Kantor Dinkes Jatim')->where('radius_m', 100)->count());
+        $this->assertSame(1, AttendanceLocation::where('name', 'Kantor Dinkes Jatim')->where('radius_m', 173)->count());
         $this->assertSame(7, Institution::count());
 
         $this->assertSame(3, Supervisor::count());
