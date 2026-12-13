@@ -11,6 +11,7 @@ use App\Http\Controllers\TaskLinkController;
 use App\Http\Controllers\FinalReportProductController;
 use App\Http\Controllers\Hr\AcceptanceLetterController;
 use App\Http\Controllers\Hr\ApplicationController;
+use App\Http\Controllers\Hr\ArchivedAccountController;
 use App\Http\Controllers\Hr\AttendanceReportController;
 use App\Http\Controllers\Hr\AuditLogController;
 use App\Http\Controllers\Hr\CertificateController as HrCertificateController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Intern\CertificateController as InternCertificateContro
 use App\Http\Controllers\Intern\InternPortalController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\Supervisor\SupervisorPortalController;
+use App\Services\MasterDataService;
 use App\Support\Captcha;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -102,6 +104,20 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::get('/penempatan/options', PlacementOptionsController::class)->name('placement-options');
     Route::put('/penempatan/{placement}', [PlacementController::class, 'update'])->name('placements.update');
     Route::post('/penempatan/{placement}/batalkan', [PlacementController::class, 'cancel'])->name('placements.cancel');
+    Route::get('/akun/arsip', [ArchivedAccountController::class, 'index'])->name('accounts.archived');
+    Route::post('/akun/arsip/{account}/restore', [ArchivedAccountController::class, 'restore'])
+        ->whereNumber('account')->name('accounts.restore');
+
+    foreach (array_keys(MasterDataService::ARCHIVABLE) as $resource) {
+        Route::post("/master/{$resource}/{record}/restore", [MasterDataController::class, 'restore'])
+            ->whereNumber('record')->defaults('resource', $resource)->name("master.{$resource}.restore");
+    }
+
+    foreach (['divisions', 'subdivisions'] as $resource) {
+        Route::post("/master/{$resource}/{record}/restore-children", [MasterDataController::class, 'restoreChildren'])
+            ->whereNumber('record')->defaults('resource', $resource)->name("master.{$resource}.restore-children");
+    }
+
     // Register identical master data endpoints with a resource key for each model.
     Route::get('/master/renstra/template', [MasterDataController::class, 'renstraTemplate'])->name('master.renstra.template');
     Route::post('/master/renstra/import', [MasterDataController::class, 'importRenstra'])->name('master.renstra.import');

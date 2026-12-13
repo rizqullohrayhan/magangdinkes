@@ -29,4 +29,10 @@ class MasterDataPolicy
     {
         return $user->role === UserRole::HR_ADMIN;
     }
+
+    /** @return bool Whether the account may explicitly recover a master archive. */
+    public function restore(User $user): bool
+    {
+        return $this->manage($user);
+    }
 }

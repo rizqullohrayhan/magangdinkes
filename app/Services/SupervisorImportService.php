@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Enums\UserRole;
 use App\Models\Subdivision;
 use App\Models\User;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -80,9 +79,9 @@ class SupervisorImportService
             foreach ($newAccounts as ['record' => $record, 'data' => $data]) {
                 try {
                     $this->masterData->create('supervisors', $data, deferSetup: true);
-                } catch (UniqueConstraintViolationException) {
+                } catch (ValidationException $exception) {
                     throw ValidationException::withMessages([
-                        'supervisor_file' => "Baris {$record}. Email baru saja digunakan. Periksa data lalu ulangi impor.",
+                        'supervisor_file' => "Baris {$record}. ".$exception->validator->errors()->first(),
                     ]);
                 }
             }

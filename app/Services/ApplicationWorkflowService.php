@@ -21,6 +21,7 @@ use App\Notifications\ApplicationRejectedNotification;
 use App\Notifications\ApplicationSubmittedNotification;
 use App\Notifications\QueuedResetPasswordNotification;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -218,12 +219,23 @@ class ApplicationWorkflowService
             $errors = [];
             $resources = $this->placementResources($accepted);
             $emails = $members->only(array_keys($accepted))->pluck('email')->map(/** Normalize the accepted members' email addresses before looking up accounts. */ fn (string $email) => Str::lower($email));
-            $existingEmails = User::query()->whereIn(DB::raw('LOWER(email)'), $emails)
+            $existingEmails = User::withTrashed()->whereIn(DB::raw('LOWER(email)'), $emails)
                 ->pluck('email')->map(/** Normalize account email addresses for comparison. */ fn (string $email) => Str::lower($email));
+
+            $archivedEmails = User::onlyTrashed()->whereIn(DB::raw('LOWER(email)'), $emails)
+                ->pluck('email')->map(fn (string $email) => Str::lower($email));
+            $usedPlacementMembers = Placement::withTrashed()->whereIn('application_member_id', array_keys($accepted))
+                ->pluck('application_member_id')->all();
 
             foreach ($accepted as $id => $row) {
                 try {
                     $this->validatePlacementResources($row, $resources);
+                    if (in_array($id, $usedPlacementMembers, true)) {
+                        throw ValidationException::withMessages(['placement' => 'Anggota ini sudah memiliki penempatan, termasuk penempatan yang diarsipkan.']);
+                    }
+                    if ($archivedEmails->contains(Str::lower($members[$id]->email))) {
+                        throw ValidationException::withMessages(['email' => 'Email ini dipakai akun yang diarsipkan. Hubungi admin untuk memulihkannya.']);
+                    }
                     if ($existingEmails->contains(Str::lower($members[$id]->email))) {
                         throw ValidationException::withMessages(['email' => 'Email anggota sudah terdaftar pada akun '.config('app.name').' lain.']);
                     }
@@ -250,13 +262,18 @@ class ApplicationWorkflowService
                     continue;
                 }
 
-                $user = User::query()->create([
-                    'name' => $member->full_name,
-                    'email' => $member->email,
-                    'password' => Str::random(20),
-                    'role' => UserRole::INTERN,
-                    'is_active' => true,
-                ]);
+                try {
+                    $user = User::query()->create([
+                        'name' => $member->full_name,
+                        'email' => $member->email,
+                        'password' => Str::random(20),
+                        'role' => UserRole::INTERN,
+                        'is_active' => true,
+                    ]);
+                } catch (UniqueConstraintViolationException) {
+                    $field = $groupForm ? "members.{$id}.email" : 'email';
+                    throw ValidationException::withMessages([$field => 'Email ini sudah dipakai, termasuk oleh akun yang diarsipkan.']);
+                }
                 $intern = Intern::query()->create([
                     ...$member->only(['major', 'education_level', 'phone']),
                     'student_number' => $member->student_number ?? '',
@@ -264,12 +281,17 @@ class ApplicationWorkflowService
                     'user_id' => $user->id,
                     'consented_at' => $consentAt,
                 ]);
-                $placement = $application->placements()->create([
-                    ...Arr::only($accepted[$id], ['subdivision_id', 'supervisor_id', 'attendance_location_id', 'start_date', 'end_date']),
-                    'application_member_id' => $member->id,
-                    'intern_id' => $intern->id,
-                    'status' => PlacementStatus::ACTIVE,
-                ]);
+                try {
+                    $placement = $application->placements()->create([
+                        ...Arr::only($accepted[$id], ['subdivision_id', 'supervisor_id', 'attendance_location_id', 'start_date', 'end_date']),
+                        'application_member_id' => $member->id,
+                        'intern_id' => $intern->id,
+                        'status' => PlacementStatus::ACTIVE,
+                    ]);
+                } catch (UniqueConstraintViolationException) {
+                    $field = $groupForm ? "members.{$id}.placement" : 'placement';
+                    throw ValidationException::withMessages([$field => 'Anggota ini sudah memiliki penempatan, termasuk penempatan yang diarsipkan.']);
+                }
                 $this->decideMember($member, ApplicationStatus::ACCEPTED, null, $placement);
                 if ($member->is_leader) {
                     $leaderInternId = $intern->id;

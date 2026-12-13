@@ -20,6 +20,11 @@
         </div>
     @endif
     @if(in_array($resource, ['renstra', 'supervisors'], true))
+        @if($resource === 'supervisors')
+            @can('restore', \App\Models\User::class)
+                <a class="btn btn-outline-secondary mb-3" href="{{ route('hr.accounts.archived') }}">Akun diarsipkan</a>
+            @endcan
+        @endif
         @php($uploadField = $resource === 'supervisors' ? 'supervisor_file' : 'renstra_file')
         @if(session($resource . '_import_status'))
             <div class="alert alert-success" role="status">{{ session($resource . '_import_status') }}</div>
@@ -55,11 +60,21 @@
             <button class="btn btn-primary mt-3">Simpan</button>
         </form>
     </div>
+    @if(session('master_restore_link'))
+        <a class="btn btn-outline-primary mb-3" href="{{ session('master_restore_link') }}">Pulihkan data arsip itu</a>
+    @endif
     <div class="card">
+        @if($canShowArchive)
+            <form method="GET" class="mb-3">
+                <label><input type="checkbox" name="archive" value="1" @checked($showArchived)> Tampilkan arsip</label>
+                <button class="btn btn-outline-secondary btn-sm">Terapkan</button>
+            </form>
+        @endif
         <x-datatable id="master-data-{{ $resource }}" :columns="$columns" mode="client">
             <tbody>
                 @foreach($records as $record)
-                            <tr>
+                            @php($archived = $canShowArchive && $record->trashed())
+                            <tr @if($archived) id="archive-{{ $record->id }}" @endif>
                                 @if($resource === 'renstra')
                                     <td>{{ $record->code }}</td>
                                     <td>{{ $record->program_name }}</td>
@@ -90,13 +105,33 @@
                                     </td>
                                 @endif
                                 <td>
-                                    @if(in_array($resource, ['divisions', 'subdivisions', 'locations', 'grade-components', 'renstra'], true))
+                                    @if($archived)
+                                        <x-badge label="Diarsipkan" type="secondary" />
+                                    @elseif(in_array($resource, ['divisions', 'subdivisions', 'locations', 'grade-components', 'renstra'], true))
                                         <x-badge :label="$record->is_active ? 'Aktif' : 'Nonaktif'" :type="$record->is_active ? 'success' : 'secondary'" />
                                     @else
                                         <x-badge label="Tersedia" type="success" />
                                     @endif
                                 </td>
                                 <td class="text-nowrap">
+                                    @if($archived)
+                                        @can('restore', \App\Services\MasterDataService::class)
+                                            <form method="POST" action="{{ route('hr.master.' . $resource . '.restore', ['record' => $record->id]) }}"
+                                                onsubmit="return confirm('Pulihkan data arsip ini?')">
+                                                @csrf
+                                                <button class="btn btn-outline-primary btn-sm">Pulihkan</button>
+                                            </form>
+                                        @endcan
+                                    @else
+                                    @if($record->archived_master_children_count && $record->is_active)
+                                        @can('restore', \App\Services\MasterDataService::class)
+                                            <form class="mb-2" method="POST" action="{{ route('hr.master.' . $resource . '.restore-children', $record->id) }}"
+                                                onsubmit="return confirm('Pulihkan data master turunan yang diarsipkan?')">
+                                                @csrf
+                                                <button class="btn btn-outline-primary btn-sm">Pulihkan data turunan ({{ $record->archived_master_children_count }})</button>
+                                            </form>
+                                        @endcan
+                                    @endif
                                     <details>
                                         <summary class="btn btn-outline-primary btn-sm">Ubah</summary>
                                         <form class="card mt-2" method="POST"
@@ -113,6 +148,7 @@
                                         <button
                                             class="btn btn-outline-danger btn-sm">{{ in_array($resource, ['grade-components', 'renstra'], true) ? 'Nonaktifkan' : 'Hapus' }}</button>
                                     </form>
+                                    @endif
                                 </td>
                             </tr>
                 @endforeach

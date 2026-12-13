@@ -8,7 +8,9 @@ use App\Http\Requests\Hr\MasterDataRequest;
 use App\Services\MasterDataService;
 use App\Services\RenstraImportService;
 use App\Services\SupervisorImportService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -93,11 +95,11 @@ class MasterDataController extends Controller
      * @throws \Illuminate\Auth\Access\AuthorizationException If the applicable Gate ability is denied.
      * @throws \Symfony\Component\HttpKernel\Exception\HttpException If an explicit access or availability check fails.
      */
-    public function index(string $resource, MasterDataService $service): View
+    public function index(Request $request, string $resource, MasterDataService $service): View
     {
         Gate::authorize('viewAny', MasterDataService::class);
 
-        return view('hr.master-data', $service->pageData($resource));
+        return view('hr.master-data', $service->pageData($resource, $request->boolean('archive'), $request->integer('archive_record')));
     }
 
     /**
@@ -112,12 +114,45 @@ class MasterDataController extends Controller
      * @throws \Illuminate\Validation\ValidationException If request input or the delegated workflow fails validation.
      * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If the delegated lookup cannot resolve a required record.
      */
-    public function store(MasterDataRequest $request, string $resource, MasterDataService $service): RedirectResponse
+    public function store(MasterDataRequest $request, string $resource, MasterDataService $service): RedirectResponse|JsonResponse
     {
         Gate::authorize('manage', MasterDataService::class);
-        $service->create($resource, $request->validated());
+        ['model' => $record, 'restored' => $restored] = $service->createWithResult($resource, $request->validated());
+        $message = $service->pageData($resource)['title'].' berhasil ditambahkan.';
+        if ($restored) {
+            $key = $record->code ?? $record->name;
+            $count = $service->archivedChildren($record);
+            $message = "Data {$key} sebelumnya telah dihapus dan kini dipulihkan dengan data baru. {$count} data turunan masih diarsipkan.";
+        }
 
-        return back()->with('status', $service->pageData($resource)['title'].' berhasil ditambahkan.');
+        if ($request->expectsJson()) {
+            return response()->json(['id' => $record->id, 'restored' => $restored, 'message' => $message], $restored ? 200 : 201);
+        }
+
+        return back()->with('status', $message);
+    }
+
+    /**
+     * Authorize and restore only the selected archived master record.
+     *
+     * @throws \Illuminate\Validation\ValidationException If the record conflicts with live master data.
+     */
+    public function restore(string $record, string $resource, MasterDataService $service): RedirectResponse
+    {
+        Gate::authorize('restore', MasterDataService::class);
+        $model = $service->restore($resource, (int) $record);
+        $count = $service->archivedChildren($model);
+
+        return back()->with('status', "Data berhasil dipulihkan. {$count} data turunan masih diarsipkan.");
+    }
+
+    /** @return RedirectResponse Confirmation of explicitly restored master children. */
+    public function restoreChildren(string $record, string $resource, MasterDataService $service): RedirectResponse
+    {
+        Gate::authorize('restore', MasterDataService::class);
+        $count = $service->restoreChildren($resource, (int) $record);
+
+        return back()->with('status', "{$count} data turunan berhasil dipulihkan.");
     }
 
     /**

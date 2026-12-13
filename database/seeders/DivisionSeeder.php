@@ -24,14 +24,13 @@ class DivisionSeeder extends Seeder
 
         $divisionIds = [];
         foreach ($divisions as $division) {
-            $model = Division::query()->updateOrCreate(
-                ['code' => $division['code']],
-                [
-                    'name' => $division['name'],
-                    'alias' => $division['alias'],
-                    'is_active' => true,
-                ]
-            );
+            $model = Division::withTrashed()->firstOrNew(['code' => $division['code']]);
+            $model->fill([
+                'name' => $division['name'],
+                'alias' => $division['alias'],
+                'is_active' => true,
+            ]);
+            $model->trashed() ? $model->restore() : $model->save();
             $divisionIds[$division['code']] = $model->id;
         }
 
@@ -56,15 +55,14 @@ class DivisionSeeder extends Seeder
         ];
 
         foreach ($subdivisions as $sub) {
-            Subdivision::query()->updateOrCreate(
-                ['code' => $sub['code']],
-                [
-                    'division_id' => $divisionIds[$sub['division_code']],
-                    'name' => $sub['name'],
-                    'alias' => $sub['alias'],
-                    'is_active' => true,
-                ]
-            );
+            $model = Subdivision::withTrashed()->firstOrNew(['code' => $sub['code']]);
+            $model->fill([
+                'division_id' => $divisionIds[$sub['division_code']],
+                'name' => $sub['name'],
+                'alias' => $sub['alias'],
+                'is_active' => true,
+            ]);
+            $model->trashed() ? $model->restore() : $model->save();
         }
     }
 }

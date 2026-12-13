@@ -58,14 +58,13 @@ class InstitutionSeeder extends Seeder
         ];
 
         foreach ($institutions as $institution) {
-            Institution::query()->updateOrCreate(
-                ['name' => $institution['name']],
-                [
-                    'type' => $institution['type'],
-                    'address' => $institution['address'],
-                    'contact' => $institution['contact'],
-                ]
-            );
+            $record = Institution::withTrashed()->firstOrNew(['name' => $institution['name'], 'type' => $institution['type']]);
+            $record->fill([
+                'type' => $institution['type'],
+                'address' => $institution['address'],
+                'contact' => $institution['contact'],
+            ]);
+            $record->trashed() ? $record->restore() : $record->save();
         }
     }
 }

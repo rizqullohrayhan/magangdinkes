@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\InstitutionType;
+use App\Models\Concerns\RestoresOnCreate;
 use App\Traits\Auditable;
 use Database\Factories\InstitutionFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,7 +21,19 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Institution extends Model
 {
     /** @use HasFactory<InstitutionFactory> */
-    use Auditable, HasFactory, SoftDeletes;
+    use Auditable, HasFactory, RestoresOnCreate, SoftDeletes;
+
+    /** @return list<non-empty-list<string>> Natural keys for archive recovery. */
+    public static function uniqueKeys(): array
+    {
+        return [['name', 'type']];
+    }
+
+    /** @return array<string, mixed> Defaults restored for omitted fields. */
+    public static function restoreDefaults(): array
+    {
+        return ['address' => null, 'contact' => null];
+    }
 
     protected $fillable = [
         'name',

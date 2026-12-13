@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use App\Services\AuditLogger;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Connects Eloquent creation, update and deletion events to AuditLogger for models opting into
@@ -20,6 +21,17 @@ trait Auditable
      */
     public static function bootAuditable(): void
     {
+        if (in_array(SoftDeletes::class, class_uses_recursive(static::class), true)) {
+            static::restored(function (Model $model): void {
+                app(AuditLogger::class)->log(
+                    action: 'restored',
+                    tableName: $model->getTable(),
+                    recordId: (int) $model->getKey(),
+                    oldValues: $model->auditRestoreOriginal,
+                    newValues: $model->getAttributes(),
+                );
+            });
+        }
         static::created(/** Write a created audit snapshot for the inserted model. */ function (Model $model): void {
             app(AuditLogger::class)->log(
                 action: 'created',
@@ -33,6 +45,13 @@ trait Auditable
         static::updated(/** Write only changed attributes while avoiding duplicate soft-delete audits. */ function (Model $model): void {
             $changes = $model->getChanges();
             unset($changes['updated_at']);
+
+            if (array_key_exists('deleted_at', $changes) && $changes['deleted_at'] === null
+                && $model->getRawOriginal('deleted_at') !== null) {
+                $model->auditRestoreOriginal = $model->getRawOriginal();
+
+                return;
+            }
 
             if ($changes === []) {
                 return;
@@ -67,4 +86,7 @@ trait Auditable
             );
         });
     }
+
+    /** @var array<string, mixed> Snapshot captured before Eloquent synchronizes restored attributes. */
+    private array $auditRestoreOriginal = [];
 }

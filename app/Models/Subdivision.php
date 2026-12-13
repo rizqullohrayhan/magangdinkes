@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RestoresOnCreate;
 use App\Traits\Auditable;
 use Database\Factories\SubdivisionFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,7 +22,19 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Subdivision extends Model
 {
     /** @use HasFactory<SubdivisionFactory> */
-    use Auditable, HasFactory, SoftDeletes;
+    use Auditable, HasFactory, RestoresOnCreate, SoftDeletes;
+
+    /** @return list<non-empty-list<string>> Natural keys for archive recovery. */
+    public static function uniqueKeys(): array
+    {
+        return [['code']];
+    }
+
+    /** @return array<string, mixed> Defaults restored for omitted fields. */
+    public static function restoreDefaults(): array
+    {
+        return ['is_active' => true, 'alias' => null];
+    }
 
     protected $fillable = [
         'code',

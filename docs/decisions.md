@@ -101,3 +101,25 @@
 
 - SDMK dapat mengimpor CSV UTF-8 atau XLSX dengan kolom `name`, `email`, `employee_number`, `position`, `phone`, dan `subdivision_code`. Hanya nama dan email yang wajib diisi. Kode yang diisi harus merujuk ke satu sub-bidang aktif.
 - Email Pembimbing yang sudah terdaftar atau berulang dalam berkas dilewati. Email milik peran lain atau akun yang telah dihapus menghentikan impor. Akun dan profil dibuat dalam satu transaksi, lalu akun baru menerima tautan pengaturan kata sandi setelah transaksi berhasil.
+
+## Pemulihan arsip SoftDeletes
+
+| Kelas | Model | Indeks unik selain primary key | Jalur pembuatan |
+| --- | --- | --- | --- |
+| Master | Division, Subdivision | `code` pada masing-masing tabel, berlaku global dan boleh NULL | Master Data SDMK dan DivisionSeeder |
+| Master | Institution | Tidak ada. Kunci alami aplikasi `name, type` | Master Data SDMK dan InstitutionSeeder |
+| Master | AttendanceLocation | Tidak ada. Kunci alami aplikasi `name` | Master Data SDMK dan AttendanceLocationSeeder |
+| Akun | User | `email` | Master Pembimbing, impor Pembimbing, persetujuan peserta dan DemoSeeder |
+| Akun | Supervisor, Intern | `user_id` pada masing-masing tabel | Master dan impor Pembimbing, persetujuan peserta, serta DemoSeeder |
+| Transaksi | Placement | `application_member_id`, boleh NULL untuk data lama | Persetujuan peserta dan DemoSeeder |
+| Transaksi | Project, Task, FinalReportProduct | Tidak ada | Portal Pembimbing dan Portal Peserta |
+| Master tanpa SoftDeletes | GradeComponent, RenstraItem, SubdivisionQuota | `subdivision_id` pada kuota | Master Data SDMK, impor Renstra dan seeder terkait |
+| Transaksi tanpa SoftDeletes | Application, ApplicationMember | `tracking_code` pada pengajuan. `application_id, student_number` dan `application_id, email` pada anggota | Pengajuan publik dan DemoSeeder |
+| Transaksi tanpa SoftDeletes | Attendance, FinalReport, Evaluation | `placement_id, date` pada presensi, `placement_id, version` pada laporan, dan `placement_id` pada evaluasi | Portal Peserta, Portal Pembimbing dan DemoSeeder |
+| Transaksi tanpa SoftDeletes | Certificate, AcceptanceLetter | `placement_id`, `number`, `verification_code` pada sertifikat. `application_id` dan `number` pada surat | Layanan sertifikat, job surat penerimaan dan DemoSeeder |
+| Transaksi tanpa SoftDeletes | AttendanceCorrection, LeaveRequest, ActivityLog | Tidak ada | Portal Peserta dan DemoSeeder |
+
+- Pembuatan master yang cocok dengan arsip mempertahankan ID, menerapkan kembali atribut yang dikirim, mengisi nilai bawaan yang ditetapkan model, dan mencatat satu audit `restored`. Perubahan kunci pada data aktif memeriksa juga arsip.
+- Pemulihan satu baris tidak mengubah turunannya. SDMK dapat memulihkan sub-bidang dari bidang aktif atau lokasi presensi dari sub-bidang aktif lewat aksi terpisah. Kuota memakai hapus fisik. Data transaksi dan profil akun tetap mengikuti alur masing-masing.
+- Pemulihan akun SDMK menetapkan ulang peran dan status, menghapus sesi database serta token pengaturan kata sandi lama, mengganti kata sandi dan mengosongkan token ingat saya serta two-factor. Tautan pengaturan kata sandi baru dijadwalkan setelah commit.
+- MySQL memperbolehkan beberapa NULL dalam indeks unik. Kode kosong pada Bidang dan Sub-bidang tidak mengidentifikasi arsip tertentu. Jika suatu saat kode kosong harus dianggap sebagai satu identitas, tentukan aturan bisnis dan normalisasi data sebelum menambahkan constraint. Kunci komposit institusi merupakan aturan aplikasi dengan kolom wajib. Skema tidak memiliki indeks unik komposit master dengan komponen nullable.

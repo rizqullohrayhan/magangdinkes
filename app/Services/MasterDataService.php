@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Actions\CreateOrRestore;
 use App\Enums\InstitutionType;
 use App\Enums\UserRole;
 use App\Models\AttendanceLocation;
@@ -14,6 +15,7 @@ use App\Models\SubdivisionQuota;
 use App\Models\Supervisor;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -26,6 +28,13 @@ use Illuminate\Validation\ValidationException;
 class MasterDataService
 {
     public const RESOURCES = ['divisions', 'subdivisions', 'quotas', 'institutions', 'supervisors', 'locations', 'grade-components', 'renstra'];
+
+    public const ARCHIVABLE = [
+        'divisions' => Division::class,
+        'subdivisions' => Subdivision::class,
+        'institutions' => Institution::class,
+        'locations' => AttendanceLocation::class,
+    ];
 
     public const SUPERVISOR_FIELDS = [
         'name' => ['required', 'string', 'max:255'],
@@ -47,28 +56,34 @@ class MasterDataService
      * totals and the quota service.
      *
      * @param string $resource Supported SDMK master data resource key.
+     * @param bool $showArchived Include archived records alongside current records.
+     * @param int $archiveRecord Focus the result on the linked archive record, if supplied.
      * @return array<string, mixed>
      * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the request fails an explicit access, resource or input check.
      */
-    public function pageData(string $resource): array
+    public function pageData(string $resource, bool $showArchived = false, int $archiveRecord = 0): array
     {
         $this->ensureResource($resource);
 
         $records = match ($resource) {
-            'divisions' => Division::query()->withCount('subdivisions')->orderBy('name')->get(),
-            'subdivisions' => Subdivision::query()->with('division')->withCount(['quotas', 'placements'])->orderBy('name')->get(),
-            'quotas' => SubdivisionQuota::query()->with('subdivision.division')->orderBy('subdivision_id')->get(),
-            'institutions' => Institution::query()->orderBy('name')->get(),
-            'supervisors' => Supervisor::query()->with(['user', 'subdivision.division'])->orderBy('id')->get(),
-            'locations' => AttendanceLocation::query()->with('subdivision.division')->orderBy('name')->get(),
+            'divisions' => Division::query()->withTrashed($showArchived)->withCount(['subdivisions', 'subdivisions as archived_master_children_count' => fn ($query) => $query->onlyTrashed()])->orderBy('name')->get(),
+            'subdivisions' => Subdivision::query()->withTrashed($showArchived)->with(['division' => fn ($query) => $query->withTrashed()])->withCount(['quotas', 'placements', 'attendanceLocations as archived_master_children_count' => fn ($query) => $query->onlyTrashed()])->orderBy('name')->get(),
+            'quotas' => SubdivisionQuota::query()->whereHas('subdivision.division')->with('subdivision.division')->orderBy('subdivision_id')->get(),
+            'institutions' => Institution::query()->withTrashed($showArchived)->orderBy('name')->get(),
+            'supervisors' => Supervisor::query()->whereHas('user')->with(['user', 'subdivision.division'])->orderBy('id')->get(),
+            'locations' => AttendanceLocation::query()->withTrashed($showArchived)->with('subdivision.division')->orderBy('name')->get(),
             'grade-components' => GradeComponent::query()->ordered()->get(),
             'renstra' => RenstraItem::query()->orderBy('program_name')->orderBy('code')->get(),
         };
 
         return [
             'resource' => $resource,
+            'showArchived' => $showArchived,
+            'canShowArchive' => isset(self::ARCHIVABLE[$resource]),
             'title' => $this->title($resource),
-            'records' => $records,
+            'records' => $showArchived && $archiveRecord > 0 && isset(self::ARCHIVABLE[$resource])
+                ? $records->filter(fn (Model $record) => $record->getKey() === $archiveRecord && $record->trashed())
+                : $records,
             'divisions' => Division::query()->active()->orderBy('name')->get(['id', 'name']),
             'subdivisions' => Subdivision::query()->active()->with('division')->orderBy('name')->get(),
             'institutionsTypes' => InstitutionType::cases(),
@@ -93,16 +108,38 @@ class MasterDataService
     {
         $this->ensureResource($resource);
 
-        return DB::transaction(/** Route transactional creation to the selected master data model. */ fn (): Model => match ($resource) {
-            'divisions' => Division::query()->create($data),
-            'subdivisions' => Subdivision::query()->create($data),
-            'quotas' => $this->saveQuota(null, $data),
-            'institutions' => Institution::query()->create($data),
-            'supervisors' => $this->saveSupervisor(null, $data, $deferSetup),
-            'locations' => AttendanceLocation::query()->create($data),
-            'grade-components' => $this->saveGradeComponent(null, $data),
-            'renstra' => RenstraItem::query()->create($data),
-        });
+        return $this->createWithResult($resource, $data, $deferSetup)['model'];
+    }
+
+    /**
+     * Create the resource and expose whether an archived master was recovered.
+     *
+     * @return array{model: Model, restored: bool}
+     * @throws ValidationException If a key is already used.
+     */
+    public function createWithResult(string $resource, array $data, bool $deferSetup = false): array
+    {
+        $this->ensureResource($resource);
+        if (isset(self::ARCHIVABLE[$resource])) {
+            return app(CreateOrRestore::class)->handle(self::ARCHIVABLE[$resource], $data);
+        }
+
+        try {
+            $model = DB::transaction(fn (): Model => match ($resource) {
+                'quotas' => $this->saveQuota(null, $data),
+                'supervisors' => $this->saveSupervisor(null, $data, $deferSetup),
+                'grade-components' => $this->saveGradeComponent(null, $data),
+                'renstra' => RenstraItem::query()->create($data),
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if ($resource !== 'supervisors') {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages(['email' => $this->emailConflictMessage($data['email'])]);
+        }
+
+        return ['model' => $model, 'restored' => false];
     }
 
     /**
@@ -210,7 +247,11 @@ class MasterDataService
     private function saveSupervisor(?Model $record, array $data, bool $deferSetup = false): Supervisor
     {
         if ($record instanceof Supervisor) {
-            $record->user->update(['name' => $data['name'], 'email' => $data['email']]);
+            try {
+                $record->user->update(['name' => $data['name'], 'email' => $data['email']]);
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages(['email' => $this->emailConflictMessage($data['email'])]);
+            }
             $record->update(collect($data)->except(['name', 'email'])->all());
 
             return $record;
@@ -275,9 +316,100 @@ class MasterDataService
      */
     private function updateRecord(Model $record, array $data): Model
     {
+        if (method_exists($record, 'uniqueKeys')) {
+            $action = app(CreateOrRestore::class);
+            $candidate = clone $record;
+            $candidate->fill($data);
+            $conflict = $action->matching($record, $candidate->getAttributes())
+                ->whereKeyNot($record->getKey())->lockForUpdate()->first();
+            if ($conflict) {
+                throw $action->duplicate($record, $data);
+            }
+
+            try {
+                $record->update($data);
+            } catch (UniqueConstraintViolationException) {
+                throw $action->duplicate($record, $data);
+            }
+
+            return $record;
+        }
+
         $record->update($data);
 
         return $record;
+    }
+
+    /** @return string Localized feedback for an account email collision. */
+    public function emailConflictMessage(string $email): string
+    {
+        return User::onlyTrashed()->where('email', $email)->exists()
+            ? 'Email ini dipakai akun yang diarsipkan. Hubungi admin untuk memulihkannya.'
+            : 'Email ini sudah dipakai.';
+    }
+
+    /**
+     * Restore a single master after checking its natural keys and live parent.
+     *
+     * @throws ValidationException If a key is already used or the parent is unavailable.
+     */
+    public function restore(string $resource, int $id): Model
+    {
+        $class = self::ARCHIVABLE[$resource] ?? abort(404);
+        $action = app(CreateOrRestore::class);
+
+        try {
+            return DB::transaction(function () use ($class, $id, $action): Model {
+                $record = $class::onlyTrashed()->lockForUpdate()->findOrFail($id);
+                if ($action->matching($record, $record->getAttributes())->withoutTrashed()->lockForUpdate()->first()) {
+                    throw $action->duplicate($record, $record->getAttributes());
+                }
+                if ($record instanceof Subdivision && ! $record->division()->active()->exists()) {
+                    throw ValidationException::withMessages(['division_id' => 'Pulihkan dan aktifkan bidang terlebih dahulu.']);
+                }
+
+                $record->restore();
+
+                return $record;
+            }, 2);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['record' => 'Kunci data ini sudah dipakai.']);
+        }
+    }
+
+    /** @return int Number of archived children retained after recovery. */
+    public function archivedChildren(Model $record): int
+    {
+        return match (true) {
+            $record instanceof Division => $record->subdivisions()->onlyTrashed()->count(),
+            $record instanceof Subdivision => $record->attendanceLocations()->onlyTrashed()->count() + $record->placements()->onlyTrashed()->count()
+                + $record->projects()->onlyTrashed()->count() + $record->supervisors()->onlyTrashed()->count(),
+            $record instanceof Institution => $record->interns()->onlyTrashed()->count(),
+            $record instanceof AttendanceLocation => $record->placements()->onlyTrashed()->count(),
+            default => 0,
+        };
+    }
+
+    /**
+     * Restore direct archived master children in one explicit operation.
+     *
+     * @throws ValidationException If a child cannot be recovered.
+     */
+    public function restoreChildren(string $resource, int $id): int
+    {
+        return DB::transaction(function () use ($resource, $id): int {
+            [$children, $childResource] = match ($resource) {
+                'divisions' => [Division::query()->active()->lockForUpdate()->findOrFail($id)->subdivisions(), 'subdivisions'],
+                'subdivisions' => [Subdivision::query()->active()->lockForUpdate()->findOrFail($id)->attendanceLocations(), 'locations'],
+                default => abort(404),
+            };
+            $ids = $children->onlyTrashed()->orderBy('id')->lockForUpdate()->pluck('id');
+            foreach ($ids as $childId) {
+                $this->restore($childResource, $childId);
+            }
+
+            return $ids->count();
+        }, 2);
     }
 
     /**
