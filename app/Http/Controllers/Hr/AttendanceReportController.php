@@ -94,7 +94,7 @@ class AttendanceReportController
      */
     private function query(array $filters)
     {
-        return Placement::query()->whereDate('start_date', '<=', $filters['end'])->whereDate('end_date', '>=', $filters['start'])
+        return Placement::query()->countable()->whereDate('start_date', '<=', $filters['end'])->whereDate('end_date', '>=', $filters['start'])
             ->when($filters['subdivision_id'], /** Apply the filter for subdivision id. */ fn ($q, $id) => $q->where('subdivision_id', $id))
             ->when($filters['search'], /** Add an intern-name filter when search text is supplied. */ fn ($q, $s) => $q->whereHas('intern.user', /** Match the intern account name against the supplied substring. */ fn ($u) => $u->where('name', 'like', '%'.$s.'%')))->orderBy('start_date');
     }

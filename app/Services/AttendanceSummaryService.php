@@ -27,7 +27,7 @@ class AttendanceSummaryService
     ) {}
 
     /**
-     * Batch-count status and approval totals, intersect displayed dates with each placement and today,
+     * Exclude cancelled placements, batch-count approvals, intersect displayed dates with each placement and today,
      * and derive absent days and percentage. Approved outside-radius counts as present. The grouped
      * counts use the date bounds shared by the whole batch.
      *
@@ -39,6 +39,7 @@ class AttendanceSummaryService
      */
     public function forPlacements(Collection $placements, ?string $requestedStart = null, ?string $requestedEnd = null): Collection
     {
+        $placements = $placements->reject(fn (Placement $placement) => $placement->status === \App\Enums\PlacementStatus::CANCELLED);
         if ($placements->isEmpty()) {
             return collect();
         }

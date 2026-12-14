@@ -176,6 +176,7 @@ class EvaluationService
      */
     private function activePlacement(User $supervisor, int $placementId, bool $lock = false): Placement
     {
+        abort_if(Placement::whereKey($placementId)->where('status', \App\Enums\PlacementStatus::CANCELLED)->exists(), 403);
         $query = Placement::query()->active()->with(['intern.user', 'subdivision'])
             ->where('supervisor_id', $supervisor->supervisor?->id ?? 0)->whereKey($placementId);
         if ($lock) {

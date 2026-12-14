@@ -38,6 +38,8 @@ class Placement extends Model
         'attendance_location_id',
         'start_date',
         'end_date',
+        'cancelled_by',
+        'cancelled_at',
         'cancellation_reason',
         'cancellation_effective_date',
         'status',
@@ -50,6 +52,7 @@ class Placement extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'cancellation_effective_date' => 'date',
+            'cancelled_at' => 'datetime',
             'status' => PlacementStatus::class,
         ];
     }
@@ -162,10 +165,21 @@ class Placement extends Model
         return $query->where('status', $status);
     }
 
-    /** Keep placements with active status. */
+    /**
+     * Exclude cancellations from operational queries while keeping historical data available.
+     *
+     * @param Builder $query Placement records.
+     * @return Builder
+     */
+    public function scopeCountable(Builder $query): Builder
+    {
+        return $query->where('placements.status', '!=', PlacementStatus::CANCELLED);
+    }
+
+    /** Keep only countable placements with active status. */
     public function scopeActive(Builder $query): Builder
     {
-        return $query->status(PlacementStatus::ACTIVE);
+        return $query->countable()->status(PlacementStatus::ACTIVE);
     }
 
     /** Keep completed placements. */

@@ -23,14 +23,15 @@ class FinalReportProductService
     public const LIMIT = 20;
 
     /**
-     * Check that no final report version for the placement has been approved.
+     * Require an active placement and no approved report version before changing products.
      *
      * @param Placement $placement Placement that owns the records affected by the operation.
      * @return bool
      */
     public function canEdit(Placement $placement): bool
     {
-        return ! $placement->finalReports()->where('status', FinalReportStatus::APPROVED)->exists();
+        return $placement->status === \App\Enums\PlacementStatus::ACTIVE
+            && ! $placement->finalReports()->where('status', FinalReportStatus::APPROVED)->exists();
     }
 
     /**

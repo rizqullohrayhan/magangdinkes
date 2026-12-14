@@ -150,7 +150,7 @@ class BulkDecisionService
                     'attendance_location_id' => $data['attendance_location_id'],
                     'start_date' => $useRequested ? $application->requested_start_date->toDateString() : $data['start_date'],
                     'end_date' => $useRequested ? $application->requested_end_date->toDateString() : $data['end_date'],
-                ]);
+                ], bulk: true);
                 $success++;
             } catch (Throwable $exception) {
                 $reason = $exception instanceof ValidationException

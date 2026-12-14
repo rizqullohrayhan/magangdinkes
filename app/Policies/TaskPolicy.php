@@ -58,6 +58,10 @@ class TaskPolicy
      */
     public function update(User $user, Task $task): bool
     {
+        if ($task->assignee?->status === \App\Enums\PlacementStatus::CANCELLED) {
+            return false;
+        }
+
         return match ($user->role) {
             UserRole::HR_ADMIN => true,
             UserRole::SUPERVISOR => $task->project?->created_by === $user->id
@@ -76,6 +80,10 @@ class TaskPolicy
      */
     public function addLink(User $user, Task $task): bool
     {
+        if ($task->assignee?->status === \App\Enums\PlacementStatus::CANCELLED) {
+            return false;
+        }
+
         return in_array($user->role, [UserRole::INTERN, UserRole::SUPERVISOR], true) && $this->view($user, $task);
     }
 
@@ -101,6 +109,10 @@ class TaskPolicy
      */
     public function delete(User $user, Task $task): bool
     {
+        if ($task->assignee?->status === \App\Enums\PlacementStatus::CANCELLED) {
+            return false;
+        }
+
         return match ($user->role) {
             UserRole::HR_ADMIN => true,
             UserRole::SUPERVISOR => $task->project?->created_by === $user->id,

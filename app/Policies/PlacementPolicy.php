@@ -61,6 +61,10 @@ class PlacementPolicy
      */
     public function update(User $user, Placement $placement): bool
     {
+        if ($placement?->status === \App\Enums\PlacementStatus::CANCELLED) {
+            return false;
+        }
+
         return $user->role === UserRole::HR_ADMIN;
     }
 
@@ -73,6 +77,10 @@ class PlacementPolicy
      */
     public function delete(User $user, Placement $placement): bool
     {
+        if ($placement?->status === \App\Enums\PlacementStatus::CANCELLED) {
+            return false;
+        }
+
         return $user->role === UserRole::HR_ADMIN;
     }
 }

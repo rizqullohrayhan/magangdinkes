@@ -56,6 +56,10 @@ class LeaveRequestPolicy
      */
     public function process(User $user, LeaveRequest $leaveRequest): bool
     {
+        if ($leaveRequest->placement?->status === \App\Enums\PlacementStatus::CANCELLED) {
+            return false;
+        }
+
         return match ($user->role) {
             UserRole::HR_ADMIN => true,
             UserRole::SUPERVISOR => $user->supervisor !== null && $leaveRequest->placement?->supervisor_id === $user->supervisor->id,

@@ -57,7 +57,7 @@ class InternPortalService
     public function activePlacement(User $user): ?Placement
     {
         return $user->intern?->placements()
-            ->where('status', PlacementStatus::ACTIVE)
+            ->active()
             ->with(['attendanceLocation', 'subdivision.division', 'supervisor.user'])
             ->latest('start_date')->latest('id')
             ->first();
@@ -208,6 +208,7 @@ class InternPortalService
     {
         return DB::transaction(/** Serialize leave submission and overlap detection on the placement. */ function () use ($placement, $data): LeaveRequest {
             $lockedPlacement = Placement::query()->whereKey($placement->id)->lockForUpdate()->firstOrFail();
+            abort_unless($lockedPlacement->status === PlacementStatus::ACTIVE, 403);
             $this->assertPlacementDates($lockedPlacement, $data['start_date'], $data['end_date']);
             $overlap = LeaveRequest::query()->where('placement_id', $lockedPlacement->id)
                 ->whereIn('status', [ApprovalStatus::PENDING, ApprovalStatus::APPROVED])
@@ -247,6 +248,7 @@ class InternPortalService
         }
 
         return DB::transaction(/** Serialize pending correction creation on the attendance row. */ function () use ($attendance, $data): AttendanceCorrection {
+            abort_unless(Placement::query()->active()->whereKey($attendance->placement_id)->lockForUpdate()->first(), 403);
             $lockedAttendance = Attendance::query()->whereKey($attendance->id)->lockForUpdate()->firstOrFail();
             if ($lockedAttendance->corrections()->pending()->exists()) {
                 throw ValidationException::withMessages(['attendance_id' => 'Masih ada koreksi yang menunggu untuk presensi ini.']);
@@ -284,10 +286,13 @@ class InternPortalService
             $status = ActivityLogStatus::DRAFT;
         }
         $log ??= new ActivityLog(['placement_id' => $placement->id]);
-        $log->fill([
-            'task_id' => $data['task_id'] ?? null, 'date' => $data['date'], 'start_time' => $data['start_time'],
-            'end_time' => $data['end_time'], 'description' => $data['description'], 'status' => $status,
-        ])->save();
+        DB::transaction(function () use ($log, $placement, $data, $status): void {
+            abort_unless(Placement::query()->active()->whereKey($placement->id)->lockForUpdate()->first(), 403);
+            $log->fill([
+                'task_id' => $data['task_id'] ?? null, 'date' => $data['date'], 'start_time' => $data['start_time'],
+                'end_time' => $data['end_time'], 'description' => $data['description'], 'status' => $status,
+            ])->save();
+        });
 
         return $log;
     }
@@ -321,6 +326,7 @@ class InternPortalService
             throw ValidationException::withMessages(['status' => 'Perubahan status tugas tersebut tidak diizinkan.']);
         }
         DB::transaction(/** Save task progress and any optional comment together. */ function () use ($task, $next, $data, $user): void {
+            abort_unless(Placement::query()->active()->whereKey($task->assigned_to)->lockForUpdate()->first(), 403);
             $task->update(['status' => $next, 'progress' => $data['progress']]);
             if (filled($data['comment'] ?? null)) {
                 TaskComment::query()->create(['task_id' => $task->id, 'user_id' => $user->id, 'body' => $data['comment']]);
@@ -344,6 +350,7 @@ class InternPortalService
     {
         return DB::transaction(/** Serialize the latest report check and new version assignment on the placement. */ function () use ($placement, $data): FinalReport {
             $placement = Placement::query()->whereKey($placement->id)->lockForUpdate()->firstOrFail();
+            abort_unless($placement->status === PlacementStatus::ACTIVE, 403);
             $latest = $placement->finalReports()->orderByDesc('version')->lockForUpdate()->first();
             if ($latest !== null && $latest->status !== FinalReportStatus::REVISION) {
                 throw ValidationException::withMessages(['file' => 'Laporan baru dapat diunggah setelah '.__('terms.supervisor_lower').' meminta revisi.']);

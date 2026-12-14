@@ -3,7 +3,6 @@
 namespace App\DataTables;
 
 use App\Enums\CertificateStatus;
-use App\Enums\PlacementStatus;
 use App\Models\Placement;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -25,7 +24,7 @@ class CertificateDataTable
     public function query(bool $readOnly): Builder
     {
         return Placement::query()
-            ->where('status', '!=', PlacementStatus::CANCELLED)
+            ->countable()
             ->select(['id', 'intern_id', 'subdivision_id', 'start_date', 'end_date'])
             ->with(['intern.user:id,name', 'subdivision.division:id,name', 'certificate', 'certificateDraftRequest'])
             ->when($readOnly, /** Require a certificate for executive read-only rows. */ fn (Builder $query) => $query->whereHas('certificate'))

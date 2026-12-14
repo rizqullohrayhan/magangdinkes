@@ -50,7 +50,7 @@ class AcceptApplicationRequest extends FormRequest
     public function rules(): array
     {
         $placement = $this->placementRules() + [
-            'confirmed_user_id' => ['nullable', 'integer', 'min:1'],
+            'confirmed_user_id' => ['nullable', 'regex:/^(?:new|[1-9][0-9]*)$/D'],
             'update_profile' => ['sometimes', 'boolean'],
         ];
         if (! $this->exists('members') && $this->route('application')->members()->count() === 1) {

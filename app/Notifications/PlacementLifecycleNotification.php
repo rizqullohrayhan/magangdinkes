@@ -11,13 +11,20 @@ use Illuminate\Notifications\Notification;
 /** Sends placement changes without account credentials. */
 class PlacementLifecycleNotification extends Notification implements ShouldQueue
 {
+    use Queueable;
+
     /** Capture the assignment and whether it was cancelled. */
     public function __construct(public Placement $placement, public bool $cancelled) {}
 
-    /** @return list<string> Channels used for placement notices. */
+    /**
+     * Resolve the configured delivery channels for this event.
+     *
+     * @param object $notifiable Participant or supervisor.
+     * @return list<string>
+     */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return config($this->cancelled ? 'notifications.placement_cancelled' : 'notifications.placement_created');
     }
 
     /** @return MailMessage Placement and period, plus cancellation details when applicable. */

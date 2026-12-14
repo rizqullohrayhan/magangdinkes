@@ -56,6 +56,10 @@ class FinalReportPolicy
      */
     public function review(User $user, FinalReport $finalReport): bool
     {
+        if ($finalReport->placement?->status === \App\Enums\PlacementStatus::CANCELLED) {
+            return false;
+        }
+
         return $user->role === UserRole::SUPERVISOR
             && $user->supervisor !== null
             && $finalReport->placement?->supervisor_id === $user->supervisor->id;

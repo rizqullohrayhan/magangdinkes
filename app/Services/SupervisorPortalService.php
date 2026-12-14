@@ -70,6 +70,8 @@ class SupervisorPortalService
      */
     public function placement(User $user, int $placementId): Placement
     {
+        abort_if(Placement::whereKey($placementId)->where('status', PlacementStatus::CANCELLED)->exists(), 403);
+
         return $this->activePlacements($user)->whereKey($placementId)->firstOrFail();
     }
 
@@ -468,7 +470,7 @@ class SupervisorPortalService
     }
 
     /**
-     * Load members and task details for a project created by the actor.
+     * Load countable members and tasks for a project created by the actor.
      *
      * @param User $user Authenticated account relevant to the operation.
      * @param Project $project Project targeted by the supervisor operation.
@@ -479,7 +481,10 @@ class SupervisorPortalService
     {
         abort_unless((int) $project->created_by === (int) $user->id, 403);
 
-        return $project->load(['members.intern.user', 'tasks.assignee.intern.user', 'tasks.comments.user']);
+        return $project->load([
+            'members' => fn ($q) => $q->countable()->with('intern.user'),
+            'tasks' => fn ($q) => $q->whereHas('assignee', fn ($p) => $p->countable())->with(['assignee.intern.user', 'comments.user']),
+        ]);
     }
 
     /**
@@ -533,6 +538,7 @@ class SupervisorPortalService
     {
         $this->assertOwnProject($user, $project);
         DB::transaction(/** Delete project tasks and detach members before deleting the project. */ function () use ($project): void {
+            abort_if($project->tasks()->whereHas('assignee', fn ($q) => $q->where('status', PlacementStatus::CANCELLED))->exists(), 403);
             $project->tasks()->delete();
             $project->members()->detach();
             $project->delete();
@@ -628,6 +634,7 @@ class SupervisorPortalService
     {
         $this->assertOwnProject($user, $project);
         abort_unless((int) $task->project_id === (int) $project->id, 404);
+        abort_if($task->assignee?->status === PlacementStatus::CANCELLED, 403);
         $this->assertTaskAssignee($user, $project, array_key_exists('assigned_to', $data) ? $data['assigned_to'] : $task->assigned_to);
         $task->update($data);
 
@@ -647,6 +654,7 @@ class SupervisorPortalService
     {
         $this->assertOwnProject($user, $project);
         abort_unless((int) $task->project_id === (int) $project->id, 404);
+        abort_if($task->assignee?->status === PlacementStatus::CANCELLED, 403);
         $task->delete();
     }
 
@@ -664,6 +672,7 @@ class SupervisorPortalService
     {
         $this->assertOwnProject($user, $project);
         abort_unless((int) $task->project_id === (int) $project->id, 404);
+        abort_if($task->assignee?->status === PlacementStatus::CANCELLED, 403);
 
         return $task->comments()->create(['user_id' => $user->id, 'body' => $body]);
     }
@@ -702,7 +711,7 @@ class SupervisorPortalService
     }
 
     /**
-     * Require the pending predicate, an active placement and the actor's supervisor assignment.
+     * Lock and recheck the active assignment before applying a pending decision.
      *
      * @param User $user Authenticated account relevant to the operation.
      * @param Placement|null $placement Placement that owns the records affected by the operation.
@@ -712,6 +721,7 @@ class SupervisorPortalService
      */
     private function assertPendingPlacement(User $user, ?Placement $placement, bool $pending): void
     {
+        $placement = $placement ? Placement::query()->active()->lockForUpdate()->find($placement->id) : null;
         abort_unless($pending && $placement && $placement->status === PlacementStatus::ACTIVE
             && (int) $placement->supervisor_id === (int) $this->supervisor($user)->id, 403);
     }

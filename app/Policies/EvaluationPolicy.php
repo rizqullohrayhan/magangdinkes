@@ -59,6 +59,10 @@ class EvaluationPolicy
      */
     public function update(User $user, Evaluation $evaluation): bool
     {
+        if ($evaluation->placement?->status === \App\Enums\PlacementStatus::CANCELLED) {
+            return false;
+        }
+
         return $user->role === UserRole::SUPERVISOR
             && $user->supervisor !== null
             && $evaluation->locked_at === null
@@ -86,6 +90,10 @@ class EvaluationPolicy
      */
     public function unlock(User $user, Evaluation $evaluation): bool
     {
+        if ($evaluation->placement?->status === \App\Enums\PlacementStatus::CANCELLED) {
+            return false;
+        }
+
         return $user->role === UserRole::HR_ADMIN && $evaluation->locked_at !== null;
     }
 }

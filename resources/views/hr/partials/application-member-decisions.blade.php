@@ -63,23 +63,33 @@
                             <br>{{ $application->institution_name }}
                         </td>
                         <td>
-                            @php($existing = $existingAccounts->get(\Illuminate\Support\Str::lower($member->email)))
-                            @if ($existing?->trashed())
-                                <p class="text-danger mb-1">Email ini dipakai akun yang diarsipkan.</p>
-                                @can('restore', \App\Models\User::class)
-                                    <a href="{{ route('hr.accounts.archived', ['account' => $existing->id]) }}">Pulihkan akun</a>
-                                @endcan
-                            @elseif ($existing?->intern && $existing->role === \App\Enums\UserRole::INTERN)
-                                <p class="mb-1">Email ini sudah terdaftar atas nama {{ $existing->name }} (NIM {{ $existing->intern->student_number ?: '—' }})</p>
-                                <div class="small mb-1">{{ $existing->intern->institution_name }} · {{ $existing->intern->major }} · {{ $existing->intern->education_level->label() }}</div>
-                                <label class="d-block"><input type="checkbox" name="members[{{ $member->id }}][confirmed_user_id]"
-                                    value="{{ $existing->id }}" @checked((int) old("$key.confirmed_user_id") === $existing->id)> Konfirmasi identitas dan tautkan akun ini</label>
-                                <label class="d-block"><input type="checkbox" name="members[{{ $member->id }}][update_profile]"
-                                    value="1" @checked(old("$key.update_profile"))> Perbarui institusi, jurusan, dan jenjang pada profil peserta</label>
-                            @elseif ($existing)
-                                <p class="text-danger mb-1">Email ini terhubung ke akun yang tidak dapat digunakan sebagai peserta.</p>
-                            @else
+                            @php($candidates = $existingAccounts->get($member->id, collect()))
+                            @forelse ($candidates as $existing)
+                                @if ($existing->trashed())
+                                    <p class="text-danger">Akun {{ $existing->email }} diarsipkan.</p>
+                                    @can('restore', \App\Models\User::class)
+                                        <a href="{{ route('hr.accounts.archived', ['account' => $existing->id]) }}">Pulihkan akun</a>
+                                    @endcan
+                                @elseif ($existing->intern && $existing->role === \App\Enums\UserRole::INTERN && $existing->is_active)
+                                    <p class="mb-1">{{ strcasecmp($member->email, $existing->email) === 0 ? 'Email ini sudah terdaftar atas nama' : 'Kemungkinan akun lama milik' }} {{ $existing->name }} (NIM {{ $existing->intern->student_number ?: '-' }})</p>
+                                    <div class="small">{{ $existing->email }} / {{ $existing->intern->institution_name }} / {{ $existing->intern->major }} / {{ $existing->intern->education_level->label() }}</div>
+                                    @if($existing->has_current_assignment)
+                                        <p class="text-danger">Masih ada penempatan aktif atau terjadwal.</p>
+                                    @endif
+                                    <label class="d-block mb-2"><input type="radio" name="members[{{ $member->id }}][confirmed_user_id]"
+                                        value="{{ $existing->id }}" @checked((int) old("$key.confirmed_user_id") === $existing->id)> Tautkan ke akun ini</label>
+                                @else
+                                    <p class="text-danger">Akun {{ $existing->email }} tidak dapat digunakan sebagai peserta.</p>
+                                @endif
+                            @empty
                                 Akun baru
+                            @endforelse
+                            @if ($candidates->isNotEmpty())
+                                <label class="d-block"><input type="radio" name="members[{{ $member->id }}][confirmed_user_id]" value="new"
+                                    @checked(old("$key.confirmed_user_id") === 'new')> Bukan orang yang sama (buat akun baru)</label>
+                                <label class="d-block"><input type="checkbox" name="members[{{ $member->id }}][update_profile]"
+                                    value="1" @checked(old("$key.update_profile"))> Perbarui institusi, jurusan, dan jenjang profil yang ditautkan</label>
+                                <small>Untuk menolak pengajuan, hapus centang Diterima dan isi alasan.</small>
                             @endif
                             @error("$key.confirmed_user_id") <div class="text-danger">{{ $message }}</div> @enderror
                             @error("$key.email") <div class="text-danger">{{ $message }}</div> @enderror

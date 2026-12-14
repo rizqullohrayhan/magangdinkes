@@ -49,18 +49,19 @@ class ApplicationController extends Controller
      * Require SDMK group access and render either the summary fragment or full details with member and
      * placement relations.
      *
+     * @param \App\Services\ApplicantIdentityService $identities Current and historical account suggestions.
      * @param Request $request Request whose ringkas flag selects the summary fragment.
      * @param Application $application Route-bound application being reviewed or updated.
      * @return View
      * @throws \Illuminate\Auth\Access\AuthorizationException If the applicable Gate ability is denied.
      */
-    public function show(Request $request, Application $application, ApplicationWorkflowService $workflow): View
+    public function show(Request $request, Application $application, \App\Services\ApplicantIdentityService $identities): View
     {
         Gate::authorize('viewGroup', $application);
 
         $application->loadMissing('members');
         $accounts = $request->user()->can('verify', $application)
-            ? $workflow->accountsForEmails($application->members->pluck('email'))
+            ? $identities->suggestions($application, $application->members)
             : collect();
 
         return view($request->boolean('ringkas') ? 'hr.partials.application-summary' : 'hr.application-detail', [

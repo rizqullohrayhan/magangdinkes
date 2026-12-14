@@ -29,14 +29,14 @@ class ApplicationAcceptedNotification extends Notification implements ShouldQueu
     }
 
     /**
-     * Select the mail channel used for this notification.
+     * Select the configured channels for a new participant placement.
      *
      * @param  object  $notifiable  Laravel recipient or on-demand mail notification target.
      * @return list<string> The mail channel.
      */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return config('notifications.placement_created');
     }
 
     /**

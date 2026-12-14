@@ -96,7 +96,7 @@ class DashboardService
         $activePlacements = Placement::query()->active()->count();
         $divisionCount = Division::query()->active()->count();
         $pendingApplications = Application::query()->submitted()->count();
-        $issuedCertificates = Certificate::query()
+        $issuedCertificates = Certificate::query()->whereHas('placement', fn ($q) => $q->countable())
             ->issued()
             ->whereYear('issued_at', now()->year)
             ->count();
@@ -272,8 +272,8 @@ class DashboardService
      */
     private function executiveStats(array $divisionQuotas): array
     {
-        $draftCertificates = Certificate::query()->status(CertificateStatus::Draft)->count();
-        $issuedCertificates = Certificate::query()->issued()->count();
+        $draftCertificates = Certificate::query()->whereHas('placement', fn ($q) => $q->countable())->status(CertificateStatus::Draft)->count();
+        $issuedCertificates = Certificate::query()->whereHas('placement', fn ($q) => $q->countable())->issued()->count();
         $activePlacements = Placement::query()->active()->get();
         $summaries = app(AttendanceSummaryService::class)->forPlacements($activePlacements);
         $average = $summaries->isNotEmpty() ? round($summaries->avg('percentage'), 2) : 0;

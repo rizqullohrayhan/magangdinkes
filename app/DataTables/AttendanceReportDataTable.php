@@ -30,7 +30,7 @@ class AttendanceReportDataTable
         ]);
         $start = $filters['period_start'] ?? now()->startOfYear()->toDateString();
         $end = $filters['period_end'] ?? now()->toDateString();
-        $base = Placement::query()->whereDate('start_date', '<=', $end)->whereDate('end_date', '>=', $start)
+        $base = Placement::query()->countable()->whereDate('start_date', '<=', $end)->whereDate('end_date', '>=', $start)
             ->when($filters['subdivision_id'] ?? null, /** Restrict placements to the requested subdivision. */ fn ($q, $id) => $q->where('subdivision_id', $id));
         $total = (clone $base)->count();
         $search = data_get($filters, 'search.value');

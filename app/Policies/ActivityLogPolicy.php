@@ -56,6 +56,10 @@ class ActivityLogPolicy
      */
     public function update(User $user, ActivityLog $activityLog): bool
     {
+        if ($activityLog->placement?->status === \App\Enums\PlacementStatus::CANCELLED) {
+            return false;
+        }
+
         return $user->role === UserRole::INTERN
             && $user->intern !== null
             && $activityLog->placement?->intern_id === $user->intern->id;
@@ -82,6 +86,10 @@ class ActivityLogPolicy
      */
     public function validateLog(User $user, ActivityLog $activityLog): bool
     {
+        if ($activityLog->placement?->status === \App\Enums\PlacementStatus::CANCELLED) {
+            return false;
+        }
+
         return $user->role === UserRole::SUPERVISOR
             && $user->supervisor !== null
             && $activityLog->placement?->supervisor_id === $user->supervisor->id;

@@ -27,6 +27,86 @@ class GroupApplicationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Confirm an old address after an actual email change and skip its entire group in bulk. */
+    public function test_old_email_suggestion_prevents_bulk_account_creation(): void
+    {
+        Notification::fake();
+        $intern = Intern::factory()->create();
+        $owner = $intern->user;
+        $old = $owner->email;
+        $this->actingAs($owner)->post(route('email.store'), ['current_password' => 'password', 'new_email' => 'updated@example.test'])->assertSessionHasNoErrors();
+        $notice = Notification::sent(new \Illuminate\Notifications\AnonymousNotifiable, \App\Notifications\EmailChangeNotification::class,
+            fn ($mail) => $mail->label === 'Konfirmasi')->sole();
+        [$url, $token] = explode('#', $notice->url);
+        $this->post($url, compact('token'))->assertSee('masuk kembali');
+        $row = $this->placementInput(2, 3);
+        $application = Application::factory()->create(['preferred_subdivision_id' => $row['subdivision_id'], 'email' => $old]);
+        $member = $application->members()->sole();
+        $this->actingAs(User::factory()->hrAdmin()->create());
+        $this->get(route('hr.applications.show', $application))->assertOk()->assertSee('updated@example.test')->assertSee('Bukan orang yang sama');
+        $this->post(route('hr.applications.bulk-accept'), [
+            'select_all' => 1, 'filter' => ['status' => 'submitted', 'search' => ''],
+            'supervisor_id' => $row['supervisor_id'], 'attendance_location_id' => $row['attendance_location_id'],
+            'use_requested_period' => 1,
+        ])->assertSessionHas('status', '0 berhasil, 1 dilewati.')->assertSessionHas('bulk_skipped', fn ($items) => str_contains($items[0]['reason'], 'Konfirmasi identitas'));
+        $this->assertDatabaseCount('placements', 0);
+        $this->post(route('hr.applications.accept', $application), $row)->assertSessionHasErrors('confirmed_user_id');
+        $this->post(route('hr.applications.accept', $application), $row + ['confirmed_user_id' => $owner->id])->assertSessionHasNoErrors();
+        $this->assertSame($intern->id, $member->refresh()->intern_id);
+        $this->assertDatabaseMissing('users', ['email' => $old]);
+        Notification::assertSentTo($owner, PlacementLifecycleNotification::class);
+        Notification::assertNotSentTo($owner, QueuedResetPasswordNotification::class);
+    }
+
+    /** Pair student numbers with normalized schools from both profiles and historical members. */
+    public function test_school_and_number_suggestions_and_distinct_person_choice(): void
+    {
+        Notification::fake();
+        $intern = Intern::factory()->create(['student_number' => 'Ab 123', 'institution_name' => 'Universitas ABC']);
+        $input = ['student_number' => 'aB123', 'institution_name' => '  universitas  abc '];
+        $application = Application::factory()->create($input);
+        $matches = app(\App\Services\ApplicantIdentityService::class);
+        $this->assertSame($intern->user_id, $matches->suggestions($application, $application->members)->sole()->sole()->id);
+        $other = Application::factory()->create(['institution_name' => 'Sekolah lain'] + $input);
+        $this->assertEmpty($matches->suggestions($other, $other->members)->sole());
+        Application::factory()->create($input + ['intern_id' => $intern->id]);
+        $intern->update(['student_number' => '999', 'institution_name' => 'Sekolah baru']);
+        $this->assertSame($intern->user_id, $matches->suggestions($application, $application->members)->sole()->sole()->id);
+        $this->actingAs(User::factory()->hrAdmin()->create());
+        $row = $this->placementInput(2, 3);
+        $url = route('hr.applications.accept', $application);
+        $this->post($url, $row)->assertSessionHasErrors('confirmed_user_id');
+        $this->post($url, $row + ['confirmed_user_id' => 'new'])->assertSessionHasNoErrors();
+        $this->assertNotSame($intern->id, $application->refresh()->intern_id);
+        $conflict = Application::factory()->create(['email' => $intern->user->email]);
+        $this->post(route('hr.applications.accept', $conflict), $row + ['confirmed_user_id' => 'new'])->assertSessionHasErrors('email');
+    }
+
+    /** A different email cannot conceal an active assignment when SDMK confirms the same student. */
+    public function test_number_match_blocks_duplicate_placement_and_skips_mixed_bulk_group(): void
+    {
+        Notification::fake();
+        $student = Intern::factory()->create();
+        $active = Placement::factory()->active()->create(['intern_id' => $student->id]);
+        $row = $this->placementInput(2, 2);
+        $group = Application::factory()->create(['institution_name' => $student->institution_name, 'preferred_subdivision_id' => $row['subdivision_id']]);
+        $new = $group->members()->sole();
+        $returning = ApplicationMember::factory()->for($group)->create(['student_number' => $student->student_number]);
+        $this->actingAs(User::factory()->hrAdmin()->create());
+        $this->get(route('hr.applications.show', $group))->assertOk()->assertSee('Masih ada penempatan aktif atau terjadwal');
+        $this->post(route('hr.applications.bulk-accept'), [
+            'ids' => [$group->id], 'supervisor_id' => $row['supervisor_id'], 'attendance_location_id' => $row['attendance_location_id'],
+            'use_requested_period' => 1,
+        ])->assertSessionHas('status', '0 berhasil, 1 dilewati.');
+        $this->post(route('hr.applications.accept', $group), ['members' => [
+            $new->id => $row + ['accepted' => 1],
+            $returning->id => $row + ['accepted' => 1, 'confirmed_user_id' => $student->user_id],
+        ]])->assertSessionHasErrors("members.{$returning->id}.start_date");
+        $this->assertDatabaseMissing('users', ['email' => $new->email]);
+        $this->assertDatabaseMissing('placements', ['application_id' => $group->id]);
+        $this->assertSame(PlacementStatus::ACTIVE, $active->fresh()->status);
+    }
+
     /** Require explicit confirmation, then keep the old account, profile snapshot and history. */
     public function test_returning_applicant_reuses_the_confirmed_account_without_resetting_password(): void
     {

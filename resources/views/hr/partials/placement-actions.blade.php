@@ -1,4 +1,6 @@
+@if ($placement->status !== \App\Enums\PlacementStatus::CANCELLED)
 <button class="btn btn-outline-primary btn-sm" type="button" data-placement-action="edit" data-placement-id="{{ $placement->id }}" data-subdivision="{{ $placement->subdivision_id }}" data-start="{{ $placement->start_date->toDateString() }}" data-end="{{ $placement->end_date->toDateString() }}" data-supervisor="{{ $placement->supervisor_id }}" data-location="{{ $placement->attendance_location_id }}">Ubah</button>
+@endif
 @if ($placement->status === \App\Enums\PlacementStatus::ACTIVE)
     <details class="d-inline-block">
         <summary class="btn btn-outline-danger btn-sm">Batalkan</summary>

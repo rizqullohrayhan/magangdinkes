@@ -87,7 +87,10 @@ class InternPortalController extends Controller
     }
 
     /**
-     * Show attendance records from a single placement owned by the authenticated participant.
+     * Show read-only placement history including pending work preserved after cancellation.
+     *
+     * @param Request $request Authenticated participant.
+     * @param Placement $placement Owned historical placement.
      *
      * @return View
      */
@@ -96,8 +99,8 @@ class InternPortalController extends Controller
         abort_unless($placement->intern_id === $request->user()->intern?->id, 403);
 
         return view('in.placement-history-show', [
-            'placement' => $placement->load(['subdivision', 'evaluation']),
-            'attendances' => $placement->attendances()->latest('date')->paginate(25),
+            'placement' => $placement->load(['subdivision', 'evaluation', 'leaveRequests', 'activityLogs', 'tasks', 'finalReports']),
+            'attendances' => $placement->attendances()->with('corrections')->latest('date')->paginate(25),
         ]);
     }
 

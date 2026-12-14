@@ -39,7 +39,9 @@ use Illuminate\Validation\ValidationException;
 class ApplicationWorkflowService
 {
     /**
-     * Bind quota reservations and auditing for intake and SDMK decisions.
+     * Bind quota reservations, identity review and auditing for SDMK decisions.
+     *
+     * @param ApplicantIdentityService $identities Batch account suggestions.
      *
      * @param  SubdivisionQuotaService  $quotas  Quota validation and placement reservation service.
      * @param  AuditLogger  $auditLogger  Audit writer for attributable domain operations.
@@ -47,6 +49,7 @@ class ApplicationWorkflowService
     public function __construct(
         private readonly SubdivisionQuotaService $quotas,
         private readonly AuditLogger $auditLogger,
+        private readonly ApplicantIdentityService $identities,
     ) {}
 
     /**
@@ -192,22 +195,23 @@ class ApplicationWorkflowService
 
     /**
      * Decide all application_members atomically under application, member and quota locks. Check that
-     * decisions cover exactly the member IDs, validate placement resources and emails, and reserve quota
-     * before creating accounts, intern profiles and placements. Save aggregate status, history and audit
-     * entries. Queue password resets and letter drafting after commit; invoke the group summary
-     * notification inside the transaction. Retry the transaction up to three times.
+     * decisions cover every member, recheck identity signals and reserve quota before creating
+     * placements. Only new accounts receive password setup. Returning participants retain their
+     * credentials and receive placement notices. Retry the transaction up to three times.
      *
      * @param  Application  $application  Application targeted by the operation.
      * @param  array  $data  Decisions keyed by application_member ID, or one shared accepted placement payload for all members.
+     * @param  bool  $bulk  Skip the whole submission when any member requires identity review.
+     * @return void
      *
      * @throws ValidationException If the requested operation fails the business rules above.
      * @throws ModelNotFoundException If a required record can no longer be resolved in scope.
      *
      * @see SubdivisionQuotaService::reserve()
      */
-    public function accept(Application $application, array $data): void
+    public function accept(Application $application, array $data, bool $bulk = false): void
     {
-        DB::transaction(/** Lock the application and reserve all accepted members' capacity before writing placements. */ function () use ($application, $data): void {
+        DB::transaction(/** Lock the application and reserve all accepted members' capacity before writing placements. */ function () use ($application, $data, $bulk): void {
             $application = Application::query()->lockForUpdate()->findOrFail($application->id);
             $this->ensurePending($application);
             // Lock the application and its ordered members before reserving capacity.
@@ -221,8 +225,11 @@ class ApplicationWorkflowService
 
             ksort($decisions, SORT_NUMERIC);
             $accepted = array_filter($decisions, /** Keep only member decisions marked accepted. */ fn (array $row) => (bool) $row['accepted']);
-            $emails = $members->only(array_keys($accepted))->pluck('email');
-            $accounts = $this->accountsForEmails($emails, lock: true);
+            $matches = $this->identities->suggestions($application, $members->only(array_keys($accepted)), true);
+            if ($bulk && $matches->contains(fn ($candidates) => $candidates->isNotEmpty())) {
+                throw ValidationException::withMessages(['members' => 'Ada kecocokan akun. Konfirmasi identitas setiap anggota di detail pengajuan.']);
+            }
+            $accounts = collect($matches)->collapse()->unique('id');
             $internIds = $accounts->pluck('intern.id')->filter()->sort()->values();
             $lockedInterns = Intern::query()->whereKey($internIds->all())->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $lockedQuotas = $this->quotas->lockForSubdivisions(array_column($accepted, 'subdivision_id'));
@@ -239,11 +246,26 @@ class ApplicationWorkflowService
                     if (in_array($id, $usedPlacementMembers, true)) {
                         throw ValidationException::withMessages(['placement' => 'Anggota ini sudah memiliki penempatan, termasuk penempatan yang diarsipkan.']);
                     }
-                    $account = $accounts->get(Str::lower($members[$id]->email));
-                    if ($account) {
-                        $returningInterns[$id] = $this->confirmedIntern($account, $row, $lockedInterns->get($account->intern?->id));
-                        $this->assertAvailableIntern($returningInterns[$id], $row);
-                    } elseif (! empty($row['confirmed_user_id']) || ! empty($row['update_profile'])) {
+                    $candidates = $matches->get($id);
+                    $choice = $row['confirmed_user_id'] ?? null;
+                    if ($candidates->isNotEmpty() && ! $choice) {
+                        throw ValidationException::withMessages(['confirmed_user_id' => 'Konfirmasi identitas peserta melalui detail pengajuan sebelum menerima dan menempatkan.']);
+                    }
+                    if ($choice === 'new') {
+                        if ($candidates->contains(fn ($candidate) => $candidate->trashed())) {
+                            throw ValidationException::withMessages(['email' => 'Akun diarsipkan. Gunakan aksi Pulihkan akun terlebih dahulu.']);
+                        }
+                        if ($candidates->contains(fn ($candidate) => Str::lower($candidate->email) === Str::lower($members[$id]->email))) {
+                            throw ValidationException::withMessages(['email' => 'Email pemohon sudah dipakai akun lain.']);
+                        }
+                    } elseif ($account = $candidates->get((int) $choice)) {
+                        $intern = $this->confirmedIntern($account, $row, $lockedInterns->get($account->intern?->id));
+                        if (collect($returningInterns)->contains('id', $intern->id)) {
+                            throw ValidationException::withMessages(['confirmed_user_id' => 'Akun yang sama tidak dapat menerima dua penempatan dalam satu pengajuan.']);
+                        }
+                        $this->assertAvailableIntern($intern, $row);
+                        $returningInterns[$id] = $intern;
+                    } elseif ($choice || ! empty($row['update_profile'])) {
                         throw ValidationException::withMessages(['confirmed_user_id' => 'Akun berubah. Muat ulang halaman dan periksa identitas peserta.']);
                     }
                     $this->quotas->reserve($row, $lockedQuotas, $planned);
@@ -354,22 +376,6 @@ class ApplicationWorkflowService
     }
 
     /**
-     * Resolve reusable account identities by normalized email for SDMK review or approval.
-     *
-     * @param iterable<string> $emails Member emails.
-     * @param bool $lock Serialize approval and concurrent placement edits for existing accounts.
-     * @return \Illuminate\Support\Collection<string, User>
-     */
-    public function accountsForEmails(iterable $emails, bool $lock = false): \Illuminate\Support\Collection
-    {
-        $query = User::withTrashed()->with('intern')
-            ->whereIn(DB::raw('LOWER(email)'), collect($emails)->map(fn (string $email) => Str::lower($email))->unique()->values())
-            ->orderBy('id');
-
-        return ($lock ? $query->lockForUpdate() : $query)->get()->keyBy(fn (User $user) => Str::lower($user->email));
-    }
-
-    /**
      * Require SDMK to confirm the specific displayed account; archived records must be restored separately.
      *
      * @throws ValidationException If the account cannot be reused or has not been confirmed.
@@ -396,7 +402,7 @@ class ApplicationWorkflowService
      */
     private function assertAvailableIntern(Intern $intern, array $period, ?int $exclude = null): void
     {
-        $conflicts = $intern->placements()->where('status', '!=', PlacementStatus::CANCELLED)
+        $conflicts = $intern->placements()->countable()
             ->when($exclude, fn (Builder $query) => $query->whereKeyNot($exclude))
             ->where(function (Builder $query) use ($period, $exclude): void {
                 $query->where(fn (Builder $overlap) => $overlap
@@ -458,6 +464,7 @@ class ApplicationWorkflowService
             $this->assertAvailableIntern($intern, $data, $placement->id);
             $lockedQuotas = $this->quotas->lockForSubdivisions([$data['subdivision_id']]);
             $placement = Placement::query()->lockForUpdate()->findOrFail($placement->id);
+            abort_if($placement->status === PlacementStatus::CANCELLED, 403);
             $this->validatePlacementResources($data, $this->placementResources([$data]));
 
             $planned = [];
@@ -473,8 +480,12 @@ class ApplicationWorkflowService
     }
 
     /**
-     * Lock the application and placement, cancel the placement and flag the letter stale if status
-     * changes.
+     * Reject issued certificates, archive the draft and delete its file only after commit.
+     * Preserve related work, attribute the cancellation and flag the acceptance letter stale.
+     *
+     * @param array $data Required reason and effective date.
+     * @return Placement
+     * @throws ValidationException When an issued certificate still exists.
      *
      * @param  Placement  $placement  Placement that owns the records affected by the operation.
      *
@@ -492,8 +503,16 @@ class ApplicationWorkflowService
                 throw ValidationException::withMessages(['cancellation_reason' => 'Cabut sertifikat yang masih berlaku sebelum membatalkan penempatan.']);
             }
 
+            $draft = $placement->certificate()->where('status', \App\Enums\CertificateStatus::Draft)->lockForUpdate()->first();
+            if ($draft) {
+                $path = $draft->draft_path ?: $draft->file_path;
+                $draft->delete();
+                if ($path) {
+                    DB::afterCommit(fn () => Storage::disk('local')->delete($path));
+                }
+            }
             $placement->update(Arr::only($data, ['cancellation_reason', 'cancellation_effective_date'])
-                + ['status' => PlacementStatus::CANCELLED]);
+                + ['status' => PlacementStatus::CANCELLED, 'cancelled_by' => auth()->id(), 'cancelled_at' => now()]);
             $this->flagLetterStale($application);
             $placement->load(['intern.user', 'supervisor.user', 'subdivision']);
             DB::afterCommit(function () use ($placement): void {

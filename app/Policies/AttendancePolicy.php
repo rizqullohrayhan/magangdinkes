@@ -56,6 +56,10 @@ class AttendancePolicy
      */
     public function approve(User $user, Attendance $attendance): bool
     {
+        if ($attendance->placement?->status === \App\Enums\PlacementStatus::CANCELLED) {
+            return false;
+        }
+
         return match ($user->role) {
             UserRole::HR_ADMIN => true,
             UserRole::SUPERVISOR => $user->supervisor !== null && $attendance->placement?->supervisor_id === $user->supervisor->id,
