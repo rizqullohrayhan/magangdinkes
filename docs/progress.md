@@ -278,3 +278,12 @@ the PHP verifier. The verifier was checked without applying Pint fixes.
 
 The documentation requirement is recorded in `AGENTS.md` and the
 enforcement decisions are recorded in `docs/decisions.md`.
+
+## Paket perubahan email dan revisi pengajuan ulang — 14 Desember 2026
+
+| Bagian | Status | Tanggal | Commit |
+|---|---|---|---|
+| A — Ganti email | selesai | 2026-12-14 | 9861820 |
+| B — Revisi pengajuan ulang dan pembatalan | belum | — | — |
+
+Bagian A mencakup profil, bantuan SDMK, pemulihan, audit dan perintah konsol. Migrasi dan pengaturan email diterapkan ke MySQL lokal. Pengujian terpisah SQLite menghasilkan 186 lulus, 0 gagal dan 1 dilewati karena SIMAGANG_RACE_DATABASE belum diatur. Bagian B menunggu instruksi lanjut sesuai lampiran tugas pengguna.
