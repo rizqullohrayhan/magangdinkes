@@ -284,6 +284,6 @@ enforcement decisions are recorded in `docs/decisions.md`.
 | Bagian | Status | Tanggal | Commit |
 |---|---|---|---|
 | A — Ganti email | selesai | 2026-12-14 | 9861820 |
-| B — Revisi pengajuan ulang dan pembatalan | belum | — | — |
+| B — Revisi pengajuan ulang dan pembatalan | selesai | 2026-12-14 | db46a0e |
 
-Bagian A mencakup profil, bantuan SDMK, pemulihan, audit dan perintah konsol. Migrasi dan pengaturan email diterapkan ke MySQL lokal. Pengujian terpisah SQLite menghasilkan 186 lulus, 0 gagal dan 1 dilewati karena SIMAGANG_RACE_DATABASE belum diatur. Bagian B menunggu instruksi lanjut sesuai lampiran tugas pengguna.
+Bagian A mencakup profil, bantuan SDMK, pemulihan, audit dan perintah konsol. Migrasi dan pengaturan email diterapkan ke MySQL lokal. Pengujian terpisah SQLite menghasilkan 186 lulus, 0 gagal dan 1 dilewati karena SIMAGANG_RACE_DATABASE belum diatur. Bagian B selesai. Pencocokan tiga sinyal, konfirmasi SDMK, pembatalan, riwayat dan notifikasi sudah diuji. Migrasi metadata pembatalan dan arsip draf diterapkan ke MySQL lokal. Hasil awal 186 lulus dan 1 dilewati. Hasil akhir 192 lulus, 0 gagal dan 1 dilewati karena SIMAGANG_RACE_DATABASE belum diatur. Seluruh bagian paket selesai.
