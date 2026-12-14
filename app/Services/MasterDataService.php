@@ -16,6 +16,7 @@ use App\Models\Supervisor;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -271,10 +272,14 @@ class MasterDataService
         if ($deferSetup) {
             DB::afterCommit(
                 /** Dispatch onboarding only after all imported accounts are stored. */ 
-                fn () => $user->sendPasswordResetNotification(Password::createToken($user))
+                // fn () => $user->sendPasswordResetNotification(Password::createToken($user))
+                fn () => Notification::route('mail', $user->email)
+                            ->notify(new \App\Notifications\SupervisorCreatedNotification($user->email, $user->name))
             );
         } else {
-            $user->sendPasswordResetNotification(Password::createToken($user));
+            // $user->sendPasswordResetNotification(Password::createToken($user));
+            Notification::route('mail', $user->email)
+                ->notify(new \App\Notifications\SupervisorCreatedNotification($user->email, $user->name));
         }
 
         return $supervisor;
