@@ -12,7 +12,8 @@
                 <p>Efektif {{ $placement->cancellation_effective_date->format('d/m/Y') }}. {{ $placement->cancellation_reason }}</p>
             @endif
             <p><a href="{{ route('in.placements.history.show', $placement) }}">{{ $placement->attendances_count }} catatan presensi</a></p>
-            @if ($placement->evaluation?->locked_at)
+            <x-assessment-download prefix="in" :evaluation="$placement->evaluation" :placement="$placement" />
+        @if ($placement->evaluation?->locked_at)
                 <p>Nilai akhir: {{ $placement->evaluation->final_score }}</p>
             @endif
             @if ($placement->status !== \App\Enums\PlacementStatus::CANCELLED && $placement->certificate?->status === \App\Enums\CertificateStatus::ISSUED)

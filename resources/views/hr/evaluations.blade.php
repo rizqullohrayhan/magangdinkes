@@ -13,7 +13,8 @@
                         <td>{{ $evaluation->locked_at?->translatedFormat('j M Y H:i') }}<br>{{ $evaluation->locker?->name }}
                         </td>
                         <td>
-                            <form method="POST" action="{{ route('hr.evaluations.unlock', $evaluation) }}" class="d-flex gap-2">
+                            <x-assessment-download prefix="hr" :evaluation="$evaluation" :placement="$evaluation->placement" />
+        <form method="POST" action="{{ route('hr.evaluations.unlock', $evaluation) }}" class="d-flex gap-2">
                                 @csrf<input class="form-control" name="reason" minlength="5" placeholder="Alasan membuka kunci"
                                     required><button class="btn btn-warning">Buka kunci</button></form>
                         </td>

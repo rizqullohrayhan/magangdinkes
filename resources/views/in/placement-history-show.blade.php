@@ -6,6 +6,7 @@
     <section class="card mt-3">
         <h2 class="h5">{{ $placement->subdivision?->name }}</h2>
         <p><x-badge :status="$placement->status" /></p>
+        <x-assessment-download prefix="in" :evaluation="$placement->evaluation" :placement="$placement" />
         @if ($placement->evaluation?->locked_at)<p>Nilai akhir: {{ $placement->evaluation->final_score }}</p>@endif
         <table class="table">
             <thead><tr><th>Tanggal</th><th>Status</th><th>Persetujuan</th></tr></thead>

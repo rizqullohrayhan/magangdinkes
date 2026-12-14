@@ -2,7 +2,8 @@
 @section('title','Penilaian Peserta')
 @section('content')
 <x-page-title title="Penilaian {{ $placement->intern->user->name }}" sub="{{ $placement->subdivision->name }} · {{ $placement->start_date->format('d M Y') }}–{{ $placement->end_date->format('d M Y') }}" />
-<div class="card mb-3"><h3>Laporan Akhir Terbaru</h3>@if($latestReport)<p>Versi {{ $latestReport->version }} · <x-badge :label="$latestReport->status->label()" :color="$latestReport->status->color()" /> @if($latestReport->revision_note)<br>Catatan: {{ $latestReport->revision_note }}@endif</p>@else<p>Belum ada laporan akhir.</p>@endif</div>
+<x-assessment-download prefix="sv" :evaluation="$evaluation" :placement="$placement" />
+        <div class="card mb-3"><h3>Laporan Akhir Terbaru</h3>@if($latestReport)<p>Versi {{ $latestReport->version }} · <x-badge :label="$latestReport->status->label()" :color="$latestReport->status->color()" /> @if($latestReport->revision_note)<br>Catatan: {{ $latestReport->revision_note }}@endif</p>@else<p>Belum ada laporan akhir.</p>@endif</div>
 <div class="card"><h3>Komponen Penilaian</h3><p>Total bobot aktif: <b>{{ number_format((float)$components->sum('weight'),2) }}%</b></p>
 @if(abs((float)$components->sum('weight')-100)>=0.01)<div class="alert alert-warning">Total bobot harus 100% sebelum penilaian dapat digunakan.</div>@endif
 @if($evaluation?->locked_at)<div class="alert alert-success">Terkunci {{ $evaluation->locked_at->translatedFormat('j M Y H:i') }} · Nilai akhir {{ number_format((float)$evaluation->final_score,2) }}</div>@endif

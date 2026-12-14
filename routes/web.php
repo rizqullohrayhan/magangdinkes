@@ -165,6 +165,8 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::get('/audit-log/data', [AuditLogController::class, 'data'])->name('audit-logs.data');
     Route::get('/audit-log/export', [AuditLogController::class, 'export'])->name('audit-logs.export');
     Route::get('/penilaian', [EvaluationController::class, 'index'])->name('evaluations');
+    Route::get('/penilaian/{evaluation}/formulir', \App\Http\Controllers\AssessmentFormController::class)
+        ->can('downloadForm', 'evaluation')->name('evaluations.download');
     Route::post('/penilaian/{evaluation}/buka-kunci', [EvaluationController::class, 'unlock'])->name('evaluations.unlock');
 });
 
@@ -225,6 +227,8 @@ Route::prefix('pembimbing')->name('sv.')->middleware(['auth', 'role:supervisor']
     Route::get('/laporan-akhir/produk/{product}/unduh', [FinalReportProductController::class, 'download'])->name('final-report-products.download');
     Route::post('/papan-tugas/{task}/comments', [SupervisorPortalController::class, 'commentAssignedTask'])->name('board.comments.store');
     Route::get('/penilaian', [SupervisorPortalController::class, 'evaluations'])->name('evaluations');
+    Route::get('/penilaian/{evaluation}/formulir', \App\Http\Controllers\AssessmentFormController::class)
+        ->can('downloadForm', 'evaluation')->name('evaluations.download');
     Route::get('/penilaian/{placement}', [SupervisorPortalController::class, 'editEvaluation'])->name('evaluations.edit');
     Route::put('/penilaian/{placement}', [SupervisorPortalController::class, 'saveEvaluation'])->name('evaluations.update');
     Route::post('/penilaian/{placement}/kunci', [SupervisorPortalController::class, 'lockEvaluation'])->name('evaluations.lock');
@@ -236,6 +240,8 @@ Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->grou
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/surat-penerimaan/{letter}/unduh', [AcceptanceLetterDownloadController::class, 'final'])->name('acceptance-letters.final');
     // Attendance entry, single-use camera tokens, history and private photo downloads.
+    Route::get('/penilaian/{evaluation}/formulir', \App\Http\Controllers\AssessmentFormController::class)
+        ->can('downloadForm', 'evaluation')->name('evaluations.download');
     Route::get('/riwayat-penempatan', [InternPortalController::class, 'placementHistory'])->name('placements.history');
     Route::get('/riwayat-penempatan/{placement}', [InternPortalController::class, 'placementHistoryShow'])->name('placements.history.show');
     Route::get('/presensi', [InternPortalController::class, 'attendance'])->name('attendance');

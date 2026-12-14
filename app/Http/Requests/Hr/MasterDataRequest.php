@@ -67,6 +67,10 @@ class MasterDataRequest extends FormRequest
                 'radius_m' => ['required', 'integer', 'min:'.config('services.maps.radius_min', 20), 'max:'.config('services.maps.radius_max', 1000)], 'is_active' => ['required', 'boolean'],
             ],
             'grade-components' => [
+                'desc_kurang' => ['nullable', 'string', 'max:300'],
+                'desc_cukup' => ['nullable', 'string', 'max:300'],
+                'desc_baik' => ['nullable', 'string', 'max:300'],
+
                 'name' => ['required', 'string', 'max:255'], 'weight' => ['required', 'numeric', 'min:0', 'max:100'],
                 'sort_order' => ['required', 'integer', 'min:0', 'max:65535'], 'is_active' => ['required', 'boolean'],
             ],
@@ -157,6 +161,7 @@ class MasterDataRequest extends FormRequest
             'division_id' => 'bidang', 'subdivision_id' => 'sub-bidang',
             'quota' => 'jumlah kuota', 'type' => 'jenis institusi',
             'employee_number' => 'NIP', 'position' => 'jabatan', 'radius_m' => 'radius presensi',
+            'desc_kurang' => 'keterangan kurang', 'desc_cukup' => 'keterangan cukup', 'desc_baik' => 'keterangan baik',
             'sort_order' => 'urutan komponen', 'weight' => 'bobot komponen', 'is_active' => 'status aktif',
             'code' => 'kode', 'program_name' => 'program/kegiatan/subkegiatan',
             'indicator' => 'indikator program/kegiatan/subkegiatan',

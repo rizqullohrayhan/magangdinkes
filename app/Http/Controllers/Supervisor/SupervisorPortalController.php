@@ -570,7 +570,7 @@ class SupervisorPortalController extends Controller
     }
 
     /**
-     * Authorize evaluation listing and render the supervisor's placement roster for evaluation selection.
+     * Authorize evaluation listing and render the supervisor's active roster and completed forms.
      *
      * @return View
      * @throws \Illuminate\Auth\Access\AuthorizationException If the applicable Gate ability is denied.
@@ -580,7 +580,10 @@ class SupervisorPortalController extends Controller
     {
         Gate::authorize('viewAny', Evaluation::class);
 
-        return view('sv.evaluations', ['placements' => $this->portal->internPlacements(request()->user())]);
+        return view('sv.evaluations', [
+            'placements' => $this->portal->internPlacements(request()->user())->load('evaluation'),
+            'completed' => $this->portal->completedEvaluations(request()->user()),
+        ]);
     }
 
     /**

@@ -36,6 +36,21 @@ use Illuminate\Validation\ValidationException;
 class SupervisorPortalService
 {
     /**
+     * Keep completed results available without reopening the active editing workflow.
+     *
+     * @param User $user Assigned supervisor account.
+     * @return Collection<int, Placement> Completed placements with an evaluation.
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If the profile is missing.
+     */
+    public function completedEvaluations(User $user): Collection
+    {
+        return Placement::query()->status(PlacementStatus::COMPLETED)
+            ->where('supervisor_id', $this->supervisor($user)->id)
+            ->has('evaluation')->with(['intern.user', 'subdivision', 'evaluation'])
+            ->latest('end_date')->get();
+    }
+
+    /**
      * Resolve the user's supervisor profile or reject access if missing.
      *
      * @param User $user Authenticated account relevant to the operation.

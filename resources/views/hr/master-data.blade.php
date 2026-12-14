@@ -103,7 +103,7 @@
                             'institutions' => $record->type->label(),
                             'supervisors' => ($record->subdivision?->name ?? 'Belum ditetapkan') . ' · ' . ($record->position ?? '—'),
                             'locations' => ($record->subdivision?->name ?? 'Berlaku umum') . ' · ' . $record->latitude . ', ' . $record->longitude . ' · ' . $record->radius_m . ' m',
-                            'grade-components' => number_format((float) $record->weight, 2) . '%',
+                            'grade-components' => number_format((float) $record->weight, 2) . '%' . ' | Kurang: ' . ($record->desc_kurang ?? '-') . ' | Cukup: ' . ($record->desc_cukup ?? '-') . ' | Baik: ' . ($record->desc_baik ?? '-'),
                         } }}
                                         @if($resource === 'locations')
                                             <br><a href="https://www.openstreetmap.org/?mlat={{ $record->latitude }}&amp;mlon={{ $record->longitude }}#map=18/{{ $record->latitude }}/{{ $record->longitude }}" target="_blank" rel="noopener noreferrer">Lihat di peta</a>

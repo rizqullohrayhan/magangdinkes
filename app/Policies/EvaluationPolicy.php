@@ -11,6 +11,22 @@ use App\Models\User;
 class EvaluationPolicy
 {
     /**
+     * Restrict printable results to authorized viewers of locked, uncancelled placements.
+     *
+     * @param User $user Requesting account.
+     * @param Evaluation $evaluation Bound result.
+     * @return bool Whether the form may be released.
+     */
+    public function downloadForm(User $user, Evaluation $evaluation): bool
+    {
+        return $evaluation->locked_at !== null
+            && $evaluation->placement !== null
+            && $evaluation->placement->status !== \App\Enums\PlacementStatus::CANCELLED
+            && $user->role !== UserRole::EXECUTIVE
+            && $this->view($user, $evaluation);
+    }
+
+    /**
      * Allow all four roles to access the listing ability.
      *
      * @param User $user Authenticated account requesting the ability.

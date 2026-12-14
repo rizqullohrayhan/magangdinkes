@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Defines weighted scoring components configured by SDMK and used by evaluations.
  *
+ * @property string|null $desc_kurang
+ * @property string|null $desc_cukup
+ * @property string|null $desc_baik
  * @property string $weight
  * @property int $sort_order
  * @property bool $is_active
@@ -24,6 +27,7 @@ class GradeComponent extends Model
     protected $fillable = [
         'name',
         'weight',
+        'desc_kurang', 'desc_cukup', 'desc_baik',
         'sort_order',
         'is_active',
     ];
