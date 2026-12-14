@@ -55,12 +55,12 @@ class AcceptanceLetterTest extends TestCase
         $settings = array_fill_keys(array_keys(AcceptanceLetterService::CONTACT_FIELDS), 'Data Uji');
         $url = route('hr.settings.letters');
         $this->actingAs(User::factory()->intern()->create())
-            ->put($url, $settings + ['letter_signer_position' => $position])
+            ->put($url, array_replace($settings, ['letter_signer_position' => $position]))
             ->assertForbidden();
         $this->actingAs(User::factory()->hrAdmin()->create());
-        $this->put($url, $settings + ['letter_signer_position' => str_repeat('a', 256)])
+        $this->put($url, array_replace($settings, ['letter_signer_position' => str_repeat('a', 256)]))
             ->assertSessionHasErrors('letter_signer_position');
-        $this->put($url, $settings + ['letter_signer_position' => $position])->assertSessionHasNoErrors();
+        $this->put($url, array_replace($settings, ['letter_signer_position' => $position]))->assertSessionHasNoErrors();
         $this->get(route('hr.settings'))->assertOk()->assertSee($position);
         [$application, $rows] = $this->reviewGroup();
         $letter = $application->acceptanceLetter()->sole();
@@ -106,8 +106,7 @@ class AcceptanceLetterTest extends TestCase
         $this->post(route('hr.acceptance-letters.issue', $letter), $this->finalInput())->assertSessionHasNoErrors();
         $this->assertSame(LetterStatus::ISSUED, $letter->refresh()->status);
         $firstFinal = $letter->final_path;
-        Notification::assertSentOnDemand(AcceptanceLetterIssuedNotification::class,
-            fn ($notice, $channels, $recipient) => $recipient->routes['mail'] === $application->email);
+        Notification::assertSentTo($application->intern->user, AcceptanceLetterIssuedNotification::class);
         $this->put(route('hr.placements.update', $placement), $rows[0])->assertSessionHasNoErrors();
         $this->assertTrue($letter->refresh()->is_draft_stale);
         $this->assertSame($firstFinal, $letter->final_path);

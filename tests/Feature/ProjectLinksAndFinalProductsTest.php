@@ -153,9 +153,10 @@ class ProjectLinksAndFinalProductsTest extends TestCase
         $this->actingAs($placement->supervisor->user)->post(route('sv.final-reports.decision', $report), ['decision' => 'approve'])
             ->assertSessionHasNoErrors();
         $this->actingAs($placement->intern->user)->get(route('in.final-report'))->assertOk()->assertDontSee('Simpan hasil produk');
-        $this->get(route('in.final-report.download', $latest))
+        Storage::disk('local')->put($report->file_path, '%PDF-1.4');
+        $this->get(route('in.final-report.download', $report))
             ->assertOk()->assertHeader('Content-Type', 'application/pdf')
-            ->assertHeader('Content-Disposition', "inline; filename=laporan-akhir-v{$latest->version}.pdf");
+            ->assertHeader('Content-Disposition', "inline; filename=laporan-akhir-v{$report->version}.pdf");
         $this->put($target, ['title' => 'Ubah terkunci', 'type' => 'link', 'url' => 'https://example.test'])->assertForbidden();
         $this->delete(route('in.final-report-products.destroy', $file))->assertForbidden();
         $this->post(route('in.final-report-products.store'), ['products' => [['title' => 'Baru', 'type' => 'link', 'url' => 'https://example.test']]])->assertForbidden();

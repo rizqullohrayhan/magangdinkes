@@ -62,6 +62,14 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(MasterDataService::class, MasterDataPolicy::class);
         Gate::define('access-profile', [ProfilePolicy::class, 'access']);
 
+        RateLimiter::for('email-change', fn (Request $request) => [
+            Limit::perHour(5)->by('email-user-'.$request->user()->id),
+            Limit::perHour(5)->by('email-ip-'.$request->ip()),
+        ]);
+        RateLimiter::for('email-pending', fn (Request $request) => [
+            Limit::perHour(5)->by($request->operation.'-user-'.$request->user()->id),
+            Limit::perHour(5)->by($request->operation.'-ip-'.$request->ip()),
+        ]);
         RateLimiter::for('login', /** Share a ten-attempt per-minute limit across requests from the same IP. */ function (Request $request): Limit {
             return Limit::perMinute(10)->by($request->ip());
         });

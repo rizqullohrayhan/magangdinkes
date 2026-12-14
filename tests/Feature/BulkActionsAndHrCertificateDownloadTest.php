@@ -228,7 +228,7 @@ class BulkActionsAndHrCertificateDownloadTest extends TestCase
         $this->assertSame(PlacementStatus::ACTIVE, $first->placement->status);
         $this->assertSame(1, Placement::query()->where('subdivision_id', $subdivision->id)->count());
         $this->assertSame('Kuota penuh.', $response->getSession()->get('bulk_skipped')[0]['reason']);
-        Notification::assertSentOnDemand(ApplicationGroupSummaryNotification::class);
+        Notification::assertSentTo($first->intern->user, ApplicationGroupSummaryNotification::class);
         $this->assertDatabaseHas('audit_logs', ['action' => 'application_accepted', 'record_id' => $first->id]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'bulk_applications_accept', 'user_id' => $admin->id]);
     }

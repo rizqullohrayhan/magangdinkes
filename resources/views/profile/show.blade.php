@@ -3,6 +3,10 @@
 @section('title', __('profile.title'))
 
 @section('content')
+@include('profile.email', ['account'=>null, 'pending'=>$pendingEmail])
+@if($user->role === \App\Enums\UserRole::HR_ADMIN)
+    <a class="btn btn-outline-primary mb-3" href="{{ route('hr.email.history') }}">Riwayat perubahan email</a>
+@endif
 <div class="row g-3">
     <div class="col-lg-6">
         <section class="card card-body h-100">

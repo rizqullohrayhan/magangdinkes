@@ -200,9 +200,8 @@ class GroupApplicationTest extends TestCase
                 'table_name' => 'application_members', 'record_id' => $members[$index]->id, 'action' => 'application_member_verified',
             ]);
         }
-        Notification::assertSentOnDemand(ApplicationGroupSummaryNotification::class,
-            fn ($notification, $channels, $recipient) => count($notification->members) === 4
-                && $recipient->routes['mail'] === $application->email);
+        Notification::assertSentTo($application->refresh()->intern->user, ApplicationGroupSummaryNotification::class,
+            fn ($notification) => count($notification->members) === 4);
         $this->assertSame(ApplicationStatus::ACCEPTED, $application->refresh()->status);
         $this->assertSame(ApplicationStatus::REJECTED, $members[3]->refresh()->status);
         $this->assertSame($decisions[$rejectedId]['rejection_reason'], $members[3]->rejection_reason);

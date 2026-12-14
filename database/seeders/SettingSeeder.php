@@ -49,6 +49,8 @@ class SettingSeeder extends Seeder
             );
         }
 
+        $this->call(EmailChangeSettingSeeder::class);
+
         foreach ([
             'attendance_photo_mode' => ['live_camera', 'Mode foto presensi'],
             'min_check_out_time' => ['16:00', 'Jam paling awal presensi pulang'],

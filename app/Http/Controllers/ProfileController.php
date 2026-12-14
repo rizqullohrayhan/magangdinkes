@@ -37,6 +37,7 @@ class ProfileController extends Controller
 
         return view('profile.show', [
             'user' => $user,
+            'pendingEmail' => \App\Models\EmailChangeRequest::pending()->where('user_id', $user->id)->first(),
             'contact' => $this->profiles->contact($user),
             'subdivision' => $this->profiles->subdivision($user),
             'profileRoute' => str_replace('.show', '', $request->route()->getName()),

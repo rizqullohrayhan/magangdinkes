@@ -20,11 +20,10 @@ class ApplicationAcceptedNotification extends Notification implements ShouldQueu
      * Capture the accepted applicant details and defer notification delivery until after commit.
      *
      * @param  string  $trackingCode  Public tracking reference for the application.
-     * @param  string  $email  Email address presented as the intern account login.
      * @param  string  $name  Recipient name used in the greeting.
      * @param  Subdivision  $subdivision  Assigned subdivision whose division is displayed in the message.
      */
-    public function __construct(public string $trackingCode, public string $email, public string $name, public Subdivision $subdivision)
+    public function __construct(public string $trackingCode, public string $name, public Subdivision $subdivision)
     {
         $this->afterCommit();
     }
@@ -54,7 +53,7 @@ class ApplicationAcceptedNotification extends Notification implements ShouldQueu
             ->line('Selamat! Pengajuan magang Anda telah diterima.')
             ->line("Anda akan ditempatkan di {$this->subdivision->division->name} - {$this->subdivision->name}.")
             ->line('Berikut adalah informasi mengenai akun Anda:')
-            ->line("Email: {$this->email}")
+            ->line("Email: {$notifiable->email}")
             ->line('Segera ganti password Anda atau gunakan tombol berikut untuk ubah password Anda.')
             ->action('Ubah Password', route('password.request'));
     }

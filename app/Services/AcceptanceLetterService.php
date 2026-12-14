@@ -213,7 +213,10 @@ class AcceptanceLetterService
                     if ($old['final_path']) {
                         Storage::disk('local')->delete($old['final_path']);
                     }
-                    Notification::route('mail', $application->email)->notify(new AcceptanceLetterIssuedNotification($application->tracking_code));
+                    $recipient = $application->intern_id
+                        ? $application->intern()->first()?->user
+                        : Notification::route('mail', $application->email);
+                    $recipient?->notify(new AcceptanceLetterIssuedNotification($application->tracking_code));
                 });
             });
         } catch (Throwable $error) {

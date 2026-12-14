@@ -7,6 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
+/** Describe the new supervisor account using current login data. */
 class SupervisorCreatedNotification extends Notification
 {
     use Queueable;
@@ -35,11 +36,11 @@ class SupervisorCreatedNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Pembuatan Akun Pembina '.config('app.name'))
+            ->subject('Pembuatan Akun Pembimbing '.config('app.name'))
             ->greeting("Halo {$this->name},")
-            ->line('Anda telah didaftarkan sebagai Pembina.')
+            ->line('Anda telah didaftarkan sebagai Pembimbing.')
             ->line('Berikut adalah informasi mengenai akun Anda:')
-            ->line("Email: {$this->email}")
+            ->line("Email: {$notifiable->email}")
             ->line('Segera ganti password Anda atau gunakan tombol berikut untuk ubah password Anda agar dapat mengakses akun Anda.')
             ->action('Ubah Password', route('password.request'));
     }

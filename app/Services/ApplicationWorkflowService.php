@@ -318,8 +318,7 @@ class ApplicationWorkflowService
                 ];
                 if ($newAccount) {
                     $user->notify((new QueuedResetPasswordNotification(Password::createToken($user)))->afterCommit());
-                    Notification::route('mail', $member->email)
-                        ->notify(new ApplicationAcceptedNotification($application->tracking_code, $member->email, $member->full_name, $placement->subdivision));
+                    $user->notify(new ApplicationAcceptedNotification($application->tracking_code, $member->full_name, $placement->subdivision));
                 } else {
                     DB::afterCommit(fn () => $intern->user->notify(new \App\Notifications\PlacementLifecycleNotification($placement, false)));
                 }
@@ -345,7 +344,7 @@ class ApplicationWorkflowService
                 auth()->id());
 
             if (! $application->members->contains(fn ($member) => $member->is_leader && isset($returningInterns[$member->id]))) {
-                Notification::route('mail', $application->email)
+                ($leaderInternId ? $application->intern()->firstOrFail()->user : Notification::route('mail', $application->email))
                     ->notify(new ApplicationGroupSummaryNotification($application->tracking_code, $summary));
             }
             if ($status === ApplicationStatus::ACCEPTED) {

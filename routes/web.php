@@ -1,5 +1,7 @@
 <?php
 
+require __DIR__.'/email.php';
+
 use App\Http\Controllers\AcceptanceLetterDownloadController;
 use App\Http\Controllers\Auth\DemoImpersonationController;
 use App\Http\Controllers\Auth\LoginController;

@@ -8,7 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /** Queues localized password reset and onboarding mail using Laravel's reset link flow. */
-class QueuedResetPasswordNotification extends ResetPassword implements ShouldQueue
+class QueuedResetPasswordNotification extends ResetPassword implements ShouldQueue, \Illuminate\Contracts\Queue\ShouldBeEncrypted
 {
     use Queueable;
 
