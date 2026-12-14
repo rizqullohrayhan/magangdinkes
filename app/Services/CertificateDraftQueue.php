@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\CertificateStatus;
+use App\Enums\PlacementStatus;
 use App\Jobs\GenerateCertificateDraft;
 use App\Models\CertificateDraftRequest;
 use App\Models\Placement;
@@ -28,7 +29,7 @@ class CertificateDraftQueue
         foreach ($ids as $id) {
             $request = DB::transaction(/** Replace a failed draft request under the placement lock while preserving requests still in progress. */ function () use ($id, $actor): ?CertificateDraftRequest {
                 $placement = Placement::query()->lockForUpdate()->find($id);
-                if (! $placement || $placement->certificate()->where('status', '!=', CertificateStatus::REJECTED)->exists()) {
+                if (! $placement || $placement->status === PlacementStatus::CANCELLED || $placement->certificate()->where('status', '!=', CertificateStatus::REJECTED)->exists()) {
                     return null;
                 }
 

@@ -38,6 +38,7 @@ class CertificatePdfService
      */
     public function renderPreview(Placement $placement): string
     {
+        abort_if($placement->status === \App\Enums\PlacementStatus::CANCELLED, 404, 'Penempatan dibatalkan.');
         $placement->loadMissing(['intern.user', 'subdivision.division']);
         $certificate = $placement->certificate()->first();
 

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\CertificateStatus;
+use App\Enums\PlacementStatus;
 use App\Models\Certificate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -32,6 +33,7 @@ class CertificateDownloadService
      */
     public function download(Certificate $certificate, bool $draft = false): StreamedResponse
     {
+        abort_if($certificate->placement?->status === PlacementStatus::CANCELLED, 404, 'Penempatan dibatalkan.');
         $path = $draft ? $certificate->draft_path : $certificate->file_path;
         $disk = Storage::disk('local');
         abort_unless(($draft || $certificate->status === CertificateStatus::ISSUED) && $path && $disk->exists($path),

@@ -53,6 +53,8 @@ class AcceptanceLetterDownloadController extends Controller
     public function publicFinal(AcceptanceLetter $letter): StreamedResponse
     {
         abort_unless($letter->status === LetterStatus::ISSUED, 404, 'Surat penerimaan belum tersedia.');
+        abort_if($letter->is_draft_stale && $letter->application->placements()
+            ->where('status', \App\Enums\PlacementStatus::CANCELLED)->exists(), 404, 'Surat penerimaan sedang diperbarui.');
 
         return $this->serve($letter, $letter->final_path, 'pdf', 'application/pdf');
     }

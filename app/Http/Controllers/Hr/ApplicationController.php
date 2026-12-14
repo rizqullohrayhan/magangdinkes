@@ -54,11 +54,17 @@ class ApplicationController extends Controller
      * @return View
      * @throws \Illuminate\Auth\Access\AuthorizationException If the applicable Gate ability is denied.
      */
-    public function show(Request $request, Application $application): View
+    public function show(Request $request, Application $application, ApplicationWorkflowService $workflow): View
     {
         Gate::authorize('viewGroup', $application);
 
+        $application->loadMissing('members');
+        $accounts = $request->user()->can('verify', $application)
+            ? $workflow->accountsForEmails($application->members->pluck('email'))
+            : collect();
+
         return view($request->boolean('ringkas') ? 'hr.partials.application-summary' : 'hr.application-detail', [
+            'existingAccounts' => $accounts,
             'application' => $application->load([
                 'preferredSubdivision', 'members.placement.subdivision', 'members.placement.supervisor.user',
                 'members.placement.attendanceLocation',

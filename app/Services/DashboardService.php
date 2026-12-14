@@ -175,7 +175,7 @@ class DashboardService
      */
     private function internStats(User $user): array
     {
-        $placement = $user->intern?->placements()->active()->latest('start_date')->first();
+        $placement = $user->intern?->placements()->active()->latest('start_date')->latest('id')->first();
 
         if ($placement === null) {
             return [
@@ -238,7 +238,7 @@ class DashboardService
      */
     private function internSummary(User $user): array
     {
-        $placement = $user->intern?->placements()->active()->with('subdivision.division')->latest('start_date')->first();
+        $placement = $user->intern?->placements()->active()->with('subdivision.division')->latest('start_date')->latest('id')->first();
         if ($placement === null) {
             return ['placement' => null, 'attendance' => ['present' => 0, 'late' => 0, 'permission' => 0, 'sick' => 0, 'absent' => 0], 'percentage' => 0, 'upcomingTasks' => collect()];
         }

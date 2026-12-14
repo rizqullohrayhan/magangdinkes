@@ -86,10 +86,10 @@ class PlacementController extends Controller
      * @throws \Illuminate\Auth\Access\AuthorizationException If the applicable Gate ability is denied.
      * @throws \Illuminate\Database\Eloquent\ModelNotFoundException If the delegated lookup cannot resolve a required record.
      */
-    public function cancel(Placement $placement, ApplicationWorkflowService $workflow): RedirectResponse
+    public function cancel(\App\Http\Requests\Hr\CancelPlacementRequest $request, Placement $placement, ApplicationWorkflowService $workflow): RedirectResponse
     {
         Gate::authorize('update', $placement);
-        $workflow->cancelPlacement($placement);
+        $workflow->cancelPlacement($placement, $request->validated());
 
         return back()->with('status', 'Penempatan dibatalkan. Slot penempatan tersedia kembali.');
     }

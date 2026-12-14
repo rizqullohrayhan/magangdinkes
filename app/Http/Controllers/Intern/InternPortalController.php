@@ -73,6 +73,35 @@ class InternPortalController extends Controller
     }
 
     /**
+     * Display the authenticated participant's placement history with read-only summaries.
+     *
+     * @return View
+     */
+    public function placementHistory(Request $request): View
+    {
+        $placements = $request->user()->intern?->placements()
+            ->with(['subdivision.division', 'evaluation', 'certificate'])
+            ->withCount('attendances')->latest('start_date')->latest('id')->paginate(10);
+
+        return view('in.placement-history', ['placements' => $placements ?? collect()]);
+    }
+
+    /**
+     * Show attendance records from a single placement owned by the authenticated participant.
+     *
+     * @return View
+     */
+    public function placementHistoryShow(Request $request, Placement $placement): View
+    {
+        abort_unless($placement->intern_id === $request->user()->intern?->id, 403);
+
+        return view('in.placement-history-show', [
+            'placement' => $placement->load(['subdivision', 'evaluation']),
+            'attendances' => $placement->attendances()->latest('date')->paginate(25),
+        ]);
+    }
+
+    /**
      * Require the supplied placement ID to match the intern's current active placement.
      *
      * @param int $placementId ID of the placement associated with the requested resource.

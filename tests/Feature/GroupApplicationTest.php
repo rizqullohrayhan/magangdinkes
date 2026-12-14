@@ -7,12 +7,14 @@ use App\Enums\PlacementStatus;
 use App\Models\Application;
 use App\Models\ApplicationMember;
 use App\Models\AttendanceLocation;
+use App\Models\Intern;
 use App\Models\Placement;
 use App\Models\Subdivision;
 use App\Models\SubdivisionQuota;
 use App\Models\Supervisor;
 use App\Models\User;
 use App\Notifications\ApplicationGroupSummaryNotification;
+use App\Notifications\PlacementLifecycleNotification;
 use App\Notifications\QueuedResetPasswordNotification;
 use App\Services\SettingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,6 +26,109 @@ use Tests\TestCase;
 class GroupApplicationTest extends TestCase
 {
     use RefreshDatabase;
+
+    /** Require explicit confirmation, then keep the old account, profile snapshot and history. */
+    public function test_returning_applicant_reuses_the_confirmed_account_without_resetting_password(): void
+    {
+        Notification::fake();
+        $intern = Intern::factory()->create(['student_number' => 'NIM-LAMA', 'major' => 'Jurusan lama']);
+        $old = Placement::factory()->completed()->create(['intern_id' => $intern->id]);
+        $account = $intern->user;
+        $application = Application::factory()->create(['email' => $account->email, 'major' => 'Jurusan baru']);
+        $member = $application->members()->sole();
+        $row = $this->placementInput(1, 2) + ['accepted' => 1];
+        $this->actingAs(User::factory()->hrAdmin()->create());
+        $url = route('hr.applications.accept', $application);
+        $this->get(route('hr.applications.show', $application))->assertOk()
+            ->assertSee("Email ini sudah terdaftar atas nama {$account->name} (NIM NIM-LAMA)")
+            ->assertSee('Jurusan baru');
+        $this->post($url, ['members' => [$member->id => $row]])
+            ->assertSessionHasErrors("members.{$member->id}.confirmed_user_id");
+        $this->post($url, ['members' => [$member->id => $row + ['confirmed_user_id' => $account->id + 999]]])
+            ->assertSessionHasErrors("members.{$member->id}.confirmed_user_id");
+        $userCount = User::count();
+        $this->post($url, ['members' => [$member->id => $row + ['confirmed_user_id' => $account->id]]])
+            ->assertSessionHasNoErrors();
+        $this->assertSame($userCount, User::count());
+        $this->assertSame($intern->id, $member->refresh()->placement->intern_id);
+        $this->assertSame(PlacementStatus::COMPLETED, $old->refresh()->status);
+        $this->assertSame('Jurusan lama', $intern->refresh()->major);
+        $this->assertSame('Jurusan baru', $member->major);
+        $this->assertSame($account->password, $account->fresh()->password);
+        Notification::assertNotSentTo($account, QueuedResetPasswordNotification::class);
+        Notification::assertSentTo($account, PlacementLifecycleNotification::class);
+    }
+
+    /** Reject pending intake for scheduled venues and reject overlapping historical periods at approval. */
+    public function test_reapplication_rejects_active_or_overlapping_placements(): void
+    {
+        Notification::fake();
+        Storage::fake('local');
+        $intern = Intern::factory()->create();
+        $row = $this->placementInput(2, 2);
+        $active = Placement::factory()->create([
+            'intern_id' => $intern->id, 'start_date' => now()->addDays(20), 'end_date' => now()->addDays(30),
+        ]);
+        $this->submit(Subdivision::findOrFail($row['subdivision_id']), ['0' => ['email' => $intern->user->email] + $this->memberInput()])
+            ->assertSessionHasErrors('members.0.email');
+
+        $application = Application::factory()->create(['email' => $intern->user->email]);
+        $member = $application->members()->sole();
+        $this->actingAs(User::factory()->hrAdmin()->create());
+        $url = route('hr.applications.accept', $application);
+        $decision = ['members' => [$member->id => $row + ['accepted' => 1, 'confirmed_user_id' => $intern->user_id]]];
+        $this->post($url, $decision)->assertSessionHasErrors("members.{$member->id}.start_date");
+        $active->update([
+            'status' => PlacementStatus::COMPLETED,
+            'start_date' => now()->subDays(2), 'end_date' => $row['start_date'],
+        ]);
+        $this->post($url, $decision)->assertSessionHasErrors("members.{$member->id}.start_date");
+        $this->assertDatabaseMissing('placements', ['application_member_id' => $member->id]);
+    }
+
+    /** Link the returning member, update an opted-in profile and create the new member independently. */
+    public function test_mixed_group_updates_only_the_confirmed_and_opted_in_profile(): void
+    {
+        Notification::fake();
+        $intern = Intern::factory()->create(['major' => 'Jurusan lama']);
+        $application = Application::factory()->create([
+            'email' => $intern->user->email, 'major' => 'Jurusan baru', 'institution_name' => 'Kampus baru',
+        ]);
+        $returning = $application->members()->sole();
+        $new = ApplicationMember::factory()->for($application)->create();
+        $row = $this->placementInput(2, 2) + ['accepted' => 1];
+        $this->actingAs(User::factory()->hrAdmin()->create());
+        $userCount = User::count();
+        $this->post(route('hr.applications.accept', $application), ['members' => [
+            $returning->id => $row + ['confirmed_user_id' => $intern->user_id, 'update_profile' => true],
+            $new->id => $row,
+        ]])->assertSessionHasNoErrors();
+
+        $this->assertSame($userCount + 1, User::count());
+        $this->assertSame($intern->id, $returning->refresh()->intern_id);
+        $this->assertNotSame($intern->id, $new->refresh()->intern_id);
+        $this->assertSame('Jurusan baru', $intern->refresh()->major);
+        $this->assertSame('Kampus baru', $intern->institution_name);
+        $this->assertSame('Kampus baru', $application->refresh()->institution_name);
+        Notification::assertNotSentTo($intern->user, QueuedResetPasswordNotification::class);
+    }
+
+    /** Keep an archived account archived and route SDMK to the existing recovery screen. */
+    public function test_archived_returning_account_cannot_be_linked_even_with_confirmation(): void
+    {
+        $intern = Intern::factory()->create();
+        $user = $intern->user;
+        $user->delete();
+        $application = Application::factory()->create(['email' => $user->email]);
+        $member = $application->members()->sole();
+        $this->actingAs(User::factory()->hrAdmin()->create());
+        $this->get(route('hr.applications.show', $application))->assertOk()->assertSee('Pulihkan akun');
+        $this->post(route('hr.applications.accept', $application), [
+            'members' => [$member->id => $this->placementInput(1, 2) + ['accepted' => 1, 'confirmed_user_id' => $user->id]],
+        ])->assertSessionHasErrors("members.{$member->id}.email");
+        $this->assertSoftDeleted($user);
+        $this->assertDatabaseMissing('placements', ['application_member_id' => $member->id]);
+    }
 
     public function test_public_form_validates_members_and_preserves_row_input(): void
     {
@@ -163,7 +268,10 @@ class GroupApplicationTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->assertSame(now()->addDays(15)->toDateString(), $ownPlacement->refresh()->end_date->toDateString());
 
-        $this->post(route('hr.placements.cancel', $ownPlacement))->assertSessionHasNoErrors();
+        $this->post(route('hr.placements.cancel', $ownPlacement), [
+            'cancellation_reason' => 'Peserta mengundurkan diri.',
+            'cancellation_effective_date' => today()->toDateString(),
+        ])->assertSessionHasNoErrors();
         $this->assertSame(PlacementStatus::CANCELLED, $ownPlacement->refresh()->status);
         $this->assertSame(PlacementStatus::ACTIVE, $otherPlacement->refresh()->status);
         $this->assertSame($second['subdivision_id'], $otherPlacement->subdivision_id);

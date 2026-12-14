@@ -234,6 +234,8 @@ Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->grou
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/surat-penerimaan/{letter}/unduh', [AcceptanceLetterDownloadController::class, 'final'])->name('acceptance-letters.final');
     // Attendance entry, single-use camera tokens, history and private photo downloads.
+    Route::get('/riwayat-penempatan', [InternPortalController::class, 'placementHistory'])->name('placements.history');
+    Route::get('/riwayat-penempatan/{placement}', [InternPortalController::class, 'placementHistoryShow'])->name('placements.history.show');
     Route::get('/presensi', [InternPortalController::class, 'attendance'])->name('attendance');
     Route::get('/presensi/data', [InternPortalController::class, 'attendanceData'])->name('attendance.data');
     Route::post('/presensi/kamera/{type}', [InternPortalController::class, 'captureToken'])

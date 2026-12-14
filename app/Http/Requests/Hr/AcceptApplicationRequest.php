@@ -49,14 +49,17 @@ class AcceptApplicationRequest extends FormRequest
      */
     public function rules(): array
     {
-        $placement = $this->placementRules();
+        $placement = $this->placementRules() + [
+            'confirmed_user_id' => ['nullable', 'integer', 'min:1'],
+            'update_profile' => ['sometimes', 'boolean'],
+        ];
         if (! $this->exists('members') && $this->route('application')->members()->count() === 1) {
             return $placement;
         }
 
         $rules = [
             'members' => ['required', 'array'],
-            'members.*' => ['required', 'array:accepted,subdivision_id,supervisor_id,attendance_location_id,start_date,end_date,rejection_reason'],
+            'members.*' => ['required', 'array:accepted,subdivision_id,supervisor_id,attendance_location_id,start_date,end_date,rejection_reason,confirmed_user_id,update_profile'],
             'members.*.accepted' => ['required', 'boolean'],
             'members.*.rejection_reason' => ['exclude_unless:members.*.accepted,0', 'required', 'string', 'max:2000'],
         ];

@@ -62,6 +62,7 @@ class CertificateWorkflowService
             return DB::transaction(/** Serialize draft work against other certificate operations for the placement. */ function () use ($placement, $actor, $regenerate, $requestId, &$path): Certificate {
                 $placement = Placement::query()->with(['intern.user', 'subdivision.division', 'evaluation', 'finalReports'])
                     ->lockForUpdate()->findOrFail($placement->id);
+                $this->assertPlacementNotCancelled($placement);
                 $queued = $placement->certificateDraftRequest()->first();
                 if ($queued && $queued->error === null && $queued->id !== $requestId) {
                     throw ValidationException::withMessages(['certificate' => 'Draft sertifikat ini sedang diproses.']);
@@ -139,6 +140,7 @@ class CertificateWorkflowService
             DB::transaction(/** Lock the placement while recording the final certificate and completing the placement. */ function () use ($certificate, $data, $actor, $path): void {
                 $placement = Placement::query()->with(['evaluation', 'finalReports', 'intern.user'])->lockForUpdate()->findOrFail($certificate->placement_id);
                 $certificate = $placement->certificate()->firstOrFail();
+                $this->assertPlacementNotCancelled($placement);
                 $replacing = $certificate->status === CertificateStatus::ISSUED;
                 if ($replacing && blank($data['reason'] ?? null)) {
                     throw ValidationException::withMessages(['reason' => 'Alasan penggantian sertifikat wajib diisi.']);
@@ -224,4 +226,16 @@ class CertificateWorkflowService
             ]);
         }
     }
+    /**
+     * Prevent issuing or regenerating a certificate for a cancelled placement.
+     *
+     * @throws ValidationException If the placement was cancelled.
+     */
+    private function assertPlacementNotCancelled(Placement $placement): void
+    {
+        if ($placement->status === PlacementStatus::CANCELLED) {
+            throw ValidationException::withMessages(['certificate' => 'Penempatan dibatalkan tidak dapat memiliki sertifikat.']);
+        }
+    }
+
 }

@@ -59,7 +59,7 @@ class InternPortalService
         return $user->intern?->placements()
             ->where('status', PlacementStatus::ACTIVE)
             ->with(['attendanceLocation', 'subdivision.division', 'supervisor.user'])
-            ->latest('start_date')
+            ->latest('start_date')->latest('id')
             ->first();
     }
 

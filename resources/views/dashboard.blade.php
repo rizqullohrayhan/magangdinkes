@@ -19,9 +19,11 @@
     </div>
 @endforeach
 @if ($role === 'intern' && $internSummary)
+    <a class="btn btn-outline-primary mt-3" href="{{ route('in.placements.history') }}">Riwayat penempatan</a>
     @if (!$internSummary['placement'])
         <div class="alert alert-info mt-3">
             Akun Anda belum memiliki penempatan aktif. Data presensi, tugas, dan laporan akan tampil setelah penempatan ditetapkan.
+            <a class="alert-link" href="{{ route('apply') }}">Ajukan magang lagi</a>
         </div>
     @else
         <div class="card mt-3">

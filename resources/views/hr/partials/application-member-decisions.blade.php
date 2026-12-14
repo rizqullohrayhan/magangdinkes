@@ -43,7 +43,7 @@
     <div class="table-responsive">
         <table class="table align-middle">
             <thead><tr>
-                <th>Diterima</th><th>Anggota</th>
+                <th>Diterima</th><th>Pemohon</th><th>Akun terdaftar</th>
                 @foreach ($placementFields as $label)<th>{{ $label }}</th>@endforeach
                 <th>Alasan penolakan</th>
             </tr></thead>
@@ -60,6 +60,28 @@
                             <strong>{{ $member->full_name }}</strong> @if ($member->is_leader)<span class="badge text-bg-secondary">Ketua</span>@endif
                             <br>{{ $member->student_number }}<br>{{ $member->email }}<br>{{ $member->phone }}
                             <br>{{ $member->education_level->label() }} / {{ $member->major }}
+                            <br>{{ $application->institution_name }}
+                        </td>
+                        <td>
+                            @php($existing = $existingAccounts->get(\Illuminate\Support\Str::lower($member->email)))
+                            @if ($existing?->trashed())
+                                <p class="text-danger mb-1">Email ini dipakai akun yang diarsipkan.</p>
+                                @can('restore', \App\Models\User::class)
+                                    <a href="{{ route('hr.accounts.archived', ['account' => $existing->id]) }}">Pulihkan akun</a>
+                                @endcan
+                            @elseif ($existing?->intern && $existing->role === \App\Enums\UserRole::INTERN)
+                                <p class="mb-1">Email ini sudah terdaftar atas nama {{ $existing->name }} (NIM {{ $existing->intern->student_number ?: '—' }})</p>
+                                <div class="small mb-1">{{ $existing->intern->institution_name }} · {{ $existing->intern->major }} · {{ $existing->intern->education_level->label() }}</div>
+                                <label class="d-block"><input type="checkbox" name="members[{{ $member->id }}][confirmed_user_id]"
+                                    value="{{ $existing->id }}" @checked((int) old("$key.confirmed_user_id") === $existing->id)> Konfirmasi identitas dan tautkan akun ini</label>
+                                <label class="d-block"><input type="checkbox" name="members[{{ $member->id }}][update_profile]"
+                                    value="1" @checked(old("$key.update_profile"))> Perbarui institusi, jurusan, dan jenjang pada profil peserta</label>
+                            @elseif ($existing)
+                                <p class="text-danger mb-1">Email ini terhubung ke akun yang tidak dapat digunakan sebagai peserta.</p>
+                            @else
+                                Akun baru
+                            @endif
+                            @error("$key.confirmed_user_id") <div class="text-danger">{{ $message }}</div> @enderror
                             @error("$key.email") <div class="text-danger">{{ $message }}</div> @enderror
                         </td>
                         @foreach ($placementFields as $field => $label)

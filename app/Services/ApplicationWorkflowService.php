@@ -20,6 +20,7 @@ use App\Notifications\ApplicationGroupSummaryNotification;
 use App\Notifications\ApplicationRejectedNotification;
 use App\Notifications\ApplicationSubmittedNotification;
 use App\Notifications\QueuedResetPasswordNotification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
@@ -81,10 +82,16 @@ class ApplicationWorkflowService
                     ->lockForUpdate()
                     ->pluck('email')
                     ->map(/** Normalize the returned pending email before comparing it. */ fn (string $email) => Str::lower($email));
+                $occupiedEmails = User::query()->where('role', UserRole::INTERN)
+                    ->whereIn(DB::raw('LOWER(email)'), $members->pluck('email'))
+                    ->whereHas('intern.placements', fn (Builder $query) => $query->active())
+                    ->pluck('email')->map(fn (string $email) => Str::lower($email));
                 $errors = [];
                 foreach ($members as $index => $member) {
                     if ($pendingEmails->contains($member['email'])) {
                         $errors["members.{$index}.email"] = 'Email masih memiliki pengajuan yang menunggu verifikasi.';
+                    } elseif ($occupiedEmails->contains($member['email'])) {
+                        $errors["members.{$index}.email"] = 'Peserta masih memiliki penempatan aktif atau terjadwal.';
                     }
                 }
                 if ($errors !== []) {
@@ -214,16 +221,15 @@ class ApplicationWorkflowService
 
             ksort($decisions, SORT_NUMERIC);
             $accepted = array_filter($decisions, /** Keep only member decisions marked accepted. */ fn (array $row) => (bool) $row['accepted']);
+            $emails = $members->only(array_keys($accepted))->pluck('email');
+            $accounts = $this->accountsForEmails($emails, lock: true);
+            $internIds = $accounts->pluck('intern.id')->filter()->sort()->values();
+            $lockedInterns = Intern::query()->whereKey($internIds->all())->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $lockedQuotas = $this->quotas->lockForSubdivisions(array_column($accepted, 'subdivision_id'));
             $planned = [];
             $errors = [];
+            $returningInterns = [];
             $resources = $this->placementResources($accepted);
-            $emails = $members->only(array_keys($accepted))->pluck('email')->map(/** Normalize the accepted members' email addresses before looking up accounts. */ fn (string $email) => Str::lower($email));
-            $existingEmails = User::withTrashed()->whereIn(DB::raw('LOWER(email)'), $emails)
-                ->pluck('email')->map(/** Normalize account email addresses for comparison. */ fn (string $email) => Str::lower($email));
-
-            $archivedEmails = User::onlyTrashed()->whereIn(DB::raw('LOWER(email)'), $emails)
-                ->pluck('email')->map(fn (string $email) => Str::lower($email));
             $usedPlacementMembers = Placement::withTrashed()->whereIn('application_member_id', array_keys($accepted))
                 ->pluck('application_member_id')->all();
 
@@ -233,11 +239,12 @@ class ApplicationWorkflowService
                     if (in_array($id, $usedPlacementMembers, true)) {
                         throw ValidationException::withMessages(['placement' => 'Anggota ini sudah memiliki penempatan, termasuk penempatan yang diarsipkan.']);
                     }
-                    if ($archivedEmails->contains(Str::lower($members[$id]->email))) {
-                        throw ValidationException::withMessages(['email' => 'Email ini dipakai akun yang diarsipkan. Hubungi admin untuk memulihkannya.']);
-                    }
-                    if ($existingEmails->contains(Str::lower($members[$id]->email))) {
-                        throw ValidationException::withMessages(['email' => 'Email anggota sudah terdaftar pada akun '.config('app.name').' lain.']);
+                    $account = $accounts->get(Str::lower($members[$id]->email));
+                    if ($account) {
+                        $returningInterns[$id] = $this->confirmedIntern($account, $row, $lockedInterns->get($account->intern?->id));
+                        $this->assertAvailableIntern($returningInterns[$id], $row);
+                    } elseif (! empty($row['confirmed_user_id']) || ! empty($row['update_profile'])) {
+                        throw ValidationException::withMessages(['confirmed_user_id' => 'Akun berubah. Muat ulang halaman dan periksa identitas peserta.']);
                     }
                     $this->quotas->reserve($row, $lockedQuotas, $planned);
                 } catch (ValidationException $exception) {
@@ -262,25 +269,32 @@ class ApplicationWorkflowService
                     continue;
                 }
 
-                try {
-                    $user = User::query()->create([
-                        'name' => $member->full_name,
-                        'email' => $member->email,
-                        'password' => Str::random(20),
-                        'role' => UserRole::INTERN,
-                        'is_active' => true,
-                    ]);
-                } catch (UniqueConstraintViolationException) {
-                    $field = $groupForm ? "members.{$id}.email" : 'email';
-                    throw ValidationException::withMessages([$field => 'Email ini sudah dipakai, termasuk oleh akun yang diarsipkan.']);
+                $row = $accepted[$id];
+                $intern = $returningInterns[$id] ?? null;
+                $newAccount = $intern === null;
+                $profile = $member->only(['major', 'education_level', 'phone'])
+                    + $application->only(['institution_id', 'institution_name', 'address'])
+                    + ['student_number' => $member->student_number ?? ''];
+
+                if ($newAccount) {
+                    try {
+                        $user = User::query()->create([
+                            'name' => $member->full_name,
+                            'email' => $member->email,
+                            'password' => Str::random(20),
+                            'role' => UserRole::INTERN,
+                            'is_active' => true,
+                        ]);
+                    } catch (UniqueConstraintViolationException) {
+                        $field = $groupForm ? "members.{$id}.email" : 'email';
+                        throw ValidationException::withMessages([$field => 'Email ini baru saja digunakan. Muat ulang halaman dan periksa identitas peserta.']);
+                    }
+
+                    $intern = $user->intern()->create($profile + ['consented_at' => $consentAt]);
+                } elseif (! empty($row['update_profile'])) {
+                    $intern->update(Arr::only($profile, ['institution_id', 'institution_name', 'major', 'education_level']));
                 }
-                $intern = Intern::query()->create([
-                    ...$member->only(['major', 'education_level', 'phone']),
-                    'student_number' => $member->student_number ?? '',
-                    ...$application->only(['institution_id', 'institution_name', 'address']),
-                    'user_id' => $user->id,
-                    'consented_at' => $consentAt,
-                ]);
+
                 try {
                     $placement = $application->placements()->create([
                         ...Arr::only($accepted[$id], ['subdivision_id', 'supervisor_id', 'attendance_location_id', 'start_date', 'end_date']),
@@ -302,10 +316,13 @@ class ApplicationWorkflowService
                     'placement' => $resources['subdivisions'][$placement->subdivision_id]->name.' | '.$resources['supervisors'][$placement->supervisor_id]->user->name.' | '
                         .$resources['locations'][$placement->attendance_location_id]->name.' | '.$placement->start_date->format('d/m/Y').' sampai '.$placement->end_date->format('d/m/Y'),
                 ];
-                $user->notify((new QueuedResetPasswordNotification(Password::createToken($user)))->afterCommit());
-
-                Notification::route('mail', $member->email)
-                    ->notify(new ApplicationAcceptedNotification($application->tracking_code, $member->email, $member->full_name, $placement->subdivision));
+                if ($newAccount) {
+                    $user->notify((new QueuedResetPasswordNotification(Password::createToken($user)))->afterCommit());
+                    Notification::route('mail', $member->email)
+                        ->notify(new ApplicationAcceptedNotification($application->tracking_code, $member->email, $member->full_name, $placement->subdivision));
+                } else {
+                    DB::afterCommit(fn () => $intern->user->notify(new \App\Notifications\PlacementLifecycleNotification($placement, false)));
+                }
             }
 
             $status = $accepted === [] ? ApplicationStatus::REJECTED : ApplicationStatus::ACCEPTED;
@@ -327,12 +344,72 @@ class ApplicationWorkflowService
                 ['status' => $status->value, 'accepted_count' => count($accepted), 'rejected_count' => count($members) - count($accepted)],
                 auth()->id());
 
-            Notification::route('mail', $application->email)
-                ->notify(new ApplicationGroupSummaryNotification($application->tracking_code, $summary));
+            if (! $application->members->contains(fn ($member) => $member->is_leader && isset($returningInterns[$member->id]))) {
+                Notification::route('mail', $application->email)
+                    ->notify(new ApplicationGroupSummaryNotification($application->tracking_code, $summary));
+            }
             if ($status === ApplicationStatus::ACCEPTED) {
                 GenerateAcceptanceLetter::dispatch($application->id, auth()->id())->afterCommit();
             }
         }, 3);
+    }
+
+    /**
+     * Resolve reusable account identities by normalized email for SDMK review or approval.
+     *
+     * @param iterable<string> $emails Member emails.
+     * @param bool $lock Serialize approval and concurrent placement edits for existing accounts.
+     * @return \Illuminate\Support\Collection<string, User>
+     */
+    public function accountsForEmails(iterable $emails, bool $lock = false): \Illuminate\Support\Collection
+    {
+        $query = User::withTrashed()->with('intern')
+            ->whereIn(DB::raw('LOWER(email)'), collect($emails)->map(fn (string $email) => Str::lower($email))->unique()->values())
+            ->orderBy('id');
+
+        return ($lock ? $query->lockForUpdate() : $query)->get()->keyBy(fn (User $user) => Str::lower($user->email));
+    }
+
+    /**
+     * Require SDMK to confirm the specific displayed account; archived records must be restored separately.
+     *
+     * @throws ValidationException If the account cannot be reused or has not been confirmed.
+     */
+    private function confirmedIntern(User $user, array $row, ?Intern $lockedIntern): Intern
+    {
+        if ($user->trashed()) {
+            throw ValidationException::withMessages(['email' => 'Email ini dipakai akun yang diarsipkan. Gunakan aksi Pulihkan akun terlebih dahulu.']);
+        }
+        if ($user->role !== UserRole::INTERN || ! $lockedIntern || ! $user->is_active) {
+            throw ValidationException::withMessages(['email' => 'Email ini tidak terhubung ke akun peserta aktif dengan profil yang tersedia.']);
+        }
+        if ((int) ($row['confirmed_user_id'] ?? 0) !== $user->id) {
+            throw ValidationException::withMessages(['confirmed_user_id' => 'Konfirmasi identitas akun peserta lama di halaman detail pengajuan.']);
+        }
+
+        return $lockedIntern;
+    }
+
+    /**
+     * Reject overlapping periods and an existing current or future active placement on reapplication.
+     *
+     * @throws ValidationException If the requested period conflicts with the participant's placement.
+     */
+    private function assertAvailableIntern(Intern $intern, array $period, ?int $exclude = null): void
+    {
+        $conflicts = $intern->placements()->where('status', '!=', PlacementStatus::CANCELLED)
+            ->when($exclude, fn (Builder $query) => $query->whereKeyNot($exclude))
+            ->where(function (Builder $query) use ($period, $exclude): void {
+                $query->where(fn (Builder $overlap) => $overlap
+                    ->whereDate('start_date', '<=', $period['end_date'])->whereDate('end_date', '>=', $period['start_date']));
+                if ($exclude === null) {
+                    $query->orWhere(fn (Builder $active) => $active->active());
+                }
+            })->lockForUpdate()->first();
+
+        if ($conflicts) {
+            throw ValidationException::withMessages(['start_date' => 'Peserta masih memiliki penempatan aktif, terjadwal, atau periode penempatan yang beririsan.']);
+        }
     }
 
     /**
@@ -377,6 +454,9 @@ class ApplicationWorkflowService
     {
         return DB::transaction(/** Keep placement edits ordered behind the parent application lock. */ function () use ($placement, $data): Placement {
             $application = Application::query()->lockForUpdate()->findOrFail($placement->application_id);
+            $internId = $placement->intern_id;
+            $intern = Intern::query()->lockForUpdate()->findOrFail($internId);
+            $this->assertAvailableIntern($intern, $data, $placement->id);
             $lockedQuotas = $this->quotas->lockForSubdivisions([$data['subdivision_id']]);
             $placement = Placement::query()->lockForUpdate()->findOrFail($placement->id);
             $this->validatePlacementResources($data, $this->placementResources([$data]));
@@ -401,15 +481,26 @@ class ApplicationWorkflowService
      *
      * @throws ModelNotFoundException If a required record can no longer be resolved in scope.
      */
-    public function cancelPlacement(Placement $placement): Placement
+    public function cancelPlacement(Placement $placement, array $data): Placement
     {
-        return DB::transaction(/** Serialize cancellation behind the parent application lock. */ function () use ($placement): Placement {
+        return DB::transaction(/** Serialize cancellation behind the parent application lock. */ function () use ($placement, $data): Placement {
             $application = Application::query()->lockForUpdate()->findOrFail($placement->application_id);
             $placement = Placement::query()->lockForUpdate()->findOrFail($placement->id);
-            $placement->update(['status' => PlacementStatus::CANCELLED]);
-            if ($placement->wasChanged('status')) {
-                $this->flagLetterStale($application);
+            if ($placement->status === PlacementStatus::CANCELLED) {
+                return $placement;
             }
+            if ($placement->certificate()->where('status', \App\Enums\CertificateStatus::ISSUED)->exists()) {
+                throw ValidationException::withMessages(['cancellation_reason' => 'Cabut sertifikat yang masih berlaku sebelum membatalkan penempatan.']);
+            }
+
+            $placement->update(Arr::only($data, ['cancellation_reason', 'cancellation_effective_date'])
+                + ['status' => PlacementStatus::CANCELLED]);
+            $this->flagLetterStale($application);
+            $placement->load(['intern.user', 'supervisor.user', 'subdivision']);
+            DB::afterCommit(function () use ($placement): void {
+                Notification::send(collect([$placement->intern?->user, $placement->supervisor?->user])->filter(),
+                    new \App\Notifications\PlacementLifecycleNotification($placement, true));
+            });
 
             return $placement;
         });

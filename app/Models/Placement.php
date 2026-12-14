@@ -38,6 +38,8 @@ class Placement extends Model
         'attendance_location_id',
         'start_date',
         'end_date',
+        'cancellation_reason',
+        'cancellation_effective_date',
         'status',
     ];
 
@@ -47,6 +49,7 @@ class Placement extends Model
         return [
             'start_date' => 'date',
             'end_date' => 'date',
+            'cancellation_effective_date' => 'date',
             'status' => PlacementStatus::class,
         ];
     }

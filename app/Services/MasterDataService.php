@@ -269,7 +269,10 @@ class MasterDataService
             'phone' => $data['phone'] ?? null,
         ]);
         if ($deferSetup) {
-            DB::afterCommit(/** Dispatch onboarding only after all imported accounts are stored. */ fn () => $user->sendPasswordResetNotification(Password::createToken($user)));
+            DB::afterCommit(
+                /** Dispatch onboarding only after all imported accounts are stored. */ 
+                fn () => $user->sendPasswordResetNotification(Password::createToken($user))
+            );
         } else {
             $user->sendPasswordResetNotification(Password::createToken($user));
         }

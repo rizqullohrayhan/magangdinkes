@@ -108,7 +108,7 @@ class PublicController extends Controller
     {
         $application = Application::query()
             ->where('tracking_code', $request->validated('tracking_code'))
-            ->with(['histories', 'acceptanceLetter' => /** Load only the issued acceptance letter for public download. */ fn ($letter) => $letter->where('status', LetterStatus::ISSUED)])
+            ->with(['histories', 'members.placement', 'acceptanceLetter' => /** Load only the issued acceptance letter for public download. */ fn ($letter) => $letter->where('status', LetterStatus::ISSUED)])
             ->withCount([
                 'members as accepted_count' => /** Count accepted application members. */ fn ($query) => $query->where('status', ApplicationStatus::ACCEPTED),
                 'members as rejected_count' => /** Count rejected application members. */ fn ($query) => $query->where('status', ApplicationStatus::REJECTED),
@@ -119,14 +119,23 @@ class PublicController extends Controller
             return view('public.status', ['result' => null, 'notFound' => true]);
         }
 
+        $memberStatuses = $application->members->sortBy([['is_leader', 'desc'], ['id', 'asc']])->values()
+            ->map(fn ($member) => $member->placement?->status === \App\Enums\PlacementStatus::CANCELLED
+                ? 'Penempatan dibatalkan'
+                : $member->status->label());
+        $cancelledCount = $memberStatuses->filter(fn (string $status) => $status === 'Penempatan dibatalkan')->count();
+        $allAcceptedCancelled = $cancelledCount > 0 && $cancelledCount === $application->accepted_count;
+
         return view('public.status', [
             'result' => [
                 'tracking_code' => $application->tracking_code,
-                'status' => $application->status->label(),
-                'color' => $application->status->color(),
-                'accepted_count' => $application->accepted_count,
+                'status' => $allAcceptedCancelled ? 'Penempatan dibatalkan' : $application->status->label(),
+                'color' => $allAcceptedCancelled ? 'secondary' : $application->status->color(),
+                'accepted_count' => $application->accepted_count - $cancelledCount,
+                'cancelled_count' => $cancelledCount,
+                'member_statuses' => $memberStatuses,
                 'rejected_count' => $application->rejected_count,
-                'letter_url' => $application->acceptanceLetter
+                'letter_url' => $application->acceptanceLetter && ($cancelledCount === 0 || ! $application->acceptanceLetter->is_draft_stale)
                     ? URL::temporarySignedRoute('acceptance-letters.public-download', now()->addMinutes(10), ['letter' => $application->acceptanceLetter->id])
                     : null,
                 'histories' => $application->histories->sortBy('created_at')->map(/** Expose status labels and timestamps in public history. */ fn ($history): array => [
@@ -206,6 +215,7 @@ class PublicController extends Controller
     private function verifiableCertificates(): \Illuminate\Database\Eloquent\Builder
     {
         return Certificate::query()->with('placement.subdivision.division')
+            ->whereHas('placement', fn ($query) => $query->where('status', '!=', \App\Enums\PlacementStatus::CANCELLED))
             ->whereIn('status', [CertificateStatus::Draft, CertificateStatus::ISSUED, CertificateStatus::REVOKED]);
     }
 

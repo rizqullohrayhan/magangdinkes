@@ -20,7 +20,7 @@ class CertificateController extends Controller
     {
         $id = auth()->user()->intern?->id;
 
-        return view('in.certificate', ['certificates' => Certificate::query()->with('placement.subdivision.division')->whereHas('placement', /** Require the placement to belong to the authenticated intern. */ fn ($q) => $q->where('intern_id', $id))->latest()->get()]);
+        return view('in.certificate', ['certificates' => Certificate::query()->with('placement.subdivision.division')->whereHas('placement', /** Require the placement to belong to the authenticated intern. */ fn ($q) => $q->where('intern_id', $id)->where('status', '!=', \App\Enums\PlacementStatus::CANCELLED))->latest()->get()]);
     }
 
     /**
