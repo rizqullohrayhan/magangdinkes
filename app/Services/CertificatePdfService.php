@@ -89,6 +89,7 @@ class CertificatePdfService
 
         return Pdf::loadView('certificates.pdf', [
             'certificate' => $certificate,
+            'year' => ($certificate->issue_date ?? now())->format('Y'),
             'qr' => $qr->getDataUri(),
             'logos' => $logos,
             'name' => $certificate->printed_name,

@@ -26,7 +26,8 @@ class SupervisorActivityLogDataTable extends ScopedDataTable
         }
 
         return ActivityLog::query()->select(['id', 'placement_id', 'date', 'start_time', 'end_time', 'description', 'task_id', 'status', 'supervisor_note', 'created_at'])
-            ->where('status', 'submitted')->whereIn('placement_id', Placement::query()->active()->where('supervisor_id', $supervisorId)->select('id'))
+            ->whereNot('status', 'draft')
+            ->whereIn('placement_id', Placement::query()->active()->where('supervisor_id', $supervisorId)->select('id'))
             ->with(['placement.intern.user:id,name', 'task:id,title']);
     }
 
@@ -42,7 +43,10 @@ class SupervisorActivityLogDataTable extends ScopedDataTable
             ->editColumn('date', /** Format date for the table. */ fn (ActivityLog $log) => $log->date?->translatedFormat('d M Y'))
             ->addColumn('time', /** Format the start and end clock times for display. */ fn (ActivityLog $log) => substr((string) $log->start_time, 0, 5).'–'.substr((string) $log->end_time, 0, 5))
             ->addColumn('task_title', /** Resolve task title for the table row. */ fn (ActivityLog $log) => $log->task?->title ?? '—')
-            ->addColumn('actions', /** Render row actions for the current screen. */ fn (ActivityLog $log) => view('sv.partials.activity-log-action', compact('log'))->render())
+            ->addColumn('actions', 
+                /** Render row actions for the current screen. */ 
+                fn (ActivityLog $log) => ($log->status?->value === 'submitted') ? view('sv.partials.activity-log-action', compact('log'))->render() : null
+            )
             ->orderColumn('intern_name', 'placement_id $1')
             ->filterColumn('intern_name', /** Apply search to the related intern name column. */ fn ($q, $keyword) => $q->whereHas('placement.intern.user', /** Apply the search keyword through placement.intern.user. */ fn ($u) => $u->where('name', 'like', "%{$keyword}%")));
     }

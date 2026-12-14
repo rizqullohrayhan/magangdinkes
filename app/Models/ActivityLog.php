@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Records work performed on placements and tasks for intern submission and supervisor validation.
  *
  * @property int $placement_id
- * @property \App\Enums\ActivityLogStatus $status
+ * @property ActivityLogStatus $status
  */
 class ActivityLog extends Model
 {

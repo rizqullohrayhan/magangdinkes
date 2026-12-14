@@ -20,6 +20,8 @@
         /* Semua teks dinamis: lebar penuh halaman, rata tengah */
         .t { position: absolute; left: 0; width: 842pt; text-align: center; }
 
+        .number { top: 200pt; font-size: 16pt; line-height: 14pt; font-weight: 900; }
+
         .name {
             top: {{ $nameTop ?? 250 }}pt;
             font-family: 'Times-Roman', 'DejaVu Serif', serif;
@@ -45,6 +47,7 @@
 <body>
     <img class="bg" src="{{ $background }}" alt="">
 
+    <div class="t number">No : <u>400.14.5/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/102.5/{{ $year }}</u></div>
     {{-- Nama peserta (di atas garis) --}}
     <div class="t name">{{ $name }}</div>
 

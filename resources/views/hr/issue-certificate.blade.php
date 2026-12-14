@@ -7,10 +7,10 @@
     @csrf
     <label for="number" class="form-label">Nomor sertifikat</label>
     <input class="form-control" name="number" id="number" maxlength="100" required placeholder="400.7/123/102.1/2026"
-        value="{{ old('number', $replacing ? $certificate->number : '') }}">
+        value="{{ old('number', $replacing ? $certificate->number : '400.14.5/######/102.5/' . ($certificate->issue_date ?? now())->format('Y')) }}">
     @error('number')<p class="text-danger">{{ $message }}</p>@enderror
     <label for="issue_date" class="form-label mt-3">Tanggal terbit</label>
-    <input type="date" class="form-control" name="issue_date" id="issue_date" required value="{{ old('issue_date', $certificate->issue_date?->toDateString()) }}">
+    <input type="date" class="form-control" name="issue_date" id="issue_date" required value="{{ old('issue_date', $certificate->issue_date) }}">
     @error('issue_date')<p class="text-danger">{{ $message }}</p>@enderror
     <label for="final" class="form-label mt-3">Sertifikat bertanda tangan (PDF, maksimal 5 MB)</label>
     <input type="file" class="form-control" name="final" id="final" accept="application/pdf,.pdf" required>
