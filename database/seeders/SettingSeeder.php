@@ -114,10 +114,13 @@ class SettingSeeder extends Seeder
             ];
 
             foreach ($letterSettings as $ls) {
-                Setting::query()->firstOrCreate(['name' => $ls['name']], [
-                    'value' => $ls['value'],
-                    'description' => $ls['description'],
-                ]);
+                Setting::query()->firstOrCreate(
+                    ['name' => $ls['name']], 
+                    [
+                        'value' => $ls['value'],
+                        'description' => $ls['description'],
+                    ]
+                );
             }
         }
     }
