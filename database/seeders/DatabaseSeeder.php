@@ -21,6 +21,10 @@ class DatabaseSeeder extends Seeder
 
         if (app()->environment('local')) {
             $this->call(DemoSeeder::class);
+        } else {
+            $this->call([
+                AdminSeeder::class,
+            ]);
         }
     }
 }

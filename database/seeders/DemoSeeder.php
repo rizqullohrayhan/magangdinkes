@@ -59,7 +59,7 @@ class DemoSeeder extends Seeder
         // Create the primary demo account for each role.
         $hrAdmin = User::query()->updateOrCreate(
             ['email' => 'sdmk@dinkes.test'],
-            [
+            [ 
                 'name' => 'Sari Wulandari, S.KM',
                 'password' => $password,
                 'role' => UserRole::HR_ADMIN,
