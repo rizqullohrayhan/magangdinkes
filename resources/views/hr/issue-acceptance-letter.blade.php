@@ -12,11 +12,11 @@
     @csrf
     <label class="form-label" for="number">Nomor surat lengkap</label>
     <input class="form-control" id="number" name="number" maxlength="100" placeholder="400.7/123/102.1/2026"
-        value="{{ old('number', $letter->number) }}" required>
+        value="{{ old('number', $letter->number ?? '400.7/......../102.1/'.date('Y')) }}" required>
     @error('number')<p class="text-danger">{{ $message }}</p>@enderror
 
     <label class="form-label mt-3" for="letter_date">Tanggal surat</label>
-    <input type="date" class="form-control" id="letter_date" name="letter_date" value="{{ old('letter_date', $letter->letter_date?->toDateString()) }}" required>
+    <input type="date" class="form-control" id="letter_date" name="letter_date" value="{{ old('letter_date', $letter->letter_date?->toDateString() ?? date('Y-m-d')) }}" required>
     @error('letter_date')<p class="text-danger">{{ $message }}</p>@enderror
 
     <label class="form-label mt-3" for="final">Surat bertanda tangan (PDF, maksimal 5 MB)</label>

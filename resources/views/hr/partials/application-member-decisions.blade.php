@@ -21,9 +21,9 @@
     @error('members') <div class="alert alert-danger">{{ $message }}</div> @enderror
     <fieldset class="border rounded p-2 mb-3">
         <legend class="h6">Isi penempatan sekaligus</legend>
-        <div class="row g-2" data-group-defaults>
+        <div class="d-grid gap-2" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr))" data-group-defaults>
             @foreach ($placementFields as $field => $label)
-                <label class="col-md">
+                <label @if ($field === 'subdivision_id') style="grid-column: 1 / -1; min-width: 0" @endif>
                     {{ $label }}
                     @if (isset($dateDefaults[$field]))
                         <input type="date" class="form-control" data-field="{{ $field }}">
@@ -35,7 +35,7 @@
                 </label>
             @endforeach
         </div>
-        <div class="d-flex gap-2 mt-2">
+        <div class="d-flex flex-wrap gap-2 mt-2">
             <button class="btn btn-outline-primary btn-sm" type="button" data-apply-group="all">Terapkan ke semua</button>
             <button class="btn btn-outline-primary btn-sm" type="button" data-apply-group="accepted">Terapkan ke yang dicentang</button>
         </div>
@@ -95,7 +95,7 @@
                             @error("$key.email") <div class="text-danger">{{ $message }}</div> @enderror
                         </td>
                         @foreach ($placementFields as $field => $label)
-                            <td>
+                            <td @if (isset($dateDefaults[$field])) style="min-width: 13rem" @endif>
                                 @php($name = "members[{$member->id}][$field]")
                                 @if (isset($dateDefaults[$field]))
                                     <input type="date" class="form-control" name="{{ $name }}" data-field="{{ $field }}"
