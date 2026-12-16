@@ -825,6 +825,20 @@ class DemoSeeder extends Seeder
             ]
         );
 
+        // Provide a printable logbook while retaining Kevin's empty-state example.
+        ActivityLog::query()->firstOrCreate(
+            [
+                'placement_id' => $anisaPlacement->id,
+                'description' => 'Menyusun rekapitulasi data surveilans mingguan.',
+            ],
+            [
+                'date' => $anisaPlacement->start_date,
+                'status' => ActivityLogStatus::APPROVED,
+                'validated_by' => $anisaPlacement->supervisor->user_id,
+                'validated_at' => $anisaPlacement->start_date->copy()->setTime(16, 0),
+            ]
+        );
+
         // Seed evaluations and their component scores.
         $components = GradeComponent::query()->active()->ordered()->get();
 

@@ -167,6 +167,8 @@ Route::prefix('sdmk')->name('hr.')->middleware(['auth', 'role:hr_admin'])->group
     Route::get('/penilaian', [EvaluationController::class, 'index'])->name('evaluations');
     Route::get('/penilaian/{evaluation}/formulir', \App\Http\Controllers\AssessmentFormController::class)
         ->can('downloadForm', 'evaluation')->name('evaluations.download');
+    Route::get('/penilaian/{evaluation}/logbook', \App\Http\Controllers\LogbookController::class)
+        ->can('downloadForm', 'evaluation')->name('logbook.download');
     Route::post('/penilaian/{evaluation}/buka-kunci', [EvaluationController::class, 'unlock'])->name('evaluations.unlock');
 });
 
@@ -229,6 +231,8 @@ Route::prefix('pembimbing')->name('sv.')->middleware(['auth', 'role:supervisor']
     Route::get('/penilaian', [SupervisorPortalController::class, 'evaluations'])->name('evaluations');
     Route::get('/penilaian/{evaluation}/formulir', \App\Http\Controllers\AssessmentFormController::class)
         ->can('downloadForm', 'evaluation')->name('evaluations.download');
+    Route::get('/penilaian/{evaluation}/logbook', \App\Http\Controllers\LogbookController::class)
+        ->can('downloadForm', 'evaluation')->name('logbook.download');
     Route::get('/penilaian/{placement}', [SupervisorPortalController::class, 'editEvaluation'])->name('evaluations.edit');
     Route::put('/penilaian/{placement}', [SupervisorPortalController::class, 'saveEvaluation'])->name('evaluations.update');
     Route::post('/penilaian/{placement}/kunci', [SupervisorPortalController::class, 'lockEvaluation'])->name('evaluations.lock');
@@ -242,6 +246,8 @@ Route::prefix('peserta')->name('in.')->middleware(['auth', 'role:intern'])->grou
     // Attendance entry, single-use camera tokens, history and private photo downloads.
     Route::get('/penilaian/{evaluation}/formulir', \App\Http\Controllers\AssessmentFormController::class)
         ->can('downloadForm', 'evaluation')->name('evaluations.download');
+    Route::get('/penilaian/{evaluation}/logbook', \App\Http\Controllers\LogbookController::class)
+        ->can('downloadForm', 'evaluation')->name('logbook.download');
     Route::get('/riwayat-penempatan', [InternPortalController::class, 'placementHistory'])->name('placements.history');
     Route::get('/riwayat-penempatan/{placement}', [InternPortalController::class, 'placementHistoryShow'])->name('placements.history.show');
     Route::get('/presensi', [InternPortalController::class, 'attendance'])->name('attendance');

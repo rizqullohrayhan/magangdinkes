@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 /**
  * Stores the intern profile and consent data linked to a user, institution, applications and placements.
@@ -34,6 +35,18 @@ class Intern extends Model
         'address',
         'consented_at',
     ];
+
+    /**
+     * Share a filesystem-safe student number and name across placement downloads.
+     *
+     * @return string Filename suffix without extension.
+     */
+    public function documentSuffix(): string
+    {
+        $nim = preg_replace('/[^A-Za-z0-9_-]/', '-', (string) $this->student_number);
+
+        return $nim.'-'.Str::slug($this->user->name);
+    }
 
     /** Define Eloquent casts for intern attributes. */
     protected function casts(): array

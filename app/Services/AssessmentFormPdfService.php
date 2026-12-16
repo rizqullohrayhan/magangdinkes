@@ -48,10 +48,8 @@ class AssessmentFormPdfService
     {
         $html = $this->form($evaluation)->render();
         $intern = $evaluation->placement->intern;
-        $nim = preg_replace('/[^A-Za-z0-9_-]/', '-', (string) $intern->student_number);
-        $name = Str::slug($intern->user->name);
 
         return Pdf::setOption('isRemoteEnabled', false)->loadHTML($html)->setPaper('letter', 'portrait')
-            ->download("formulir-penilaian-{$nim}-{$name}.pdf");
+            ->download('formulir-penilaian-'.$intern->documentSuffix().'.pdf');
     }
 }
