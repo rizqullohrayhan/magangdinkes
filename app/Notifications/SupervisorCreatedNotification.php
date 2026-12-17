@@ -38,9 +38,9 @@ class SupervisorCreatedNotification extends Notification
         return (new MailMessage)
             ->subject('Pembuatan Akun Pembimbing '.config('app.name'))
             ->greeting("Halo {$this->name},")
-            ->line('Anda telah didaftarkan sebagai Pembimbing.')
+            ->line('Anda telah didaftarkan sebagai Pembimbing pada '.config('app.name'))
             ->line('Berikut adalah informasi mengenai akun Anda:')
-            ->line("Email: {$notifiable->email}")
+            ->line("Email: {$this->email}")
             ->line('Segera ganti password Anda atau gunakan tombol berikut untuk ubah password Anda agar dapat mengakses akun Anda.')
             ->action('Ubah Password', route('password.request'));
     }
