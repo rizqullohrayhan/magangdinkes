@@ -1,4 +1,4 @@
-# {{APP_NAME}} � Dinas Kesehatan Provinsi Jawa Timur
+# Aplikasi Magang Dinas Kesehatan Provinsi Jawa Timur
 
 Aplikasi manajemen magang/PKL berbasis Laravel, PHP 8.2+, MySQL, Blade, dan Bootstrap 5.
 
